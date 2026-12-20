@@ -5,5 +5,7 @@
 pub mod error;
 pub mod model;
 pub mod services;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 
 pub use error::{CoreError, CoreResult, TemplateError};

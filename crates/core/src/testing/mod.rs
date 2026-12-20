@@ -1,0 +1,16 @@
+//! Mock implementations of every service trait, for tests of `core` and other crates
+//! (enable feature `testing` in `[dev-dependencies]`). In-memory only, no I/O.
+//! Mocks record calls behind a `Mutex` so tests can assert on them.
+
+mod sources;
+mod system;
+
+pub use sources::{FakeLauncher, StaticMetadata, StaticSaveLocator, StaticScanner};
+pub use system::{FakeProcess, FakeSession, FixedClock, MemoryRemote, RecordingRunner, Transfer};
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// Locks ignoring poisoning: a panicking test must not cascade into unrelated assertions.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}

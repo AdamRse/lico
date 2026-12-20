@@ -15,5 +15,9 @@ testing = []
 thiserror.workspace = true
 tracing.workspace = true
 
+[dev-dependencies]
+# Self-dependency so integration tests in `tests/` can use the `testing` mocks.
+lico-core = { path = ".", features = ["testing"] }
+
 [lints]
 workspace = true
