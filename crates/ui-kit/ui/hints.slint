@@ -1,0 +1,55 @@
+// Gamepad hints: HintGlyph (round surface-2 glyph, e.g. "A" or "Esc") + label in text-muted;
+// HintBar lays a list of them out horizontally. Labels are translated by the caller (@tr).
+
+import { Theme } from "theme.slint";
+
+export struct Hint {
+    glyph: string,
+    label: string,
+}
+
+export component HintGlyph inherits Rectangle {
+    in property <string> glyph;
+
+    width: max(Theme.glyph-size, label.preferred-width + 2 * Theme.space-2);
+    height: Theme.glyph-size;
+    border-radius: self.height / 2;
+    background: Theme.surface-2;
+
+    label := Text {
+        text: root.glyph;
+        font-family: Theme.font-body;
+        font-weight: Theme.weight-bold;
+        font-size: Theme.size-secondary;
+        color: Theme.text;
+    }
+}
+
+export component HintBar {
+    in property <[Hint]> hints;
+
+    HorizontalLayout {
+        spacing: Theme.space-5;
+        alignment: end;
+
+        for hint in root.hints: HorizontalLayout {
+            spacing: Theme.space-2;
+
+            VerticalLayout {
+                alignment: center;
+
+                HintGlyph {
+                    glyph: hint.glyph;
+                }
+            }
+
+            Text {
+                text: hint.label;
+                font-family: Theme.font-body;
+                font-size: Theme.size-secondary;
+                color: Theme.text-muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

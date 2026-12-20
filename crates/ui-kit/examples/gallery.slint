@@ -1,0 +1,167 @@
+// Gallery: every ui-kit component with its focus states, to check the Nocturne tokens by eye.
+// Keys: arrows move the focus, Enter activates, Esc closes the dialog, D toggles console/desktop sizes.
+// Example only (not shipped): it imports the kit through "@lico-ui" exactly like the UI crates.
+
+import { Theme, HeroText, TitleText, BodyText, MutedText, Button, ButtonKind, Chip, Tab, GameCard,
+    Panel, Hint, HintBar, Toast, ToastKind, ConfirmDialog, SlintAttribution } from "@lico-ui";
+
+export component Gallery inherits Window {
+    title: @tr("lico — component gallery");
+    preferred-width: 1600px;
+    preferred-height: 900px;
+    // Fixed limits: the window size drives Theme.scale, so it must not follow the content size.
+    min-width: 800px;
+    min-height: 450px;
+    background: Theme.background;
+    default-font-family: Theme.font-body;
+
+    // Flat focus order: 0-2 buttons, 3-5 chips, 6-8 tabs, 9-12 cards.
+    in-out property <int> current: 0;
+    property <[int]> row-starts: [0, 3, 6, 9, 13];
+    in-out property <bool> dialog-open;
+    property <bool> toast-shown: true;
+    property <string> toast-text: @tr("Saves synchronized");
+    property <int> active-chip: 0;
+    property <int> active-tab: 0;
+
+    // Lets the example's command line pick the size set.
+    public function set-console(console: bool) {
+        Theme.console = console;
+    }
+
+    init => {
+        Theme.scale = max(0.5, self.height / 1080px);
+    }
+    changed height => {
+        Theme.scale = max(0.5, self.height / 1080px);
+    }
+
+    function row-of(index: int) -> int {
+        index < 3 ? 0 : index < 6 ? 1 : index < 9 ? 2 : 3
+    }
+
+    function move-row(delta: int) {
+        root.current = root.row-starts[clamp(root.row-of(root.current) + delta, 0, 3)];
+    }
+
+    function activate() {
+        if root.current == 2 {
+            root.dialog-open = true;
+        } else if root.current >= 3 && root.current <= 5 {
+            root.active-chip = root.current - 3;
+        } else if root.current >= 6 && root.current <= 8 {
+            root.active-tab = root.current - 6;
+        } else {
+            root.toast-text = @tr("Action: {}", root.current);
+            root.toast-shown = true;
+        }
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if root.dialog-open {
+                if event.text == Key.LeftArrow { dialog.focused-button = 0; }
+                else if event.text == Key.RightArrow { dialog.focused-button = 1; }
+                else if event.text == Key.Return { dialog.activate(); }
+                else if event.text == Key.Escape { root.dialog-open = false; }
+                return accept;
+            }
+            if event.text == Key.LeftArrow { root.current = max(0, root.current - 1); }
+            else if event.text == Key.RightArrow { root.current = min(12, root.current + 1); }
+            else if event.text == Key.UpArrow { root.move-row(-1); }
+            else if event.text == Key.DownArrow { root.move-row(1); }
+            else if event.text == Key.Return { root.activate(); }
+            else if event.text == "d" { Theme.console = !Theme.console; }
+            else { return reject; }
+            accept
+        }
+    }
+
+    Flickable {
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            padding: Theme.space-7;
+            spacing: Theme.space-6;
+            alignment: start;
+
+            VerticalLayout {
+                spacing: Theme.space-2;
+                HeroText { text: "lico"; }
+                MutedText { text: @tr("Nocturne components — arrows to move, Enter to activate, D for desktop sizes"); }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-5;
+                alignment: start;
+                Button { text: @tr("Play"); kind: ButtonKind.primary; focused: root.current == 0; }
+                Button { text: @tr("Settings"); kind: ButtonKind.secondary; focused: root.current == 1; }
+                Button {
+                    text: @tr("Delete");
+                    kind: ButtonKind.danger;
+                    focused: root.current == 2;
+                    clicked => { root.dialog-open = true; }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                alignment: start;
+                Chip { text: @tr("All"); active: root.active-chip == 0; focused: root.current == 3; }
+                Chip { text: @tr("Favorites"); active: root.active-chip == 1; focused: root.current == 4; }
+                Chip { text: @tr("Co-op"); active: root.active-chip == 2; focused: root.current == 5; }
+                Rectangle { width: Theme.space-6; }
+                Tab { text: @tr("Library"); active: root.active-tab == 0; focused: root.current == 6; }
+                Tab { text: @tr("Emulators"); active: root.active-tab == 1; focused: root.current == 7; }
+                Tab { text: @tr("Saves"); active: root.active-tab == 2; focused: root.current == 8; }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-6;
+                alignment: start;
+                GameCard { title: "Hollow Lantern"; monogram: "HL"; source: "Steam"; focused: root.current == 9; }
+                GameCard { title: "Pixel Raiders: Deluxe Edition"; monogram: "PR"; source: "Heroic"; focused: root.current == 10; }
+                GameCard { title: "Star Courier"; monogram: "SC"; source: "SNES"; focused: root.current == 11; }
+                GameCard { title: "Mire"; monogram: "M"; source: ""; focused: root.current == 12; }
+
+                Panel {
+                    title: @tr("Panel");
+                    min-width: 18 * Theme.size-body;
+                    BodyText { text: @tr("Body text in Inter."); }
+                    MutedText { text: @tr("Secondary text, muted."); }
+                    Toast { text: root.toast-text; kind: ToastKind.success; shown: root.toast-shown; }
+                    Toast { text: @tr("Information"); kind: ToastKind.info; }
+                    Toast { text: @tr("NAS unreachable, will retry"); kind: ToastKind.warning; }
+                    Toast { text: @tr("Launch failed"); kind: ToastKind.danger; }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: space-between;
+                SlintAttribution { }
+                HintBar {
+                    hints: [
+                        { glyph: "A", label: @tr("Confirm") },
+                        { glyph: "B", label: @tr("Back") },
+                        { glyph: "Y", label: @tr("Filter") },
+                        { glyph: "Esc", label: @tr("Quit") },
+                    ];
+                }
+            }
+        }
+    }
+
+    dialog := ConfirmDialog {
+        visible: root.dialog-open;
+        title: @tr("Delete this save?");
+        message: @tr("This version will be removed from the PC. Copies on the NAS are kept.");
+        confirm-text: @tr("Delete");
+        confirmed => {
+            root.dialog-open = false;
+            root.toast-text = @tr("Save deleted");
+            root.toast-shown = true;
+        }
+        cancelled => { root.dialog-open = false; }
+    }
+}

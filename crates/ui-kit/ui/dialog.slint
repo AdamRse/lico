@@ -1,0 +1,78 @@
+// ConfirmDialog: modal question over a dark scrim, with cancel (left) and confirm (right).
+// `destructive` makes confirm a danger button. Cancel is focused first so a stray press is safe;
+// the shell moves `focused-button` with Left/Right and calls `activate()` on Confirm.
+
+import { Theme } from "theme.slint";
+import { Button, ButtonKind } from "button.slint";
+import { TitleText, BodyText } from "text.slint";
+
+export component ConfirmDialog inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <string> confirm-text: @tr("Confirm");
+    in property <string> cancel-text: @tr("Cancel");
+    in property <bool> destructive: true;
+    // 0 = cancel, 1 = confirm.
+    in-out property <int> focused-button: 0;
+    callback confirmed;
+    callback cancelled;
+
+    // Runs the focused button's action.
+    public function activate() {
+        if root.focused-button == 1 {
+            root.confirmed();
+        } else {
+            root.cancelled();
+        }
+    }
+
+    background: Theme.shade;
+
+    // Swallows clicks on the scrim.
+    TouchArea { }
+
+    box := Rectangle {
+        width: min(parent.width - 2 * Theme.space-7, 24 * Theme.size-body);
+        height: layout.preferred-height;
+        background: Theme.surface;
+        border-radius: Theme.radius-panel;
+        drop-shadow-blur: Theme.halo-blur;
+        drop-shadow-color: Theme.shadow;
+
+        layout := VerticalLayout {
+            padding: Theme.space-6;
+            spacing: Theme.space-5;
+
+            TitleText {
+                text: root.title;
+                wrap: word-wrap;
+            }
+
+            BodyText {
+                text: root.message;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                alignment: end;
+                padding-top: Theme.space-3;
+
+                Button {
+                    text: root.cancel-text;
+                    kind: ButtonKind.secondary;
+                    focused: root.focused-button == 0;
+                    clicked => { root.cancelled(); }
+                }
+
+                Button {
+                    text: root.confirm-text;
+                    kind: root.destructive ? ButtonKind.danger : ButtonKind.primary;
+                    focused: root.focused-button == 1;
+                    clicked => { root.confirmed(); }
+                }
+            }
+        }
+    }
+}

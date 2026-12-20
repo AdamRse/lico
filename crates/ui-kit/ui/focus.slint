@@ -1,0 +1,65 @@
+// FocusFrame: shared focus visual (scale 1.09, 4 px lift, accent outline, halo + dark shadow).
+// Focusable components draw their content inside it. Holds no navigation logic: the shell sets
+// `focused` from its focus engine (gamepad/keyboard), so it works the same in both UIs.
+
+import { Theme } from "theme.slint";
+
+export component FocusFrame inherits Rectangle {
+    in property <bool> focused;
+    // Briefly true while the element is activated (press feedback).
+    in property <bool> pressed;
+    in property <length> radius: Theme.radius-card;
+    in property <brush> fill: Theme.surface;
+    // Keeps the halo even when unfocused (primary button).
+    in property <bool> always-glow;
+    // Optional 1 px accent border (active chip).
+    in property <bool> active-border;
+
+    private property <float> zoom: root.pressed ? 1.0 : root.focused ? Theme.focus-scale : 1.0;
+    animate zoom {
+        duration: root.pressed ? Theme.duration-press : Theme.duration-focus;
+        easing: root.pressed ? Theme.easing-out : Theme.easing-focus;
+    }
+    transform-scale: root.zoom * 100%;
+
+    body := Rectangle {
+        y: root.focused ? -Theme.focus-lift : 0px;
+        animate y { duration: Theme.duration-focus; easing: Theme.easing-focus; }
+
+        // Dark drop shadow under the halo (one shadow per rectangle in Slint).
+        Rectangle {
+            border-radius: root.radius;
+            background: root.fill;
+            drop-shadow-blur: Theme.shadow-blur;
+            drop-shadow-offset-y: Theme.shadow-offset;
+            drop-shadow-color: root.focused ? Theme.shadow : Theme.transparent;
+            animate drop-shadow-color { duration: Theme.duration-focus; easing: Theme.easing-out; }
+        }
+
+        Rectangle {
+            border-radius: root.radius;
+            background: root.fill;
+            border-width: root.active-border ? Theme.active-border : 0px;
+            border-color: Theme.accent;
+            drop-shadow-blur: Theme.halo-blur;
+            drop-shadow-color: root.focused || root.always-glow ? Theme.halo : Theme.transparent;
+            animate drop-shadow-color { duration: Theme.duration-focus; easing: Theme.easing-out; }
+            clip: true;
+            @children
+        }
+
+        // Focus outline, 3 px away from the element.
+        Rectangle {
+            private property <length> grow: Theme.outline-offset + Theme.outline-width;
+            x: -self.grow;
+            y: -self.grow;
+            width: parent.width + 2 * self.grow;
+            height: parent.height + 2 * self.grow;
+            border-radius: root.radius + self.grow;
+            border-width: Theme.outline-width;
+            border-color: Theme.accent;
+            opacity: root.focused ? 1 : 0;
+            animate opacity { duration: Theme.duration-focus; easing: Theme.easing-out; }
+        }
+    }
+}

@@ -1,0 +1,47 @@
+// Toast: short notification (info/success/warning/danger) with a colored status dot.
+// Fades and slides in when `shown` becomes true; the shell decides how long it stays.
+
+import { Theme } from "theme.slint";
+
+export enum ToastKind { info, success, warning, danger }
+
+export component Toast inherits Rectangle {
+    in property <string> text;
+    in property <ToastKind> kind: ToastKind.info;
+    in property <bool> shown: true;
+
+    background: Theme.surface-2;
+    border-radius: Theme.radius-panel;
+    drop-shadow-blur: Theme.shadow-blur;
+    drop-shadow-offset-y: Theme.shadow-offset;
+    drop-shadow-color: Theme.shadow;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.duration-focus; easing: Theme.easing-out; }
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    HorizontalLayout {
+        padding: Theme.space-4;
+        padding-left: Theme.space-5;
+        padding-right: Theme.space-5;
+        spacing: Theme.space-3;
+
+        Rectangle {
+            width: Theme.space-3;
+            height: Theme.space-3;
+            y: (parent.height - self.height) / 2;
+            border-radius: self.width / 2;
+            background: root.kind == ToastKind.success ? Theme.success
+                : root.kind == ToastKind.warning ? Theme.warning
+                : root.kind == ToastKind.danger ? Theme.danger : Theme.accent;
+        }
+
+        Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: Theme.size-body;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+}

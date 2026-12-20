@@ -1,0 +1,97 @@
+// Nocturne theme: every color, size, radius, font and motion token of docs/ai/design.md.
+// Components use only `Theme.*`; this is the only file allowed to contain literal colors.
+// Size tokens switch between the console set (relative to 1080p, times `scale`) and the desktop set.
+
+import "../fonts/Inter-Regular.ttf";
+import "../fonts/Inter-Medium.ttf";
+import "../fonts/Inter-Bold.ttf";
+import "../fonts/Sora-SemiBold.ttf";
+import "../fonts/Sora-ExtraBold.ttf";
+
+export global Theme {
+    // Size set: console (couch, 1080p reference) or desktop (small window). Set by each UI shell.
+    in-out property <bool> console: true;
+    // Console only: window height / 1080px, so sizes follow the resolution.
+    in-out property <float> scale: 1.0;
+
+    // Colors.
+    out property <color> bg: #0B1020;
+    out property <color> bg-2: #151C38;
+    out property <color> surface: #1A2240;
+    out property <color> surface-2: #252F55;
+    out property <color> text: #EAF0FF;
+    out property <color> text-muted: #8C97B8;
+    out property <color> accent: #4CC9F0;
+    out property <color> accent-2: #4361EE;
+    out property <color> on-accent: #061019;
+    out property <color> halo: #4CC9F08C; // accent at 55 %
+    out property <color> line: #FFFFFF12; // white at 7 %
+    out property <color> success: #4ADE80;
+    out property <color> warning: #FBBF24;
+    out property <color> danger: #F87171;
+    // Overlays: card title gradient (black 75 %), badges and dialog scrim (black 55 %), drop shadow.
+    out property <color> shade-strong: #000000BF;
+    out property <color> shade: #0000008C;
+    out property <color> shadow: #00000099;
+    out property <color> transparent: #00000000;
+
+    // Brushes.
+    out property <brush> background: @linear-gradient(160deg, bg 0%, bg-2 100%);
+    out property <brush> accent-gradient: @linear-gradient(135deg, accent 0%, accent-2 100%);
+    out property <brush> card-title-gradient: @linear-gradient(0deg, shade-strong 0%, transparent 100%);
+
+    // Fonts.
+    out property <string> font-title: "Sora";
+    out property <string> font-body: "Inter";
+    out property <int> weight-title: 600;
+    out property <int> weight-hero: 800;
+    out property <int> weight-regular: 400;
+    out property <int> weight-medium: 500;
+    out property <int> weight-bold: 700;
+
+    // Font sizes (console never below 18 px at 1080p).
+    out property <length> size-body: console ? 24px * scale : 14px;
+    out property <length> size-secondary: console ? 20px * scale : 12px;
+    out property <length> size-card-title: console ? 22px * scale : 14px;
+    out property <length> size-section: console ? 32px * scale : 18px;
+    out property <length> size-hero: console ? 56px * scale : 24px;
+
+    // Spacing scale 4, 8, 12, 16, 24, 32, 48.
+    out property <length> unit: console ? 1px * scale : 1px;
+    out property <length> space-1: 4 * unit;
+    out property <length> space-2: 8 * unit;
+    out property <length> space-3: 12 * unit;
+    out property <length> space-4: 16 * unit;
+    out property <length> space-5: 24 * unit;
+    out property <length> space-6: 32 * unit;
+    out property <length> space-7: 48 * unit;
+
+    // Radii (pill shapes use height / 2 in components).
+    out property <length> radius-card: 12 * unit;
+    out property <length> radius-panel: 14 * unit;
+    out property <length> radius-button: 10 * unit;
+
+    // Control heights.
+    out property <length> control-height: console ? 56px * scale : 32px;
+    out property <length> chip-height: console ? 44px * scale : 26px;
+    out property <length> glyph-size: console ? 36px * scale : 20px;
+    out property <length> card-width: console ? 200px * scale : 120px;
+
+    // Focus: scale 1.09, lift 4 px, 2 px outline offset 3 px, halo blur 26 px.
+    out property <float> focus-scale: 1.09;
+    out property <length> focus-lift: 4 * unit;
+    out property <length> outline-width: 2 * unit;
+    out property <length> outline-offset: 3 * unit;
+    out property <length> halo-blur: 26 * unit;
+    out property <length> shadow-blur: 18 * unit;
+    out property <length> shadow-offset: 8 * unit;
+    out property <length> active-border: 1px;
+
+    // Motion.
+    out property <duration> duration-focus: 250ms;
+    out property <duration> duration-screen: 350ms;
+    out property <duration> duration-press: 150ms;
+    out property <duration> duration-fade: 400ms;
+    out property <easing> easing-focus: cubic-bezier(0.2, 0.8, 0.3, 1.2);
+    out property <easing> easing-out: ease-out;
+}

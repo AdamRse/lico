@@ -6,8 +6,14 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+# Lets UI crates find the shared .slint files: their build scripts read `DEP_LICO_UI_KIT_UI_DIR`.
+links = "lico-ui-kit"
 
 [dependencies]
+slint.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
 
 [lints]
 workspace = true

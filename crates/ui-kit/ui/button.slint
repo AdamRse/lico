@@ -1,0 +1,45 @@
+// Button: primary (accent gradient + halo), secondary (surface-2), danger (destructive actions,
+// always behind a ConfirmDialog). Focus comes from the shell (`focused`); mouse clicks also work.
+
+import { Theme } from "theme.slint";
+import { FocusFrame } from "focus.slint";
+
+export enum ButtonKind { primary, secondary, danger }
+
+export component Button {
+    in property <string> text;
+    in property <ButtonKind> kind: ButtonKind.primary;
+    in property <bool> focused;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    min-height: Theme.control-height;
+    min-width: label.preferred-width + 2 * Theme.space-5;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: root.text;
+
+    FocusFrame {
+        focused: root.focused;
+        pressed: touch.pressed;
+        radius: Theme.radius-button;
+        fill: root.kind == ButtonKind.primary ? Theme.accent-gradient
+            : root.kind == ButtonKind.danger ? Theme.danger : Theme.surface-2;
+        always-glow: root.kind == ButtonKind.primary && root.enabled;
+
+        label := Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-weight: Theme.weight-bold;
+            font-size: Theme.size-body;
+            color: root.kind == ButtonKind.secondary ? Theme.text : Theme.on-accent;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}

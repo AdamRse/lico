@@ -1,0 +1,91 @@
+// GameCard: portrait 2:3 artwork, title on a bottom dark gradient, source badge top-left.
+// Without artwork it shows `monogram` (initials computed by the caller: Slint cannot slice text). Artwork must already be sized for display
+// (image cache, step 16): the card never loads files itself.
+
+import { Theme } from "theme.slint";
+import { FocusFrame } from "focus.slint";
+
+export component GameCard {
+    in property <string> title;
+    in property <string> source;
+    in property <image> artwork;
+    // Shown big when there is no artwork, e.g. "HL" for "Hollow Lantern".
+    in property <string> monogram;
+    in property <bool> focused;
+    callback clicked;
+
+    width: Theme.card-width;
+    height: self.width * 3 / 2;
+    accessible-role: button;
+    accessible-label: root.title;
+
+    FocusFrame {
+        focused: root.focused;
+        pressed: touch.pressed;
+        radius: Theme.radius-card;
+        fill: Theme.surface;
+
+        if root.artwork.width == 0: Text {
+            text: root.monogram;
+            width: parent.width;
+            height: parent.height * 0.7;
+            font-family: Theme.font-title;
+            font-weight: Theme.weight-hero;
+            font-size: Theme.size-hero;
+            color: Theme.surface-2;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: clip;
+            wrap: no-wrap;
+        }
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.artwork;
+            image-fit: cover;
+        }
+
+        Rectangle {
+            y: parent.height / 2;
+            width: parent.width;
+            height: parent.height / 2;
+            background: Theme.card-title-gradient;
+        }
+
+        Text {
+            x: Theme.space-3;
+            y: parent.height - self.height - Theme.space-3;
+            width: parent.width - 2 * Theme.space-3;
+            text: root.title;
+            font-family: Theme.font-body;
+            font-weight: Theme.weight-bold;
+            font-size: Theme.size-card-title;
+            color: Theme.text;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 2.6 * Theme.size-card-title;
+        }
+
+        if root.source != "": Rectangle {
+            x: Theme.space-2;
+            y: Theme.space-2;
+            width: badge.preferred-width + 2 * Theme.space-2;
+            height: badge.preferred-height + Theme.space-1;
+            border-radius: self.height / 2;
+            background: Theme.shade;
+
+            badge := Text {
+                text: root.source;
+                font-family: Theme.font-body;
+                font-weight: Theme.weight-medium;
+                font-size: Theme.size-secondary;
+                color: Theme.text;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}

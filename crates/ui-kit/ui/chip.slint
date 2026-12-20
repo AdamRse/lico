@@ -1,0 +1,72 @@
+// Chip (filters, labels) and Tab (section switcher): pill shapes.
+// Active chip: 1 px accent border; active tab: raised surface. Focus visual from FocusFrame.
+
+import { Theme } from "theme.slint";
+import { FocusFrame } from "focus.slint";
+
+export component Chip {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> focused;
+    callback clicked;
+
+    height: Theme.chip-height;
+    min-width: label.preferred-width + 2 * Theme.space-4;
+    accessible-role: button;
+    accessible-label: root.text;
+
+    FocusFrame {
+        focused: root.focused;
+        pressed: touch.pressed;
+        radius: root.height / 2;
+        fill: Theme.surface;
+        active-border: root.active;
+
+        label := Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-weight: Theme.weight-medium;
+            font-size: Theme.size-secondary;
+            color: root.active ? Theme.text : Theme.text-muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Tab {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> focused;
+    callback clicked;
+
+    height: Theme.chip-height;
+    min-width: label.preferred-width + 2 * Theme.space-5;
+    accessible-role: tab;
+    accessible-label: root.text;
+
+    FocusFrame {
+        focused: root.focused;
+        pressed: touch.pressed;
+        radius: root.height / 2;
+        fill: root.active ? Theme.surface-2 : Theme.transparent;
+
+        label := Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-weight: root.active ? Theme.weight-bold : Theme.weight-medium;
+            font-size: Theme.size-body;
+            color: root.active ? Theme.text : Theme.text-muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}

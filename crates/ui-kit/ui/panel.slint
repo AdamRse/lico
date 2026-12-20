@@ -1,0 +1,22 @@
+// Panel: large rounded surface block with an optional title; content goes in a vertical layout.
+
+import { Theme } from "theme.slint";
+import { TitleText } from "text.slint";
+
+export component Panel inherits Rectangle {
+    in property <string> title;
+
+    background: Theme.surface;
+    border-radius: Theme.radius-panel;
+
+    VerticalLayout {
+        padding: Theme.space-5;
+        spacing: Theme.space-4;
+
+        if root.title != "": TitleText {
+            text: root.title;
+        }
+
+        @children
+    }
+}
