@@ -7,7 +7,12 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+# Exposes mock implementations of the service traits (module `testing`) to other crates' tests.
+testing = []
+
 [dependencies]
+thiserror.workspace = true
 
 [lints]
 workspace = true
