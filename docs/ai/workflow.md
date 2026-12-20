@@ -33,4 +33,4 @@ Commit and push it. The next agent must be able to finish with only this block.
 2. `decisions.md`: append the technical choices you made (concise, with the why).
 3. Update any other doc you made outdated.
 4. Final commit, then `git push`.
-5. Reply to the user in French: what was done, what was not, and **how to see it**: exact commands (e.g. `cargo run -p lico -- --windowed`) and where to look in the UI.
+5. Reply to the user in French: what was done, what was not, and **how to see it**: exact commands (e.g. `cargo run -p app -- --windowed`) and where to look in the UI.

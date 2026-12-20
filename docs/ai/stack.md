@@ -4,7 +4,7 @@
 Rust stable, latest edition. Workspace crates (`crates/`):
 | Crate | Role |
 |---|---|
-| `core` | Domain model (Game, Source, Label, LaunchSpec…), service traits, business rules. No UI, no external I/O. |
+| `core` (package `lico-core`) | Domain model (Game, Source, Label, LaunchSpec…), service traits, business rules. No UI, no external I/O. |
 | `storage` | SQLite (rusqlite) repositories + versioned migrations; TOML config; XDG paths. |
 | `launchers` | `Launcher` impls: Steam, Heroic, emulator, native; process supervision. |
 | `metadata` | `MetadataSource` chain and image cache. |

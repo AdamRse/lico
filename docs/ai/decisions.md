@@ -11,3 +11,12 @@ Chosen by the user among 10 proposals (night blue + cyan). The charter covers co
 
 ## D003 — Extra crates `input` and `ui-kit` (2026-12-20, setup)
 Added to the crate list of the brief: `input` isolates gilrs/evdev from the UI; `ui-kit` holds the shared Slint theme and components used by both UIs.
+
+## D004 — License PolyForm Noncommercial 1.0.0 (2026-12-20, step 01)
+Chosen by the user: code freely reusable except for commercial purposes. Not OSI open source, so Slint's GPL option is unusable: lico relies on the Slint Royalty-free license, which requires showing the "Made with Slint" attribution in the UI (task added to step 07). `LICENSE.md` keeps the `Required Notice:` line.
+
+## D005 — `core` crate package named `lico-core` (2026-12-20, step 01)
+`core` is Rust's built-in crate name; a package with that name shadows it and breaks `::core` paths used by macros. Folder stays `crates/core`, import as `lico_core`. Other crates keep their short names.
+
+## D006 — Workspace setup details (2026-12-20, step 01)
+Edition 2024 (latest stable), resolver 3. Dependencies are declared in `[workspace.dependencies]` only when first used: Cargo now warns on unused deps (`cargo::unused_dependencies`), which fails `-D warnings` workflows. Workspace lints: `unsafe_code = forbid`, clippy `unwrap_used`/`expect_used` (allowed in tests via `clippy.toml`). Release profile: thin LTO, stripped (smaller binary). Log filter priority: `--log-level` > `$RUST_LOG` > `info`. `tracing-subscriber` without default features (lighter).

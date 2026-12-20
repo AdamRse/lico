@@ -5,7 +5,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 
 | # | Step | Status |
 |---|---|---|
-| 01 | Workspace skeleton | TODO |
+| 01 | Workspace skeleton | DONE |
 | 02 | Quality gate and CI | TODO |
 | 03 | Domain model and service traits | TODO |
 | 04 | Config and XDG paths | TODO |
@@ -36,13 +36,14 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 ## Phase 1 — Foundations
 
 ### 01 — Workspace skeleton
-Status: TODO · Depends: — · Read: `stack.md`
+Status: DONE · Depends: — · Read: `stack.md`
 - Cargo workspace with all crates from `stack.md` (empty libs with `//!` headers), binary crate `app` producing `lico`. Shared `[workspace.package]` (version `0.1.0`, edition, license) and `[workspace.dependencies]`.
 - `rust-toolchain.toml` (stable), `rustfmt.toml`, clippy config, `.gitignore`, `.editorconfig`.
 - `lico` CLI (clap): `--windowed`, `--mode console|desktop`, `--log-level`. `tracing` init (env filter).
 - Short `README.md` in French (what lico is, how to build/run).
 - Branch: default branch is `main` (rename `master` if needed, push to `origin`).
 Done when: `cargo build` and `cargo test` pass; `cargo run -p app -- --help` shows the options.
+Result: workspace with 12 crates (`crates/*`, core package = `lico-core`), binary `lico` with clap CLI (`crates/app/src/cli.rs`) and tracing setup (`logging.rs`), 8 unit tests, toolchain/fmt/clippy/editor configs, French `README.md`, `LICENSE.md` (PolyForm NC). Branch `main`.
 
 ### 02 — Quality gate and CI
 Status: TODO · Depends: 01 · Read: —
@@ -88,6 +89,7 @@ Status: TODO · Depends: 01 · Read: `design.md`, `stack.md`
 - i18n: `@tr` everywhere, gettext setup, French catalog, extraction script `scripts/i18n.sh`.
 - Skia renderer if it builds; otherwise femtovg and log the reason in `decisions.md`.
 - Small gallery binary/example (`cargo run -p ui-kit --example gallery`) to view components.
+- Slint royalty-free license (see D004): provide the "Made with Slint" attribution component (Slint `AboutSlint`) for the About/settings screens of both UIs.
 Done when: gallery shows all components with correct tokens; no literal colors outside `Theme`.
 
 ### 08 — Input layer
