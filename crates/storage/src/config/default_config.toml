@@ -16,8 +16,20 @@ start_mode = "desktop"
 [input]
 # Keyboard shortcut that always leaves console mode.
 emergency_exit = "Ctrl+Alt+Escape"
+# Gamepad buttons held together to leave console mode, even when a game is stuck
+# (Xbox: Select = View, Start = Menu). An empty list [] disables it.
+emergency_exit_gamepad = ["Select", "Start"]
+# How long the combo must be held, in milliseconds (500 to 10000).
+emergency_exit_hold_ms = 3000
+# Gamepad buttons opening the global menu, also while a game runs (Mode = Xbox/Guide button).
+guide = ["Mode"]
+# Holding a direction repeats it: first after repeat_delay_ms, then every repeat_interval_ms.
+repeat_delay_ms = 400
+repeat_interval_ms = 90
 
 # Keys per navigation action. Actions left out keep their default.
+# Names: Up, Down, Left, Right, Return, Space, Escape, Backspace, Tab, PageUp, PageDown, Home,
+# End, Delete, Insert, F1-F12, letters A-Z and digits 0-9.
 [input.keyboard]
 up = ["Up"]
 down = ["Down"]
@@ -26,16 +38,25 @@ right = ["Right"]
 confirm = ["Return", "Space"]
 back = ["Escape", "Backspace"]
 menu = ["Tab"]
+options = ["O"]
+filter = ["F"]
+previous = ["PageUp"]
+next = ["PageDown"]
 
-# Gamepad buttons per action (Xbox layout: South = A, East = B, West = X, North = Y).
+# Gamepad buttons per action (Xbox layout: South = A, East = B, West = X, North = Y,
+# LeftTrigger = LB, LeftTrigger2 = LT). LeftStickUp/Down/Left/Right are the left stick.
 [input.gamepad]
-up = ["DPadUp"]
-down = ["DPadDown"]
-left = ["DPadLeft"]
-right = ["DPadRight"]
+up = ["DPadUp", "LeftStickUp"]
+down = ["DPadDown", "LeftStickDown"]
+left = ["DPadLeft", "LeftStickLeft"]
+right = ["DPadRight", "LeftStickRight"]
 confirm = ["South"]
 back = ["East"]
 menu = ["Start"]
+options = ["West"]
+filter = ["North"]
+previous = ["LeftTrigger"]
+next = ["RightTrigger"]
 
 # Game sources. "path" overrides the auto-detected install folder.
 [sources.steam]

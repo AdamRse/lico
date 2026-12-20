@@ -1,4 +1,5 @@
-//! `[input]` section: emergency exit shortcut and keyboard/gamepad bindings per navigation action.
+//! `[input]` section: emergency exits (keyboard shortcut, gamepad hold combo), Guide buttons,
+//! hold-to-repeat timing and keyboard/gamepad bindings per navigation action.
 //! Key and button names are stored as text; the `input` crate maps them to real events.
 //! Must not depend on gilrs or any input library.
 
@@ -9,12 +10,27 @@ use super::Section;
 /// Keyboard modifiers accepted in shortcuts.
 const MODIFIERS: [&str; 4] = ["Ctrl", "Alt", "Shift", "Super"];
 
+/// Accepted range for the gamepad emergency hold, in milliseconds.
+const HOLD_RANGE_MS: std::ops::RangeInclusive<u64> = 500..=10_000;
+/// Accepted range for repeat delay and interval, in milliseconds.
+const REPEAT_RANGE_MS: std::ops::RangeInclusive<u64> = 30..=2_000;
+
 /// `[input]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Input {
     /// Keyboard shortcut that always leaves console mode (`Ctrl+Alt+Escape`).
     pub emergency_exit: String,
+    /// Gamepad buttons held together to leave console mode (empty list = disabled).
+    pub emergency_exit_gamepad: Vec<String>,
+    /// How long the gamepad combo must be held, in milliseconds.
+    pub emergency_exit_hold_ms: u64,
+    /// Gamepad buttons opening the global menu, read even while a game runs.
+    pub guide: Vec<String>,
+    /// Delay before a held direction starts repeating, in milliseconds.
+    pub repeat_delay_ms: u64,
+    /// Time between two repeats of a held direction, in milliseconds.
+    pub repeat_interval_ms: u64,
     #[serde(deserialize_with = "keyboard_bindings")]
     pub keyboard: Bindings,
     #[serde(deserialize_with = "gamepad_bindings")]
@@ -25,6 +41,11 @@ impl Default for Input {
     fn default() -> Self {
         Self {
             emergency_exit: "Ctrl+Alt+Escape".into(),
+            emergency_exit_gamepad: vec!["Select".into(), "Start".into()],
+            emergency_exit_hold_ms: 3_000,
+            guide: vec!["Mode".into()],
+            repeat_delay_ms: 400,
+            repeat_interval_ms: 90,
             keyboard: Bindings::keyboard(),
             gamepad: Bindings::gamepad(),
         }
@@ -36,6 +57,29 @@ impl Section for Input {
 
     fn validate(&self) -> Result<(), String> {
         validate_shortcut(&self.emergency_exit)?;
+        if !HOLD_RANGE_MS.contains(&self.emergency_exit_hold_ms) {
+            return Err(format!(
+                "`emergency_exit_hold_ms` must be between {} and {}",
+                HOLD_RANGE_MS.start(),
+                HOLD_RANGE_MS.end()
+            ));
+        }
+        for (name, value) in [
+            ("repeat_delay_ms", self.repeat_delay_ms),
+            ("repeat_interval_ms", self.repeat_interval_ms),
+        ] {
+            if !REPEAT_RANGE_MS.contains(&value) {
+                return Err(format!(
+                    "`{name}` must be between {} and {}",
+                    REPEAT_RANGE_MS.start(),
+                    REPEAT_RANGE_MS.end()
+                ));
+            }
+        }
+        let names = self.emergency_exit_gamepad.iter().chain(&self.guide);
+        if names.into_iter().any(|n| n.trim().is_empty()) {
+            return Err("gamepad button names must not be empty".into());
+        }
         self.keyboard.validate("keyboard")?;
         self.gamepad.validate("gamepad")
     }
@@ -51,7 +95,14 @@ pub struct Bindings {
     pub confirm: Vec<String>,
     pub back: Vec<String>,
     pub menu: Vec<String>,
+    pub options: Vec<String>,
+    pub filter: Vec<String>,
+    pub previous: Vec<String>,
+    pub next: Vec<String>,
 }
+
+/// Number of bindable navigation actions.
+const ACTIONS: usize = 11;
 
 impl Bindings {
     /// Default keyboard bindings.
@@ -64,25 +115,45 @@ impl Bindings {
             &["Return", "Space"],
             &["Escape", "Backspace"],
             &["Tab"],
+            &["O"],
+            &["F"],
+            &["PageUp"],
+            &["PageDown"],
         ])
     }
 
-    /// Default gamepad bindings (gilrs button names, Xbox layout: South = A, East = B).
+    /// Default gamepad bindings (gilrs button names, Xbox layout: South = A, East = B,
+    /// West = X, North = Y; LeftTrigger = LB). `LeftStick*` are the left stick directions.
     pub fn gamepad() -> Self {
         Self::from_lists([
-            &["DPadUp"],
-            &["DPadDown"],
-            &["DPadLeft"],
-            &["DPadRight"],
+            &["DPadUp", "LeftStickUp"],
+            &["DPadDown", "LeftStickDown"],
+            &["DPadLeft", "LeftStickLeft"],
+            &["DPadRight", "LeftStickRight"],
             &["South"],
             &["East"],
             &["Start"],
+            &["West"],
+            &["North"],
+            &["LeftTrigger"],
+            &["RightTrigger"],
         ])
     }
 
-    fn from_lists(lists: [&[&str]; 7]) -> Self {
-        let [up, down, left, right, confirm, back, menu] =
-            lists.map(|l| l.iter().map(|s| (*s).to_owned()).collect());
+    fn from_lists(lists: [&[&str]; ACTIONS]) -> Self {
+        let [
+            up,
+            down,
+            left,
+            right,
+            confirm,
+            back,
+            menu,
+            options,
+            filter,
+            previous,
+            next,
+        ] = lists.map(|l| l.iter().map(|s| (*s).to_owned()).collect());
         Self {
             up,
             down,
@@ -91,11 +162,15 @@ impl Bindings {
             confirm,
             back,
             menu,
+            options,
+            filter,
+            previous,
+            next,
         }
     }
 
     /// `(action, bound names)` pairs, in a stable order.
-    pub fn actions(&self) -> [(&'static str, &[String]); 7] {
+    pub fn actions(&self) -> [(&'static str, &[String]); ACTIONS] {
         [
             ("up", &self.up),
             ("down", &self.down),
@@ -104,6 +179,10 @@ impl Bindings {
             ("confirm", &self.confirm),
             ("back", &self.back),
             ("menu", &self.menu),
+            ("options", &self.options),
+            ("filter", &self.filter),
+            ("previous", &self.previous),
+            ("next", &self.next),
         ]
     }
 
@@ -131,6 +210,10 @@ struct PartialBindings {
     confirm: Option<Vec<String>>,
     back: Option<Vec<String>>,
     menu: Option<Vec<String>>,
+    options: Option<Vec<String>>,
+    filter: Option<Vec<String>>,
+    previous: Option<Vec<String>>,
+    next: Option<Vec<String>>,
 }
 
 impl PartialBindings {
@@ -143,6 +226,10 @@ impl PartialBindings {
             confirm: self.confirm.unwrap_or(d.confirm),
             back: self.back.unwrap_or(d.back),
             menu: self.menu.unwrap_or(d.menu),
+            options: self.options.unwrap_or(d.options),
+            filter: self.filter.unwrap_or(d.filter),
+            previous: self.previous.unwrap_or(d.previous),
+            next: self.next.unwrap_or(d.next),
         }
     }
 }
@@ -186,6 +273,29 @@ mod tests {
         for bad in ["", "Ctrl+Alt", "Ctrl++", "Hyper+Q", "Ctrl+"] {
             assert!(validate_shortcut(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn hold_and_repeat_ranges() {
+        let input = Input {
+            emergency_exit_hold_ms: 100,
+            ..Input::default()
+        };
+        assert!(input.validate().unwrap_err().contains("hold"));
+        let input = Input {
+            repeat_interval_ms: 0,
+            ..Input::default()
+        };
+        assert!(input.validate().unwrap_err().contains("repeat_interval_ms"));
+    }
+
+    #[test]
+    fn empty_gamepad_combo_disables_it() {
+        let mut input = Input::default();
+        input.emergency_exit_gamepad.clear();
+        assert!(input.validate().is_ok());
+        input.guide = vec![" ".into()];
+        assert!(input.validate().is_err());
     }
 
     #[test]
