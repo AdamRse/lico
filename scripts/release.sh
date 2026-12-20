@@ -65,5 +65,6 @@ git switch -
 
 echo
 echo "Branch $branch pushed."
-echo "Open a pull request from $branch into main on GitHub and merge it:"
+target="$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null | sed 's#^origin/##')"
+echo "Open a pull request from $branch into ${target:-main} on GitHub and merge it:"
 echo "the release v$new (.deb + .tar.gz) is then built and published automatically."

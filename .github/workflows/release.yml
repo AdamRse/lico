@@ -1,0 +1,76 @@
+name: Release
+
+# Runs when a PR from `release/vX.Y.Z` (created by scripts/release.sh) is merged into the default
+# branch (`main` locally, `master` on GitHub):
+# quality gate, then tag vX.Y.Z + GitHub release with the .deb and .tar.gz built by scripts/package.sh.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Read version
+        id: version
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          version="${HEAD_REF#release/v}"
+          cargo_version="$(awk '/^\[workspace.package\]/{s=1;next} /^\[/{s=0} s && /^version *=/{gsub(/[" ]/,""); sub(/version=/,""); print; exit}' Cargo.toml)"
+          if [ "$version" != "$cargo_version" ]; then
+            echo "Branch says $version but Cargo.toml says $cargo_version" >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "v$version" >/dev/null; then
+            echo "Tag v$version already exists" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Same native libs as ci.yml.
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libfontconfig1-dev libfreetype-dev libxkbcommon-dev \
+            libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libudev-dev libsqlite3-dev
+
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Quality gate
+        run: scripts/check.sh
+
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --locked
+
+      - name: Build packages
+        run: scripts/package.sh
+
+      - name: Create tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          gh release create "v$VERSION" dist/*.deb dist/*.tar.gz \
+            --target "$SHA" \
+            --title "lico v$VERSION" \
+            --generate-notes
