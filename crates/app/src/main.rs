@@ -3,6 +3,7 @@
 
 mod cli;
 mod logging;
+mod startup;
 
 use anyhow::Result;
 use clap::Parser;
@@ -16,6 +17,7 @@ fn main() -> Result<()> {
         windowed = cli.windowed,
         "lico starting"
     );
+    let _startup = startup::load(cli.mode)?;
     // UI and services are wired in later roadmap steps.
     Ok(())
 }

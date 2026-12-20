@@ -73,6 +73,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "lico-core",
+ "storage",
  "tracing",
  "tracing-subscriber",
 ]
