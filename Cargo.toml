@@ -14,6 +14,7 @@ repository = "https://github.com/AdamRse/lico"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 thiserror = "2"
+toml = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "ansi", "std"] }
 
