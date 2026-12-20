@@ -1,4 +1,5 @@
-//! Service traits implemented by adapter crates (one impl per source/backend), plus the
+//! Service traits implemented by adapter crates (one impl per source/backend, repositories for
+//! persistence), plus the
 //! `Registry` that plugs implementations by source id. Traits are object-safe, `Send + Sync`,
 //! blocking (callers use threads + channels).
 
@@ -8,6 +9,7 @@ mod metadata;
 mod process;
 mod registry;
 mod remote;
+mod repository;
 mod saves;
 mod scanner;
 mod session;
@@ -18,6 +20,7 @@ pub use metadata::{MetadataSource, fetch_metadata};
 pub use process::{ExitStatus, ProcessRunner, RunningProcess};
 pub use registry::{Registry, Sourced};
 pub use remote::{RemoteStorage, TransferReport};
+pub use repository::{ArtworkRepository, GameRepository, PlayHistory, SaveRepository};
 pub use saves::{SaveLocator, locate_saves};
 pub use scanner::LibraryScanner;
 pub use session::SessionBackend;

@@ -1,4 +1,4 @@
-//! `PlaySession` (one run of a game, for play time stats) and the app `Mode` (console/desktop).
+//! `PlaySession` (one run of a game), `PlayStats` (play time totals) and the app `Mode` (console/desktop).
 //! Times are `SystemTime` given by the `Clock` service, never read here.
 
 use std::time::{Duration, SystemTime};
@@ -10,6 +10,31 @@ use super::GameId;
 pub enum Mode {
     Console,
     Desktop,
+}
+
+/// Play totals of one game.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PlayStats {
+    pub sessions: u32,
+    /// Sum of finished sessions.
+    pub total: Duration,
+    /// Start of the most recent session.
+    pub last_played: Option<SystemTime>,
+}
+
+impl PlayStats {
+    /// Computes the totals of `sessions` (running ones add no time).
+    pub fn from_sessions<'a>(sessions: impl IntoIterator<Item = &'a PlaySession>) -> Self {
+        let mut stats = Self::default();
+        for s in sessions {
+            stats.sessions += 1;
+            if let Some(end) = s.ended_at {
+                stats.total += end.duration_since(s.started_at).unwrap_or_default();
+            }
+            stats.last_played = stats.last_played.max(Some(s.started_at));
+        }
+        stats
+    }
 }
 
 /// One play session of a game.
@@ -75,6 +100,18 @@ mod tests {
         s.finish(at(500));
         assert!(!s.is_running());
         assert_eq!(s.duration(at(999)), Duration::from_secs(30));
+    }
+
+    #[test]
+    fn stats_sum_finished_sessions_only() {
+        let mut a = session();
+        a.finish(at(160));
+        let running = PlaySession::start(a.game.clone(), at(300));
+        let stats = PlayStats::from_sessions([&a, &running]);
+        assert_eq!(stats.sessions, 2);
+        assert_eq!(stats.total, Duration::from_secs(60));
+        assert_eq!(stats.last_played, Some(at(300)));
+        assert_eq!(PlayStats::from_sessions([]), PlayStats::default());
     }
 
     #[test]

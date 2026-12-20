@@ -197,3 +197,35 @@ fn session_backend_switches_mode() {
     assert_eq!(session.current_mode().unwrap(), Mode::Console);
     assert_eq!(session.switches(), vec![Mode::Console]);
 }
+
+#[test]
+fn memory_repositories_follow_the_contract() {
+    use lico_core::services::{GameRepository, PlayHistory};
+    use lico_core::testing::MemoryRepos;
+    use std::time::SystemTime;
+
+    let repos = MemoryRepos::default();
+    let game = Game::new(SourceId::STEAM, "620", "portal 2");
+    repos.upsert_game(&game).unwrap();
+    repos
+        .upsert_game(&Game::new(SourceId::STEAM, "1", "Antichamber"))
+        .unwrap();
+    let titles: Vec<_> = repos
+        .games()
+        .unwrap()
+        .into_iter()
+        .map(|g| g.title)
+        .collect();
+    assert_eq!(titles, vec!["Antichamber", "portal 2"]);
+
+    let t0 = SystemTime::UNIX_EPOCH + Duration::from_secs(1000);
+    let mut session = PlaySession::start(game.id.clone(), t0);
+    repos.record_session(&session).unwrap();
+    session.finish(t0 + Duration::from_secs(90));
+    repos.record_session(&session).unwrap();
+    let stats = repos.play_stats(&game.id).unwrap();
+    assert_eq!((stats.sessions, stats.total), (1, Duration::from_secs(90)));
+
+    assert!(repos.delete_game(&game.id).unwrap());
+    assert!(!repos.delete_game(&game.id).unwrap());
+}
