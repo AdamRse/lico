@@ -1,16 +1,21 @@
-//! Startup wiring: resolves XDG paths, loads config and emulator profiles, opens the database,
-//! picks the start mode. Main types: `Startup`. Config problems are logged and never stop lico;
+//! Startup wiring: resolves XDG paths, loads config and emulator profiles, claims the single
+//! instance, opens the database, picks the start mode and starts gamepad input in console mode.
+//! Main types: `Startup`. Config problems are logged and never stop lico;
 //! a database that cannot be opened (or is from a newer lico) does.
 //! Must not hold business logic: it only maps CLI/config values to core types.
 
 use anyhow::{Context, Result};
+use input::ipc::IpcServer;
+use input::{InputEvent, InputService};
 use lico_core::model::Mode;
 use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver};
 
 use storage::config::{self, Config, EmulatorProfile, StartMode};
 use storage::{Database, Paths};
 
 use crate::cli;
+use crate::instance::{self, Instance};
 
 /// Everything loaded before the UI starts.
 #[expect(dead_code, reason = "read by the UI shells (steps 09-10)")]
@@ -21,17 +26,29 @@ pub struct Startup {
     pub emulators: Vec<EmulatorProfile>,
     pub database: Arc<Database>,
     pub mode: Mode,
+    /// Input and remote-command events for the UI.
+    pub events: Receiver<InputEvent>,
+    /// Gamepad/keyboard mapping; started in console mode only.
+    pub input: Option<InputService>,
+    /// Keeps the single-instance socket alive.
+    pub ipc: Option<IpcServer>,
 }
 
-/// Loads paths, config, profiles and the database.
-pub fn load(cli_mode: Option<cli::Mode>) -> Result<Startup> {
+/// Loads everything; `None` when another lico is already running (it was asked to show itself).
+pub fn load(cli_mode: Option<cli::Mode>) -> Result<Option<Startup>> {
     let paths = Paths::from_env().context("cannot locate lico folders")?;
     let config = config::load_or_init(&paths.config_file()).config;
+    let (sender, events) = mpsc::channel();
+    let ipc = match instance::claim(sender.clone())? {
+        Instance::Primary(server) => server,
+        Instance::AlreadyRunning => return Ok(None),
+    };
     let emulators = config::load_or_init_profiles(&paths.profiles_dir(&config.emulators)).profiles;
     let db_file = paths.database_file();
     let database = Database::open(&db_file)
         .with_context(|| format!("cannot open the database {}", db_file.display()))?;
     let mode = start_mode(cli_mode, config.general.start_mode);
+    let input = (mode == Mode::Console).then(|| InputService::start(&config.input, sender));
     tracing::info!(
         config = %paths.config.display(),
         data = %paths.data.display(),
@@ -39,13 +56,16 @@ pub fn load(cli_mode: Option<cli::Mode>) -> Result<Startup> {
         ?mode,
         "configuration loaded"
     );
-    Ok(Startup {
+    Ok(Some(Startup {
         paths,
         config,
         emulators,
         database: Arc::new(database),
         mode,
-    })
+        events,
+        input,
+        ipc,
+    }))
 }
 
 /// `--mode` wins over the `start_mode` setting.

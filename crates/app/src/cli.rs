@@ -1,5 +1,5 @@
-//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--log-level`.
-//! Main types: `Cli`, `Mode`. Only parses arguments; must not act on them.
+//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--log-level`, `--action`.
+//! Main types: `Cli`, `Mode`, `Action`. Only parses arguments; must not act on them.
 
 use clap::{Parser, ValueEnum};
 
@@ -10,6 +10,28 @@ pub enum Mode {
     Console,
     /// Small management window for the normal desktop.
     Desktop,
+}
+
+/// Command sent to the running lico with `--action`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Action {
+    /// Leave console mode (bind it to a desktop shortcut).
+    ExitConsole,
+    /// Bring the lico window to the front.
+    Show,
+    /// Open the global menu.
+    Menu,
+}
+
+impl Action {
+    /// The IPC command for this action.
+    pub fn command(self) -> input::RemoteCommand {
+        match self {
+            Self::ExitConsole => input::RemoteCommand::ExitConsole,
+            Self::Show => input::RemoteCommand::Show,
+            Self::Menu => input::RemoteCommand::Menu,
+        }
+    }
 }
 
 /// Parsed command-line arguments.
@@ -31,6 +53,10 @@ pub struct Cli {
     /// Log filter, e.g. `info`, `debug` or `lico=trace` (default: $RUST_LOG, else `info`).
     #[arg(long, value_name = "FILTER")]
     pub log_level: Option<String>,
+
+    /// Send a command to the running lico and exit.
+    #[arg(long, value_enum, value_name = "ACTION")]
+    pub action: Option<Action>,
 }
 
 #[cfg(test)]
@@ -49,6 +75,18 @@ mod tests {
         assert!(!cli.windowed);
         assert_eq!(cli.mode, None);
         assert_eq!(cli.log_level, None);
+        assert_eq!(cli.action, None);
+    }
+
+    #[test]
+    fn parses_actions() {
+        let cli = Cli::try_parse_from(["lico", "--action", "exit-console"]).unwrap();
+        assert_eq!(cli.action, Some(Action::ExitConsole));
+        for action in [Action::ExitConsole, Action::Show, Action::Menu] {
+            let name = action.to_possible_value().unwrap().get_name().to_owned();
+            assert_eq!(action.command().as_str(), name);
+        }
+        assert!(Cli::try_parse_from(["lico", "--action", "reboot"]).is_err());
     }
 
     #[test]
