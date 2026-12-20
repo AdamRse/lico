@@ -150,11 +150,11 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
- "input 0.1.0",
+ "input 0.1.1",
  "lico-core",
  "storage",
  "tracing",
@@ -2200,7 +2200,7 @@ dependencies = [
 
 [[package]]
 name = "input"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "evdev",
  "gilrs",
@@ -2370,7 +2370,7 @@ dependencies = [
 
 [[package]]
 name = "launchers"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "lazy_static"
@@ -2456,7 +2456,7 @@ dependencies = [
 
 [[package]]
 name = "lico-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lico-core",
  "thiserror 2.0.21",
@@ -2590,7 +2590,7 @@ dependencies = [
 
 [[package]]
 name = "metadata"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "minimal-lexical"
@@ -3773,7 +3773,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "saves"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "scoped-tls"
@@ -3877,7 +3877,7 @@ dependencies = [
 
 [[package]]
 name = "session"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "sharded-slab"
@@ -4234,7 +4234,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lico-core",
  "rusqlite",
@@ -4326,7 +4326,7 @@ dependencies = [
 
 [[package]]
 name = "sync"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "synstructure"
@@ -4674,15 +4674,15 @@ dependencies = [
 
 [[package]]
 name = "ui-console"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "ui-desktop"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "ui-kit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "slint",
  "slint-build",
