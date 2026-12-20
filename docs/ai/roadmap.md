@@ -9,7 +9,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 02 | Quality gate and CI | DONE |
 | 03 | Domain model and service traits | DONE |
 | 04 | Config and XDG paths | DONE |
-| 05 | SQLite storage and migrations | TODO |
+| 05 | SQLite storage and migrations | DONE |
 | 06 | Release pipeline | TODO |
 | 07 | UI kit (Nocturne theme, i18n) | TODO |
 | 08 | Input layer | TODO |
@@ -70,11 +70,12 @@ Done when: round-trip and invalid-config tests pass.
 Result: `storage::paths` (`Paths`: XDG resolution, `~` expansion, `Paths::under` for tests), `storage::config` (`Config` sections general/input/sources/emulators/nas/metadata, `load_or_init` writes commented `default_config.toml`, broken section → defaults + `ConfigIssue` logged, `save` atomic), emulator profiles (`emulators/*.toml`, `load_or_init_profiles`, disabled RetroArch example written once). `lico` loads both at startup (`app/src/startup.rs`); `--mode` overrides `general.start_mode`. 39 storage tests.
 
 ### 05 — SQLite storage and migrations
-Status: TODO · Depends: 03, 04 · Read: `stack.md`
+Status: DONE · Depends: 03, 04 · Read: `stack.md`
 - rusqlite (bundled), migration runner with numbered SQL files and `user_version`; auto-run at startup; backup of DB file before migrating.
 - Schema v1: games, sources, labels, game_labels, artworks, play_sessions, save_locations, settings; indexes for sorting/filtering.
 - Repository implementations of `core` traits. WAL mode.
 Done when: migration tests (fresh + upgrade), repository CRUD tests pass.
+Result: core repository traits (`GameRepository`, `PlayHistory`, `SaveRepository`, `ArtworkRepository`, `PlayStats`; mocks `testing::MemoryRepos`). `storage::db::Database` (one `Mutex<Connection>`, WAL, foreign keys) implements them plus `SaveLocator` ("manual") and `MetadataSource` ("user" artwork); storage-only `setting`/`set_setting`, `record_scan`/`last_scan`, `prune_labels`. Migrations: `db/migrations/NNNN_*.sql` listed in `db/migrate.rs`, `user_version`, backup `lico.db.v<old>.bak` before upgrading. `lico` opens `~/.local/share/lico/lico.db` at startup. Tests: `storage/tests/db.rs`.
 
 ### 06 — Release pipeline
 Status: TODO · Depends: 02 · Read: `release.md`
