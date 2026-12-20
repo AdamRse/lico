@@ -4,5 +4,6 @@
 
 pub mod error;
 pub mod model;
+pub mod services;
 
 pub use error::{CoreError, CoreResult, TemplateError};

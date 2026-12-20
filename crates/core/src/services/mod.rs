@@ -1,0 +1,23 @@
+//! Service traits implemented by adapter crates (one impl per source/backend), plus the
+//! `Registry` that plugs implementations by source id. Traits are object-safe, `Send + Sync`,
+//! blocking (callers use threads + channels).
+
+mod clock;
+mod launcher;
+mod metadata;
+mod process;
+mod registry;
+mod remote;
+mod saves;
+mod scanner;
+mod session;
+
+pub use clock::{Clock, SystemClock};
+pub use launcher::Launcher;
+pub use metadata::{MetadataSource, fetch_metadata};
+pub use process::{ExitStatus, ProcessRunner, RunningProcess};
+pub use registry::{Registry, Sourced};
+pub use remote::{RemoteStorage, TransferReport};
+pub use saves::{SaveLocator, locate_saves};
+pub use scanner::LibraryScanner;
+pub use session::SessionBackend;
