@@ -16,6 +16,8 @@ clap = { version = "4", features = ["derive"] }
 # Slint without default features: winit backend (Wayland + X11) and Skia renderer only (see D0xx).
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-skia"] }
 slint-build = "1.19"
+evdev = "0.13"
+gilrs = "0.11"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"

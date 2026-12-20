@@ -1,0 +1,6 @@
+# lico: lets the user logged in at the seat read gamepads, so the Guide button and the gamepad
+# emergency exit work while a game has focus. Only gamepads/joysticks are opened, never keyboards.
+# Most distributions already do this through systemd's uaccess rules; this file guarantees it.
+# Install: sudo cp 70-lico-gamepads.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+#          && sudo udevadm trigger   (then replug the pad). Packages install it from step 24.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", TAG+="uaccess"
