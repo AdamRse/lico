@@ -1,11 +1,14 @@
-//! Startup wiring: resolves XDG paths, loads config and emulator profiles, picks the start mode.
-//! Main types: `Startup`. Config problems are logged by `storage` and never stop lico.
+//! Startup wiring: resolves XDG paths, loads config and emulator profiles, opens the database,
+//! picks the start mode. Main types: `Startup`. Config problems are logged and never stop lico;
+//! a database that cannot be opened (or is from a newer lico) does.
 //! Must not hold business logic: it only maps CLI/config values to core types.
 
 use anyhow::{Context, Result};
 use lico_core::model::Mode;
-use storage::Paths;
+use std::sync::Arc;
+
 use storage::config::{self, Config, EmulatorProfile, StartMode};
+use storage::{Database, Paths};
 
 use crate::cli;
 
@@ -16,14 +19,18 @@ pub struct Startup {
     pub paths: Paths,
     pub config: Config,
     pub emulators: Vec<EmulatorProfile>,
+    pub database: Arc<Database>,
     pub mode: Mode,
 }
 
-/// Loads paths, config and profiles; only a missing home directory is fatal.
+/// Loads paths, config, profiles and the database.
 pub fn load(cli_mode: Option<cli::Mode>) -> Result<Startup> {
     let paths = Paths::from_env().context("cannot locate lico folders")?;
     let config = config::load_or_init(&paths.config_file()).config;
     let emulators = config::load_or_init_profiles(&paths.profiles_dir(&config.emulators)).profiles;
+    let db_file = paths.database_file();
+    let database = Database::open(&db_file)
+        .with_context(|| format!("cannot open the database {}", db_file.display()))?;
     let mode = start_mode(cli_mode, config.general.start_mode);
     tracing::info!(
         config = %paths.config.display(),
@@ -36,6 +43,7 @@ pub fn load(cli_mode: Option<cli::Mode>) -> Result<Startup> {
         paths,
         config,
         emulators,
+        database: Arc::new(database),
         mode,
     })
 }
