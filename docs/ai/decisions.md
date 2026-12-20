@@ -32,3 +32,9 @@ Single Ubuntu job running `scripts/check.sh`, so local and CI checks are identic
 
 ## D010 — Errors and mocks (2026-12-20, step 03)
 Single `CoreError` (thiserror) for traits; adapters wrap failures with `CoreError::backend(context, err)`. Mocks live in `lico_core::testing`, enabled by feature `testing` (other crates: `lico-core = { workspace/path, features = ["testing"] }` in dev-deps); core's own integration tests use a self dev-dependency. New deps: `thiserror` (compile-time only), `tracing` in core. The app's CLI `Mode` must map to `lico_core::model::Mode` when wiring.
+
+## D011 — Config loading rules (2026-12-20, step 04)
+User choice: a broken section of `config.toml` falls back to its defaults alone (reported as `ConfigIssue`, logged); a TOML syntax error ignores the whole file. Sections use `deny_unknown_fields` so typos are reported instead of silently ignored. The file is never overwritten when invalid; `save` rewrites it without comments (desktop UI may switch to `toml_edit` if comments must survive). Default file = hand-written `default_config.toml`, a test guarantees it equals `Config::default()`. Deps: `serde`, `toml` 1.x (parse only at startup, no runtime cost), `tempfile` (tests).
+
+## D012 — Config contents (2026-12-20, step 04)
+`[sources]` is a map keyed by source id (new sources need no schema change). Input bindings are text names per action (keyboard names, gilrs button names), missing actions keep the device default; emergency exit default `Ctrl+Alt+Escape` (user choice). Emulator profiles: one file per emulator, id = file stem, built-in placeholders `{rom}` `{rom_dir}` `{rom_name}` plus `[vars]`; a disabled RetroArch example is written only when the folder is created (user choice). `general.start_mode` (default desktop) is the mode when no `--mode` is given. Config comments in English like the code.

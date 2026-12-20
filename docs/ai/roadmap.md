@@ -8,7 +8,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 01 | Workspace skeleton | DONE |
 | 02 | Quality gate and CI | DONE |
 | 03 | Domain model and service traits | DONE |
-| 04 | Config and XDG paths | TODO |
+| 04 | Config and XDG paths | DONE |
 | 05 | SQLite storage and migrations | TODO |
 | 06 | Release pipeline | TODO |
 | 07 | UI kit (Nocturne theme, i18n) | TODO |
@@ -67,6 +67,7 @@ Status: TODO · Depends: 03 · Read: `stack.md`
 - `config.toml` schema with `serde` + defaults + validation + `config_version`; sections: general (language, switch mode), input bindings, sources, emulators (profile files in `emulators/`), nas, metadata (API keys).
 - Missing file → write commented default. Invalid file → clear error, keep running with defaults (logged).
 Done when: round-trip and invalid-config tests pass.
+Result: `storage::paths` (`Paths`: XDG resolution, `~` expansion, `Paths::under` for tests), `storage::config` (`Config` sections general/input/sources/emulators/nas/metadata, `load_or_init` writes commented `default_config.toml`, broken section → defaults + `ConfigIssue` logged, `save` atomic), emulator profiles (`emulators/*.toml`, `load_or_init_profiles`, disabled RetroArch example written once). `lico` loads both at startup (`app/src/startup.rs`); `--mode` overrides `general.start_mode`. 39 storage tests.
 
 ### 05 — SQLite storage and migrations
 Status: TODO · Depends: 03, 04 · Read: `stack.md`
@@ -100,6 +101,8 @@ Status: TODO · Depends: 03, 04 · Read: `stack.md`
 - Configurable bindings (from config), repeat on hold with delay, hot-plug of pads, battery level if available.
 - evdev Guide button listener in its own thread (works when the game has focus); needs read access to `/dev/input` → document required group/udev rule.
 - Events delivered via channel, blocking (no polling loop).
+- Bindings and emergency exit shortcut come from `storage::config::Input` (key/button names as text, parse them here).
+- User request (step 04): a CLI command sent to the running instance (e.g. `lico --action exit-console`, single-instance IPC over a Unix socket in `$XDG_RUNTIME_DIR`) so the user can bind a KDE Plasma shortcut to it.
 Done when: mapping unit tests pass; manual test with an Xbox pad described in `Result:`.
 
 ### 09 — Console UI shell

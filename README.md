@@ -30,6 +30,10 @@ Options de `lico` :
 | `--mode console\|desktop` | Mode de démarrage (par défaut : celui choisi dans les réglages). |
 | `--log-level <filtre>` | Niveau de détail des journaux : `info`, `debug`, `trace`… (par défaut : `$RUST_LOG`, sinon `info`). |
 
+## Configuration
+
+Au premier lancement, lico crée `~/.config/lico/config.toml` (réglages commentés, modifiables à la main) et le dossier `~/.config/lico/emulators/` avec un exemple d'émulateur désactivé. Si une section du fichier contient une erreur, seule cette section revient aux valeurs par défaut et le problème est indiqué dans les journaux.
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md) : le code peut être lu, modifié et réutilisé librement, **sauf à des fins commerciales**.
