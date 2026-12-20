@@ -20,6 +20,14 @@ pub enum StorageError {
         #[source]
         source: std::io::Error,
     },
+    /// SQLite failure.
+    #[error("database error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    /// The database was created by a newer lico; opening it could damage it.
+    #[error(
+        "the database uses schema version {found}, this lico only knows up to {supported}: update lico"
+    )]
+    NewerSchema { found: u32, supported: u32 },
     /// The config could not be serialized (should not happen with valid data).
     #[error("cannot serialize the config: {0}")]
     Serialize(#[from] toml::ser::Error),
