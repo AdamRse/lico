@@ -10,7 +10,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 03 | Domain model and service traits | DONE |
 | 04 | Config and XDG paths | DONE |
 | 05 | SQLite storage and migrations | DONE |
-| 06 | Release pipeline | PARTIAL |
+| 06 | Release pipeline | DONE |
 | 07 | UI kit (Nocturne theme, i18n) | DONE |
 | 08 | Input layer | DONE |
 | 09 | Console UI shell | TODO |
@@ -78,20 +78,17 @@ Done when: migration tests (fresh + upgrade), repository CRUD tests pass.
 Result: core repository traits (`GameRepository`, `PlayHistory`, `SaveRepository`, `ArtworkRepository`, `PlayStats`; mocks `testing::MemoryRepos`). `storage::db::Database` (one `Mutex<Connection>`, WAL, foreign keys) implements them plus `SaveLocator` ("manual") and `MetadataSource` ("user" artwork); storage-only `setting`/`set_setting`, `record_scan`/`last_scan`, `prune_labels`. Migrations: `db/migrations/NNNN_*.sql` listed in `db/migrate.rs`, `user_version`, backup `lico.db.v<old>.bak` before upgrading. `lico` opens `~/.local/share/lico/lico.db` at startup. Tests: `storage/tests/db.rs`.
 
 ### 06 — Release pipeline
-Status: PARTIAL · Depends: 02 · Read: `release.md`
+Status: DONE · Depends: 02 · Read: `release.md`
 - `scripts/release.sh` exactly as in `release.md`.
 - `release.yml`: on PR merged from `release/v*` into `main` → checks, tag, build `.deb` (cargo-deb) + `.tar.gz` (binary + `install.sh`), GitHub release with assets.
 - Minimal `install.sh` (install/upgrade into `/usr/local` or `~/.local`, keep user data). Session files are added in step 24.
 Done when: a dry run (`release.sh` on a test version, PR merged) produces a release; document the manual test in `Result:`.
-Handoff (2026-12-20):
-- Done: `scripts/release.sh`, `scripts/package.sh` (builds `dist/*.deb` + `dist/*.tar.gz`, tested locally: deb content OK, `install.sh` install/upgrade/uninstall OK in a temp prefix), `packaging/install.sh`, `[package.metadata.deb]` in `crates/app/Cargo.toml`, `.github/workflows/release.yml`. Branch `release/v0.1.1` pushed by `release.sh` as the dry run (contains steps 06-08).
-- Remaining: (1) the user opens and merges the PR `release/v0.1.1` → `master` on GitHub (agents have no GitHub write tool); (2) check the Release workflow run and that release `v0.1.1` has the `.deb` and `.tar.gz` (`curl -s https://api.github.com/repos/AdamRse/lico/releases/latest`); (3) `git pull` so local `main` gets the version bump; (4) set DONE with a `Result:` line (fix the workflow first if it failed).
-- Notes: the GitHub default branch is `master` (local `main` tracks `origin/master`), so workflows accept both names (D015).
+Result: `scripts/release.sh` (bump version, push `release/vX.Y.Z`), `scripts/package.sh` (`dist/*.deb` via cargo-deb + `dist/*.tar.gz` with `install.sh`), `packaging/install.sh` (install/upgrade/uninstall, `/usr/local` or `~/.local`, keeps user data), `.github/workflows/release.yml` (accepts `main` or `master`, D015). Dry run: PR `release/v0.1.1` merged on 2026-12-20 → release `v0.1.1` published with the `.deb` and `.tar.gz`.
 
 ## Phase 2 — UI base
 
 ### 07 — UI kit (Nocturne theme, i18n)
-Status: TODO · Depends: 01 · Read: `design.md`, `stack.md`
+Status: DONE · Depends: 01 · Read: `design.md`, `stack.md`
 - `ui-kit`: Slint `global Theme` with every token of `design.md` (console and desktop size sets), embedded Sora + Inter fonts.
 - Components: Button (primary/secondary/danger), Chip, Tab, GameCard (focus states), Panel, HintBar + HintGlyph, Toast, ConfirmDialog, focusable wrapper with focus animation.
 - i18n: `@tr` everywhere, gettext setup, French catalog, extraction script `scripts/i18n.sh`.
@@ -102,7 +99,7 @@ Done when: gallery shows all components with correct tokens; no literal colors o
 Result: `ui-kit` Slint library `ui/lib.slint` imported as `"@lico-ui"` (UI crates get the folder from `DEP_LICO_UI_KIT_UI_DIR`, `links = "lico-ui-kit"`): `Theme` global (all design.md tokens, `console` flag + `scale` for size sets), `FocusFrame`, text styles, `Button`/`ButtonKind`, `Chip`, `Tab`, `GameCard` (`monogram` placeholder), `Panel`, `Hint`/`HintGlyph`/`HintBar`, `Toast`/`ToastKind`, `ConfirmDialog` (cancel focused first, `activate()`), `SlintAttribution`. Fonts Sora/Inter static, Latin subset, in `fonts/` (OFL). Skia renderer. i18n: bundled gettext catalogs `i18n/<lang>/LC_MESSAGES/<crate>.po`, `scripts/i18n.sh`, `ui_kit::select_language`. Gallery: `cargo run -p ui-kit --example gallery [-- en|fr] [--focus N] [--dialog] [--desktop]`, checked by screenshots. Tests: theme = design.md colors, no literal colors in `.slint` files.
 
 ### 08 — Input layer
-Status: TODO · Depends: 03, 04 · Read: `stack.md`
+Status: DONE · Depends: 03, 04 · Read: `stack.md`
 - `input`: unified `NavAction` (Up/Down/Left/Right/Confirm/Back/Options/Filter/Menu/Guide/EmergencyExit…) from gilrs (SDL mappings, Xbox first) and keyboard.
 - Configurable bindings (from config), repeat on hold with delay, hot-plug of pads, battery level if available.
 - evdev Guide button listener in its own thread (works when the game has focus); needs read access to `/dev/input` → document required group/udev rule.
@@ -110,7 +107,7 @@ Status: TODO · Depends: 03, 04 · Read: `stack.md`
 - Bindings and emergency exit shortcut come from `storage::config::Input` (key/button names as text, parse them here).
 - User request (step 04): a CLI command sent to the running instance (e.g. `lico --action exit-console`, single-instance IPC over a Unix socket in `$XDG_RUNTIME_DIR`) so the user can bind a KDE Plasma shortcut to it.
 Done when: mapping unit tests pass; manual test with an Xbox pad described in `Result:`.
-Result: `input` crate: `NavAction` (+ Options/Filter/Previous/Next/Guide/EmergencyExit), `InputEvent` channel, `KeyboardMap`/`GamepadMap`/`SystemButtons` from `[input]` (new keys: `emergency_exit_gamepad` Select+Start, `emergency_exit_hold_ms` 3000, `guide`, `repeat_delay_ms`/`repeat_interval_ms`, actions options/filter/previous/next, left stick), gilrs thread (repeat, hot-plug, battery, Steam virtual pad ignored), evdev Guide + combo listener (works while navigation is paused), `ipc` single instance + `lico --action exit-console|show|menu`, `InputService`. udev rule `packaging/70-lico-gamepads.rules`. 41 tests. Manual test done with a virtual Xbox 360 pad: `cargo run -p input --example pad_monitor` + `cargo run -p input --example fake_pad` (A, d-pad repeat, stick, Guide, 3 s combo all received). Still to do by the user with a real Xbox pad: run `pad_monitor`, press buttons, Guide, hold View+Menu 3 s.
+Result: `input` crate: `NavAction` (+ Options/Filter/Previous/Next/Guide/EmergencyExit), `InputEvent` channel, `KeyboardMap`/`GamepadMap`/`SystemButtons` from `[input]` (new keys: `emergency_exit_gamepad` Select+Start, `emergency_exit_hold_ms` 3000, `guide`, `repeat_delay_ms`/`repeat_interval_ms`, actions options/filter/previous/next, left stick), gilrs thread (repeat, hot-plug, battery, Steam virtual pad ignored), evdev Guide + combo listener (works while navigation is paused), `ipc` single instance + `lico --action exit-console|show|menu`, `InputService`. udev rule `packaging/70-lico-gamepads.rules`. 41 tests. Manual test done with a virtual Xbox 360 pad: `cargo run -p input --example pad_monitor` + `cargo run -p input --example fake_pad` (A, d-pad repeat, stick, Guide, 3 s combo all received). Confirmed by the user on 2026-12-20 with a real wired Xbox One pad (`pad_monitor`): A/B, d-pad and stick in 4 directions, repeat on hold, Guide (evdev), Select+Start 3 s emergency exit.
 
 ### 09 — Console UI shell
 Status: TODO · Depends: 05, 07, 08 · Read: `design.md`, `vision.md`
