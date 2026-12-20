@@ -6,7 +6,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | # | Step | Status |
 |---|---|---|
 | 01 | Workspace skeleton | DONE |
-| 02 | Quality gate and CI | TODO |
+| 02 | Quality gate and CI | DONE |
 | 03 | Domain model and service traits | TODO |
 | 04 | Config and XDG paths | TODO |
 | 05 | SQLite storage and migrations | TODO |
@@ -46,11 +46,12 @@ Done when: `cargo build` and `cargo test` pass; `cargo run -p app -- --help` sho
 Result: workspace with 12 crates (`crates/*`, core package = `lico-core`), binary `lico` with clap CLI (`crates/app/src/cli.rs`) and tracing setup (`logging.rs`), 8 unit tests, toolchain/fmt/clippy/editor configs, French `README.md`, `LICENSE.md` (PolyForm NC). Branch `main`.
 
 ### 02 — Quality gate and CI
-Status: TODO · Depends: 01 · Read: —
+Status: DONE · Depends: 01 · Read: —
 - `scripts/check.sh`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test -q`; quiet output, non-zero exit on failure.
 - GitHub Actions `ci.yml` on push/PR: system deps for Slint/gilrs (fontconfig, xkbcommon, udev…), cargo cache, runs `scripts/check.sh`.
 - Optional git pre-commit hook installer `scripts/install-hooks.sh`.
 Done when: CI is green on `main`.
+Result: `scripts/check.sh` (prints `ok/FAIL` per tool, full output only on failure), `.github/workflows/ci.yml` (Ubuntu, apt deps for Slint/gilrs/SQLite, `Swatinem/rust-cache`), `scripts/install-hooks.sh` (pre-commit runs check.sh). CI green on `main`.
 
 ### 03 — Domain model and service traits
 Status: TODO · Depends: 01 · Read: `stack.md`, `vision.md`
