@@ -1,0 +1,13 @@
+[package]
+name = "session"
+description = "lico: SessionBackend implementations (SDDM, fallback) and console/desktop mode switching."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

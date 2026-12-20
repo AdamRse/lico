@@ -1,0 +1,17 @@
+[package]
+name = "app"
+description = "lico: switch the PC between a gamepad-driven console mode and the desktop, and manage games."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "lico"
+path = "src/main.rs"
+
+[dependencies]
+
+[lints]
+workspace = true

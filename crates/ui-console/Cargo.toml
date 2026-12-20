@@ -1,0 +1,13 @@
+[package]
+name = "ui-console"
+description = "lico: Console mode UI (gamepad-first, fullscreen)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "lico-core"
+description = "lico: Domain model (Game, Source, Label, LaunchSpec...), service traits and business rules."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

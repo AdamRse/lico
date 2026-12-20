@@ -1,0 +1,13 @@
+[package]
+name = "ui-desktop"
+description = "lico: Small desktop management UI (library, artwork, settings)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

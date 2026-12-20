@@ -1,0 +1,13 @@
+[package]
+name = "saves"
+description = "lico: Save location (Ludusavi manifest + manual paths, manual wins) and save versioning."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

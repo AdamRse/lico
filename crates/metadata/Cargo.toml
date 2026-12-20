@@ -1,0 +1,13 @@
+[package]
+name = "metadata"
+description = "lico: MetadataSource priority chain (override, local caches, SteamGridDB, IGDB) and image cache."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

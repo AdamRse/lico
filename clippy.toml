@@ -1,0 +1,3 @@
+# unwrap()/expect() are denied in code but allowed in tests (see conventions.md).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

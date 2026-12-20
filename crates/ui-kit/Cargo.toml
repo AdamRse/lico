@@ -1,0 +1,13 @@
+[package]
+name = "ui-kit"
+description = "lico: Shared Slint theme tokens (Nocturne), fonts and components used by both UIs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true
