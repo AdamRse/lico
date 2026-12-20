@@ -23,3 +23,12 @@ Edition 2024 (latest stable), resolver 3. Dependencies are declared in `[workspa
 
 ## D007 — CI setup (2026-12-20, step 02)
 Single Ubuntu job running `scripts/check.sh`, so local and CI checks are identical. System deps installed up front (fontconfig, freetype, xkbcommon, wayland, X11, GL, udev, sqlite) to avoid CI breaking when Slint/gilrs/rusqlite land. Cache via `Swatinem/rust-cache`. Check status without `gh`: `curl -s https://api.github.com/repos/AdamRse/lico/actions/runs?per_page=1`.
+
+## D008 — Domain model shape (2026-12-20, step 03)
+`SourceId` is an open string newtype (consts for steam/heroic/emulator/native) instead of an enum: new sources need no core edit. `GameId` = `<source>:<external_id>`, stable across rescans. Labels: case/space-insensitive; manual labels survive rescans, user-removed auto labels are stored as suppressions and never re-added (`LabelSet`). No label categories yet (step 15 decides). Metadata chain and save locators are ordered lists (`fetch_metadata`, `locate_saves`, failures logged and skipped); only per-source traits (`Launcher`, `LibraryScanner`, via `Sourced`) use `Registry`.
+
+## D009 — Templates and launching (2026-12-20, step 03)
+`CommandTemplate` is rendered per argument (program, args, env, working dir), never through a shell: values with spaces stay one argument, no injection. `{name}`, `{{`/`}}` escapes, unknown names are errors (`validate` checks config at load). `Launcher::launch` returns a `RunningProcess` handle whose blocking `wait` is called from a thread (no polling); each launcher owns its `ProcessRunner` so Steam can watch the real game process.
+
+## D010 — Errors and mocks (2026-12-20, step 03)
+Single `CoreError` (thiserror) for traits; adapters wrap failures with `CoreError::backend(context, err)`. Mocks live in `lico_core::testing`, enabled by feature `testing` (other crates: `lico-core = { workspace/path, features = ["testing"] }` in dev-deps); core's own integration tests use a self dev-dependency. New deps: `thiserror` (compile-time only), `tracing` in core. The app's CLI `Mode` must map to `lico_core::model::Mode` when wiring.

@@ -7,7 +7,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 |---|---|---|
 | 01 | Workspace skeleton | DONE |
 | 02 | Quality gate and CI | DONE |
-| 03 | Domain model and service traits | TODO |
+| 03 | Domain model and service traits | DONE |
 | 04 | Config and XDG paths | TODO |
 | 05 | SQLite storage and migrations | TODO |
 | 06 | Release pipeline | TODO |
@@ -54,11 +54,12 @@ Done when: CI is green on `main`.
 Result: `scripts/check.sh` (prints `ok/FAIL` per tool, full output only on failure), `.github/workflows/ci.yml` (Ubuntu, apt deps for Slint/gilrs/SQLite, `Swatinem/rust-cache`), `scripts/install-hooks.sh` (pre-commit runs check.sh). CI green on `main`.
 
 ### 03 — Domain model and service traits
-Status: TODO · Depends: 01 · Read: `stack.md`, `vision.md`
+Status: DONE · Depends: 01 · Read: `stack.md`, `vision.md`
 - In `core`: `Game`, `GameId`, `Source` (Steam/Heroic/Emulator/Native, extensible), `Label` (kind: auto/manual), `LaunchSpec`, `PlaySession`, errors.
 - Traits: `Launcher`, `LibraryScanner`, `MetadataSource`, `SaveLocator`, `RemoteStorage`, `SessionBackend`, `ProcessRunner`, `Clock`. Registry pattern to plug implementations by source id.
 - Mock implementations behind `#[cfg(test)]` or a `testing` feature for other crates.
 Done when: traits documented, unit tests on domain rules (e.g. label rules, launch spec templating).
+Result: `lico-core` has `model/` (Game, GameId `source:external_id`, open `SourceId`, LabelSet rules, CommandTemplate→LaunchSpec, PlaySession, Mode, SaveLocation + "manual wins", Metadata merge), `services/` (all 8 traits + Registry, `fetch_metadata`, `locate_saves`), `testing/` mocks (feature `testing`), `error.rs` (`CoreError`). 34 tests.
 
 ### 04 — Config and XDG paths
 Status: TODO · Depends: 03 · Read: `stack.md`
