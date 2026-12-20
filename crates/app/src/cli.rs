@@ -1,0 +1,74 @@
+//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--log-level`.
+//! Main types: `Cli`, `Mode`. Only parses arguments; must not act on them.
+
+use clap::{Parser, ValueEnum};
+
+/// UI mode lico starts in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Mode {
+    /// Fullscreen, gamepad-driven game launcher.
+    Console,
+    /// Small management window for the normal desktop.
+    Desktop,
+}
+
+/// Parsed command-line arguments.
+#[derive(Debug, Parser)]
+#[command(
+    name = "lico",
+    version,
+    about = "Console mode and game launcher for Linux"
+)]
+pub struct Cli {
+    /// Run in a normal window instead of fullscreen (development).
+    #[arg(long)]
+    pub windowed: bool,
+
+    /// Mode to start in (default: the one chosen in settings).
+    #[arg(long, value_enum)]
+    pub mode: Option<Mode>,
+
+    /// Log filter, e.g. `info`, `debug` or `lico=trace` (default: $RUST_LOG, else `info`).
+    #[arg(long, value_name = "FILTER")]
+    pub log_level: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn cli_definition_is_valid() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn defaults_without_arguments() {
+        let cli = Cli::try_parse_from(["lico"]).unwrap();
+        assert!(!cli.windowed);
+        assert_eq!(cli.mode, None);
+        assert_eq!(cli.log_level, None);
+    }
+
+    #[test]
+    fn parses_all_options() {
+        let cli = Cli::try_parse_from([
+            "lico",
+            "--windowed",
+            "--mode",
+            "desktop",
+            "--log-level",
+            "debug",
+        ])
+        .unwrap();
+        assert!(cli.windowed);
+        assert_eq!(cli.mode, Some(Mode::Desktop));
+        assert_eq!(cli.log_level.as_deref(), Some("debug"));
+    }
+
+    #[test]
+    fn rejects_unknown_mode() {
+        assert!(Cli::try_parse_from(["lico", "--mode", "tablet"]).is_err());
+    }
+}

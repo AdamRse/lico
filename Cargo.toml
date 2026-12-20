@@ -11,6 +11,10 @@ repository = "https://github.com/AdamRse/lico"
 [workspace.dependencies]
 # Declared here when first used, then referenced as `name.workspace = true` in crates.
 # Internal crates use the form: lico-core = { path = "crates/core" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "ansi", "std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
