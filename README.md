@@ -29,6 +29,27 @@ Options de `lico` :
 | `--windowed` | Ouvre lico dans une fenêtre normale au lieu du plein écran (développement). |
 | `--mode console\|desktop` | Mode de démarrage (par défaut : celui choisi dans les réglages). |
 | `--log-level <filtre>` | Niveau de détail des journaux : `info`, `debug`, `trace`… (par défaut : `$RUST_LOG`, sinon `info`). |
+| `--action exit-console\|show\|menu` | Envoie un ordre à lico déjà lancé (quitter le mode console, afficher la fenêtre, ouvrir le menu) puis s'arrête. |
+
+lico ne tourne qu'en un seul exemplaire : le relancer ramène simplement la fenêtre existante au premier plan.
+
+**Raccourci de secours KDE** : dans *Configuration du système → Raccourcis → Ajouter une commande*, utiliser la commande `lico --action exit-console` pour quitter le mode console depuis n'importe où.
+
+## Manette
+
+- Manette Xbox en priorité (les autres manettes reconnues par SDL fonctionnent aussi). Le clavier marche toujours.
+- **Sortie d'urgence** : `Ctrl+Alt+Échap` au clavier, ou maintenir **View + Menu** (Select + Start) 3 secondes à la manette. Réglable dans `config.toml` (`[input]`).
+- Le bouton **Guide** (logo Xbox) est lu directement sur le matériel pour fonctionner même pendant un jeu. Si les journaux indiquent « no permission to read gamepads », installer la règle fournie :
+  `sudo cp packaging/70-lico-gamepads.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger` puis rebrancher la manette.
+- Tester la manette : `cargo run -p input --example pad_monitor` affiche chaque action reçue (maintenir View + Menu 3 s pour quitter).
+
+## Interface
+
+Galerie des composants graphiques (charte « Nocturne ») : `cargo run -p ui-kit --example gallery`. Flèches pour se déplacer, Entrée pour activer, `D` pour voir les tailles du mode bureau ; ajouter `-- en` pour l'anglais.
+
+## Publier une version
+
+`scripts/release.sh` demande le nouveau numéro, vérifie tout, puis pousse une branche `release/vX.Y.Z`. Il suffit ensuite d'ouvrir la *pull request* de cette branche sur GitHub et de la fusionner : la version (paquet `.deb` et archive `.tar.gz` avec `install.sh`) est publiée automatiquement dans *Releases*.
 
 ## Configuration
 

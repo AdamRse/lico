@@ -22,7 +22,7 @@
 lico must stay very light: no polling loops (block on events/channels), lazy loading, image cache at display size, no background work when idle. Mention resource impact in `decisions.md` for any new dependency or thread.
 
 ## UI
-- All user-facing strings through Slint `@tr(...)` (gettext), French first. No hardcoded text.
+- All user-facing strings through Slint `@tr(...)` (gettext), English source, French catalog required. After changing strings: `scripts/i18n.sh`, then translate the empty `msgstr` in `i18n/fr/LC_MESSAGES/*.po`. No hardcoded text.
 - Colors, radii, fonts, motion only from the theme tokens (`design.md`), never literal values in components.
 - Console mode: everything reachable by gamepad **and** keyboard; emergency exit shortcut always active.
 

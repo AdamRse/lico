@@ -10,9 +10,9 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 03 | Domain model and service traits | DONE |
 | 04 | Config and XDG paths | DONE |
 | 05 | SQLite storage and migrations | DONE |
-| 06 | Release pipeline | TODO |
-| 07 | UI kit (Nocturne theme, i18n) | TODO |
-| 08 | Input layer | TODO |
+| 06 | Release pipeline | PARTIAL |
+| 07 | UI kit (Nocturne theme, i18n) | DONE |
+| 08 | Input layer | DONE |
 | 09 | Console UI shell | TODO |
 | 10 | Desktop UI shell | TODO |
 | 11 | Game runtime and native launcher | TODO |
@@ -62,7 +62,7 @@ Done when: traits documented, unit tests on domain rules (e.g. label rules, laun
 Result: `lico-core` has `model/` (Game, GameId `source:external_id`, open `SourceId`, LabelSet rules, CommandTemplate→LaunchSpec, PlaySession, Mode, SaveLocation + "manual wins", Metadata merge), `services/` (all 8 traits + Registry, `fetch_metadata`, `locate_saves`), `testing/` mocks (feature `testing`), `error.rs` (`CoreError`). 34 tests.
 
 ### 04 — Config and XDG paths
-Status: TODO · Depends: 03 · Read: `stack.md`
+Status: DONE · Depends: 03 · Read: `stack.md`
 - In `storage`: XDG path resolver (`config`, `data`, `cache`), overridable for tests.
 - `config.toml` schema with `serde` + defaults + validation + `config_version`; sections: general (language, switch mode), input bindings, sources, emulators (profile files in `emulators/`), nas, metadata (API keys).
 - Missing file → write commented default. Invalid file → clear error, keep running with defaults (logged).
@@ -78,11 +78,15 @@ Done when: migration tests (fresh + upgrade), repository CRUD tests pass.
 Result: core repository traits (`GameRepository`, `PlayHistory`, `SaveRepository`, `ArtworkRepository`, `PlayStats`; mocks `testing::MemoryRepos`). `storage::db::Database` (one `Mutex<Connection>`, WAL, foreign keys) implements them plus `SaveLocator` ("manual") and `MetadataSource` ("user" artwork); storage-only `setting`/`set_setting`, `record_scan`/`last_scan`, `prune_labels`. Migrations: `db/migrations/NNNN_*.sql` listed in `db/migrate.rs`, `user_version`, backup `lico.db.v<old>.bak` before upgrading. `lico` opens `~/.local/share/lico/lico.db` at startup. Tests: `storage/tests/db.rs`.
 
 ### 06 — Release pipeline
-Status: TODO · Depends: 02 · Read: `release.md`
+Status: PARTIAL · Depends: 02 · Read: `release.md`
 - `scripts/release.sh` exactly as in `release.md`.
 - `release.yml`: on PR merged from `release/v*` into `main` → checks, tag, build `.deb` (cargo-deb) + `.tar.gz` (binary + `install.sh`), GitHub release with assets.
 - Minimal `install.sh` (install/upgrade into `/usr/local` or `~/.local`, keep user data). Session files are added in step 24.
 Done when: a dry run (`release.sh` on a test version, PR merged) produces a release; document the manual test in `Result:`.
+Handoff (2026-12-20):
+- Done: `scripts/release.sh`, `scripts/package.sh` (builds `dist/*.deb` + `dist/*.tar.gz`, tested locally: deb content OK, `install.sh` install/upgrade/uninstall OK in a temp prefix), `packaging/install.sh`, `[package.metadata.deb]` in `crates/app/Cargo.toml`, `.github/workflows/release.yml`. Branch `release/v0.1.1` pushed by `release.sh` as the dry run (contains steps 06-08).
+- Remaining: (1) the user opens and merges the PR `release/v0.1.1` → `master` on GitHub (agents have no GitHub write tool); (2) check the Release workflow run and that release `v0.1.1` has the `.deb` and `.tar.gz` (`curl -s https://api.github.com/repos/AdamRse/lico/releases/latest`); (3) `git pull` so local `main` gets the version bump; (4) set DONE with a `Result:` line (fix the workflow first if it failed).
+- Notes: the GitHub default branch is `master` (local `main` tracks `origin/master`), so workflows accept both names (D015).
 
 ## Phase 2 — UI base
 
@@ -95,6 +99,7 @@ Status: TODO · Depends: 01 · Read: `design.md`, `stack.md`
 - Small gallery binary/example (`cargo run -p ui-kit --example gallery`) to view components.
 - Slint royalty-free license (see D004): provide the "Made with Slint" attribution component (Slint `AboutSlint`) for the About/settings screens of both UIs.
 Done when: gallery shows all components with correct tokens; no literal colors outside `Theme`.
+Result: `ui-kit` Slint library `ui/lib.slint` imported as `"@lico-ui"` (UI crates get the folder from `DEP_LICO_UI_KIT_UI_DIR`, `links = "lico-ui-kit"`): `Theme` global (all design.md tokens, `console` flag + `scale` for size sets), `FocusFrame`, text styles, `Button`/`ButtonKind`, `Chip`, `Tab`, `GameCard` (`monogram` placeholder), `Panel`, `Hint`/`HintGlyph`/`HintBar`, `Toast`/`ToastKind`, `ConfirmDialog` (cancel focused first, `activate()`), `SlintAttribution`. Fonts Sora/Inter static, Latin subset, in `fonts/` (OFL). Skia renderer. i18n: bundled gettext catalogs `i18n/<lang>/LC_MESSAGES/<crate>.po`, `scripts/i18n.sh`, `ui_kit::select_language`. Gallery: `cargo run -p ui-kit --example gallery [-- en|fr] [--focus N] [--dialog] [--desktop]`, checked by screenshots. Tests: theme = design.md colors, no literal colors in `.slint` files.
 
 ### 08 — Input layer
 Status: TODO · Depends: 03, 04 · Read: `stack.md`
@@ -105,6 +110,7 @@ Status: TODO · Depends: 03, 04 · Read: `stack.md`
 - Bindings and emergency exit shortcut come from `storage::config::Input` (key/button names as text, parse them here).
 - User request (step 04): a CLI command sent to the running instance (e.g. `lico --action exit-console`, single-instance IPC over a Unix socket in `$XDG_RUNTIME_DIR`) so the user can bind a KDE Plasma shortcut to it.
 Done when: mapping unit tests pass; manual test with an Xbox pad described in `Result:`.
+Result: `input` crate: `NavAction` (+ Options/Filter/Previous/Next/Guide/EmergencyExit), `InputEvent` channel, `KeyboardMap`/`GamepadMap`/`SystemButtons` from `[input]` (new keys: `emergency_exit_gamepad` Select+Start, `emergency_exit_hold_ms` 3000, `guide`, `repeat_delay_ms`/`repeat_interval_ms`, actions options/filter/previous/next, left stick), gilrs thread (repeat, hot-plug, battery, Steam virtual pad ignored), evdev Guide + combo listener (works while navigation is paused), `ipc` single instance + `lico --action exit-console|show|menu`, `InputService`. udev rule `packaging/70-lico-gamepads.rules`. 41 tests. Manual test done with a virtual Xbox 360 pad: `cargo run -p input --example pad_monitor` + `cargo run -p input --example fake_pad` (A, d-pad repeat, stick, Guide, 3 s combo all received). Still to do by the user with a real Xbox pad: run `pad_monitor`, press buttons, Guide, hold View+Menu 3 s.
 
 ### 09 — Console UI shell
 Status: TODO · Depends: 05, 07, 08 · Read: `design.md`, `vision.md`
@@ -112,12 +118,14 @@ Status: TODO · Depends: 05, 07, 08 · Read: `design.md`, `vision.md`
 - Fullscreen window (`--windowed` for dev), focus navigation engine driven by `NavAction`, screen stack with transitions, emergency exit.
 - Library view fed by the DB (seed fake games in dev mode via `--demo`), game page, global menu (Guide), settings placeholder.
 - Launch action wired to a stub.
+- Notes from 07/08: `Startup` already holds `events: Receiver<InputEvent>` (gamepad, Guide, emergency combo, IPC `Remote` commands) and `input: InputService` in console mode; forward the receiver to the UI thread with `slint::invoke_from_event_loop` from a thread (blocking `recv`). Keyboard: in a `FocusScope`, call `InputService::keyboard_actions(event.text, modifiers)`. Pause gamepad navigation while a game runs (`set_navigation_paused`). Set `Theme.scale` from the window height but give the window fixed min sizes (a content-driven size makes a scale feedback loop). Call `ui_kit::select_language(config.general.language)` after creating the first component. Generated Slint code needs `#[allow(clippy::all, clippy::unwrap_used, clippy::expect_used)]` on the `include_modules!` module (see the gallery). Show `SlintAttribution` in settings/about.
 Done when: navigable by pad and keyboard in windowed mode and in nested gamescope (`gamescope -- lico`).
 
 ### 10 — Desktop UI shell
 Status: TODO · Depends: 05, 07 · Read: `design.md`, `vision.md`
 - Small resizable window (`lico --mode desktop`), sections: Library/labels, Emulators, Saves, NAS, Settings (placeholders filled by later steps).
 - `.desktop` launcher entry for the desktop app.
+- User request (step 08): settings must let the user edit the gamepad emergency exit (buttons + hold time, `[input]` keys) and show `SlintAttribution`.
 Done when: window opens, sections navigable with mouse and keyboard.
 
 ## Phase 3 — Library and launching
@@ -213,7 +221,7 @@ Done when: conflict tests; manual sync round-trip.
 
 ### 24 — Packaging complete
 Status: TODO · Depends: 06, 18 · Read: `release.md`
-- `.deb`: binary, session file, launcher script, udev rule/group for evdev, desktop entries, icons; in-place upgrade keeps user data.
+- `.deb`: binary, session file, launcher script, udev rule `packaging/70-lico-gamepads.rules` (to `/usr/lib/udev/rules.d/`, user choice in step 08), desktop entries, icons; in-place upgrade keeps user data.
 - `install.sh`: same content, install/upgrade/uninstall.
 Done when: install, upgrade and uninstall tested on the real machine.
 

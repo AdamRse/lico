@@ -6,9 +6,11 @@
   1. Prints the current version, asks for the new one (`X.Y.Z` or `X.Y` → `X.Y.0`), validates it is greater.
   2. Runs `scripts/check.sh`, builds release if needed, bumps the version, commits `chore(release): vX.Y.Z`.
   3. Creates branch `release/vX.Y.Z` and pushes it. The user then opens the PR to `main`.
-- GitHub Actions, **on merge** of `release/vX.Y.Z` → `main`, only if tests pass: create tag `vX.Y.Z`, build, create the GitHub release with the `.deb` and `.tar.gz` attached.
+  Also accepts the version as argument (`scripts/release.sh 0.2`).
+- GitHub Actions (`release.yml`), **on merge** of `release/vX.Y.Z` → default branch (`master` on GitHub, `main` locally), only if `scripts/check.sh` passes: build with `scripts/package.sh`, then `gh release create vX.Y.Z` (creates the tag) with the `.deb` and `.tar.gz` attached.
 
 ## Packages
 - `.deb` (cargo-deb): binary, Wayland session file, required system config. Installing over an existing version upgrades in place; never touches user data/config (SQLite migrations run at next start).
-- `.tar.gz` + `install.sh` for other distros; `install.sh` also handles upgrades the same way.
+- `.tar.gz` (`lico`, `install.sh`, README, LICENSE) + `packaging/install.sh` for other distros: installs/upgrades in place (atomic binary swap), `--uninstall`, prefix `/usr/local` as root else `~/.local`, `--prefix DIR` to force.
+- Build both locally: `scripts/package.sh` (needs `cargo install cargo-deb`) → `dist/`.
 - No Flatpak.
