@@ -22,12 +22,23 @@ pub struct Label {
     pub kind: LabelKind,
 }
 
+impl Label {
+    /// Comparison key (see `label_key`).
+    pub fn key(&self) -> String {
+        key(&self.name)
+    }
+}
+
 /// Normalized display name: trimmed, inner whitespace collapsed to one space.
 fn clean(name: &str) -> String {
     name.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Comparison key: cleaned and lowercased.
+/// Comparison key of a label name: cleaned and lowercased (`"  Rogue  Like"` → `"rogue like"`).
+pub fn label_key(name: &str) -> String {
+    key(name)
+}
+
 fn key(name: &str) -> String {
     clean(name).to_lowercase()
 }

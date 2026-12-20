@@ -2,7 +2,13 @@
 //! implementations of core traits (one module per repository). Shared across threads via `Arc`.
 //! Must not hold business rules: label merging, save priority... stay in core.
 
+mod artwork;
+mod convert;
+mod games;
+mod history;
 mod migrate;
+mod saves;
+mod settings;
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};

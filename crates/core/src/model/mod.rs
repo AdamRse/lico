@@ -9,7 +9,7 @@ mod play;
 mod save;
 
 pub use game::{Game, GameId, SourceId};
-pub use label::{Label, LabelKind, LabelSet};
+pub use label::{Label, LabelKind, LabelSet, label_key};
 pub use launch::{CommandTemplate, LaunchSpec, TemplateVars};
 pub use media::{Artwork, ArtworkKind, Metadata};
 pub use play::{Mode, PlaySession, PlayStats};
