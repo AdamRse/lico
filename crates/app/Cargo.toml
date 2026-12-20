@@ -21,3 +21,18 @@ tracing-subscriber.workspace = true
 
 [lints]
 workspace = true
+
+# Debian package built by `cargo deb -p app` (release workflow). Session files come in step 24.
+[package.metadata.deb]
+name = "lico"
+maintainer = "AdamRse"
+copyright = "AdamRse"
+license-file = ["../../LICENSE.md", "0"]
+extended-description = "Switches the PC between a gamepad-driven console mode and the normal desktop, launches and manages games (Steam, Heroic, emulators, store-less games), saves and NAS backups."
+section = "games"
+priority = "optional"
+depends = "$auto"
+assets = [
+    ["target/release/lico", "usr/bin/", "755"],
+    ["../../README.md", "usr/share/doc/lico/README.md", "644"],
+]
