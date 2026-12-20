@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- Human preview of the Nocturne charter. Source of truth: docs/ai/design.md -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>lico — Charte Nocturne</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0B1020; --bg2:#151C38; --surface:#1A2240; --surface2:#252F55; --text:#EAF0FF; --muted:#8C97B8;
+    --accent:#4CC9F0; --accent2:#4361EE; --on-accent:#061019; --halo:rgba(76,201,240,.55); --line:rgba(255,255,255,.07);
+    --success:#4ADE80; --warning:#FBBF24; --danger:#F87171;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed; color:var(--text); font:16px/1.5 Inter,sans-serif; }
+  .page { max-width:1000px; margin:0 auto; padding:48px 24px 96px; }
+  h1 { font:800 40px Sora,sans-serif; } h1 span { color:var(--accent); }
+  .intro { color:var(--muted); margin:8px 0 8px; max-width:720px; }
+  h2 { font:600 22px Sora,sans-serif; margin:48px 0 16px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .mono { font:12px "JetBrains Mono",monospace; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:14px; }
+  .sw div { height:64px; border-radius:12px; border:1px solid var(--line); margin-bottom:6px; }
+  .sw b { display:block; font-size:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  .btn { font:700 16px Inter; padding:12px 24px; border-radius:10px; border:0; display:inline-flex; gap:10px; align-items:center; transition:transform .15s; cursor:pointer; }
+  .btn:active { transform:scale(.96); }
+  .btn.p { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:var(--on-accent); box-shadow:0 0 22px var(--halo); }
+  .btn.s { background:var(--surface2); color:var(--text); }
+  .btn.d { background:var(--danger); color:#2a0606; }
+  .g { width:24px; height:24px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; background:rgba(0,0,0,.25); }
+  .chip { padding:6px 16px; border-radius:999px; background:var(--surface); color:var(--muted); border:1px solid transparent; font-size:14px; }
+  .chip.on { border-color:var(--accent); color:var(--text); }
+  .tab { padding:8px 20px; border-radius:999px; color:var(--muted); }
+  .tab.on { background:var(--surface2); color:var(--text); box-shadow:inset 0 -2px 0 var(--accent); }
+  .cards { display:flex; gap:22px; padding:16px 4px; }
+  .card { position:relative; width:150px; aspect-ratio:2/3; border-radius:12px; overflow:hidden; background:var(--surface); outline:2px solid transparent; outline-offset:3px;
+          transition:transform .25s cubic-bezier(.2,.8,.3,1.2), box-shadow .25s, outline-color .25s; cursor:pointer; }
+  .card .art { position:absolute; inset:0; }
+  .card .ttl { position:absolute; inset:auto 0 0 0; padding:32px 10px 10px; font:700 14px Inter; background:linear-gradient(0deg,rgba(0,0,0,.75),transparent); }
+  .card .badge { position:absolute; top:8px; left:8px; font:700 11px Inter; padding:2px 8px; border-radius:999px; background:rgba(0,0,0,.55); }
+  .card:hover, .card.focus { transform:scale(1.09) translateY(-4px); outline-color:var(--accent); box-shadow:0 0 26px var(--halo),0 10px 20px rgba(0,0,0,.45); }
+  .panel { background:var(--surface); border-radius:14px; padding:20px 24px; }
+  .hints { display:flex; gap:24px; color:var(--muted); font-size:15px; }
+  .hints span { display:inline-flex; gap:8px; align-items:center; }
+  .hints i { font-style:normal; width:28px; height:28px; border-radius:50%; display:inline-grid; place-items:center; background:var(--surface2); color:var(--text); font:700 13px Inter; }
+  .status { display:inline-flex; gap:8px; align-items:center; font-size:14px; }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .dialog { max-width:420px; background:var(--surface); border-radius:14px; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,.5); }
+  .dialog h3 { font:600 20px Sora; margin-bottom:8px; } .dialog p { color:var(--muted); margin-bottom:20px; }
+  .toast { display:inline-flex; gap:12px; align-items:center; background:var(--surface2); padding:12px 18px; border-radius:999px; border-left:4px solid var(--success); }
+  .type div { margin-bottom:10px; }
+</style>
+</head>
+<body><div class="page">
+  <h1>lico — <span>Nocturne</span></h1>
+  <p class="intro">Charte retenue : couleurs, typographie et forme des éléments. La structure des écrans sera définie au fil des fonctionnalités. Survolez les jaquettes pour voir l'état de focus.</p>
+
+  <h2>Couleurs</h2>
+  <div class="grid">
+    <div class="sw"><div style="background:#0B1020"></div><b>Fond</b><span class="mono">#0B1020</span></div>
+    <div class="sw"><div style="background:#151C38"></div><b>Fond 2</b><span class="mono">#151C38</span></div>
+    <div class="sw"><div style="background:#1A2240"></div><b>Surface</b><span class="mono">#1A2240</span></div>
+    <div class="sw"><div style="background:#252F55"></div><b>Surface 2</b><span class="mono">#252F55</span></div>
+    <div class="sw"><div style="background:#EAF0FF"></div><b>Texte</b><span class="mono">#EAF0FF</span></div>
+    <div class="sw"><div style="background:#8C97B8"></div><b>Secondaire</b><span class="mono">#8C97B8</span></div>
+    <div class="sw"><div style="background:#4CC9F0;box-shadow:0 0 18px var(--halo)"></div><b>Accent</b><span class="mono">#4CC9F0</span></div>
+    <div class="sw"><div style="background:#4361EE"></div><b>Accent 2</b><span class="mono">#4361EE</span></div>
+    <div class="sw"><div style="background:#4ADE80"></div><b>Succès</b><span class="mono">#4ADE80</span></div>
+    <div class="sw"><div style="background:#FBBF24"></div><b>Attention</b><span class="mono">#FBBF24</span></div>
+    <div class="sw"><div style="background:#F87171"></div><b>Danger</b><span class="mono">#F87171</span></div>
+  </div>
+
+  <h2>Typographie</h2>
+  <div class="type">
+    <div style="font:800 56px/1.1 Sora">Astral Drift</div><div class="mono">Titre principal — Sora 800, 56 px (console)</div>
+    <div style="font:600 32px Sora">Reprendre la partie</div><div class="mono">Titre de section — Sora 600, 32 px</div>
+    <div style="font:400 24px Inter">Dernière session hier — 12 h de jeu.</div><div class="mono">Texte — Inter 400, 24 px</div>
+    <div style="font:400 20px Inter;color:var(--muted)">Sauvegarde synchronisée avec le NAS</div><div class="mono">Secondaire — Inter 400, 20 px</div>
+  </div>
+
+  <h2>Boutons</h2>
+  <div class="row">
+    <button class="btn p"><span class="g">A</span>Jouer</button>
+    <button class="btn s"><span class="g">X</span>Sauvegardes</button>
+    <button class="btn d">Supprimer</button>
+  </div>
+
+  <h2>Onglets et labels</h2>
+  <div class="row"><span class="tab on">Tous</span><span class="tab">Steam</span><span class="tab">Heroic</span><span class="tab">Rétro</span></div>
+  <div class="row" style="margin-top:14px"><span class="chip on">Favoris</span><span class="chip">Coop</span><span class="chip">Course</span><span class="chip">RPG</span></div>
+
+  <h2>Jaquettes</h2>
+  <div class="cards">
+    <div class="card focus"><div class="art" style="background:linear-gradient(150deg,#3a0ca3,#f72585)"></div><span class="badge">Steam</span><div class="ttl">Astral Drift</div></div>
+    <div class="card"><div class="art" style="background:linear-gradient(150deg,#0b3d2e,#7bd389)"></div><span class="badge">Heroic</span><div class="ttl">Les Brumes d'Orel</div></div>
+    <div class="card"><div class="art" style="background:linear-gradient(150deg,#d00000,#ffba08)"></div><span class="badge">Steam</span><div class="ttl">Kart Fury</div></div>
+    <div class="card"><div class="art" style="background:linear-gradient(150deg,#00b4d8,#7209b7)"></div><span class="badge">Rétro</span><div class="ttl">Néon Runner</div></div>
+  </div>
+
+  <h2>Panneaux, états et aide manette</h2>
+  <div class="panel">
+    <div class="row" style="gap:28px">
+      <span class="status"><span class="dot" style="background:var(--success)"></span>Synchronisé</span>
+      <span class="status"><span class="dot" style="background:var(--warning)"></span>En attente</span>
+      <span class="status"><span class="dot" style="background:var(--danger)"></span>Erreur NAS</span>
+    </div>
+    <div class="hints" style="margin-top:20px"><span><i>A</i>Lancer</span><span><i>B</i>Retour</span><span><i>Y</i>Filtres</span><span><i>☰</i>Menu</span></div>
+  </div>
+
+  <h2>Dialogue et notification</h2>
+  <div class="row" style="align-items:flex-start;gap:32px">
+    <div class="dialog"><h3>Restaurer la sauvegarde ?</h3><p>La sauvegarde actuelle sera conservée avant la restauration.</p>
+      <div class="row"><button class="btn p"><span class="g">A</span>Restaurer</button><button class="btn s"><span class="g">B</span>Annuler</button></div></div>
+    <div class="toast"><span class="dot" style="background:var(--success)"></span>Sauvegarde envoyée au NAS</div>
+  </div>
+</div></body>
+</html>

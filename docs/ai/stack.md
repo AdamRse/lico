@@ -1,0 +1,57 @@
+# Stack and architecture (settled)
+
+## Language and workspace
+Rust stable, latest edition. Workspace crates (`crates/`):
+| Crate | Role |
+|---|---|
+| `core` | Domain model (Game, Source, Label, LaunchSpec…), service traits, business rules. No UI, no external I/O. |
+| `storage` | SQLite (rusqlite) repositories + versioned migrations; TOML config; XDG paths. |
+| `launchers` | `Launcher` impls: Steam, Heroic, emulator, native; process supervision. |
+| `metadata` | `MetadataSource` chain and image cache. |
+| `saves` | Save location (Ludusavi manifest + manual paths) and versioning. |
+| `sync` | `RemoteStorage` impls (rsync over SSH first). |
+| `session` | `SessionBackend` impls (SDDM, fallback) and mode switching. |
+| `input` | Gamepad (gilrs) + keyboard → unified navigation actions; evdev Guide listener. |
+| `ui-kit` | Slint theme tokens (Nocturne), fonts, shared components. |
+| `ui-console` | Console mode UI. |
+| `ui-desktop` | Small desktop management UI. |
+| `app` | Binary `lico`: CLI, wiring, dependency injection. |
+Default: plain threads, no async runtime (add `tokio` only if justified).
+
+## UI
+Slint, Skia renderer if possible, shared components between both UIs. Allowed effects: animations, state transitions, halos (blurred colored shadows), gradients, rotation/scale. Not allowed: shaders, particles, background blur. Charter: `design.md`.
+
+## Input
+gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Enter, Esc, emergency exit shortcut). evdev listener for the Guide button (global menu / quit game). Bindings configurable.
+
+## Storage
+- SQLite: library, labels, sort indexes, play sessions. Versioned migrations, applied automatically at startup.
+- TOML: hand-editable config (emulators, NAS, shortcuts, sources, API keys).
+- XDG: `~/.config/lico`, `~/.local/share/lico`, `~/.cache/lico`.
+
+## Console/desktop switching (two modes, chosen in settings)
+- **Default — dedicated session**: a Wayland session "lico" (gamescope + lico) through the display manager. Plasma is closed, lico session opens; quitting returns to Plasma. Desktop apps are closed on switch; return takes ~5–15 s.
+- **Fallback**: lico fullscreen on top of Plasma (if an update breaks switching).
+- Trait `SessionBackend`, one impl per display manager (SDDM first; Plasma Login Manager/GDM later). Use `loginctl` and freedesktop session files, not KDE APIs.
+- Dev: `--windowed` mode and nested gamescope (`gamescope -- lico`). Only the real switch is tested manually.
+
+## Launchers (`Launcher` trait, one impl per source)
+- Steam: `steam -silent steam://rungameid/<id>`, store never shown.
+- Heroic: direct launch via legendary / gogdl / nile, Heroic not opened.
+- Emulators: TOML profiles with templated command (`{rom}`, `{core}`…); no emulator hardcoded.
+- Native / store-less: command + environment, optional Wine/Proton.
+
+## Saves
+Two coexisting locators: Ludusavi manifest (automatic) and user-defined/corrected paths (manual wins). Emulators: paths in their profile. Saves are versioned.
+
+## NAS
+Trait `RemoteStorage`; first backend rsync over SSH (differential). SMB/rclone later. Used for saves, store-less games, emulators, ROMs.
+
+## Artwork and metadata
+Trait `MetadataSource`, priority chain: user override (always first) → local Steam/Heroic cache → SteamGridDB → IGDB. Local cache; manual replacement in the desktop UI. API keys in user config, never in the repo.
+
+## Quality
+`cargo fmt`, `cargo clippy -D warnings`, `cargo test` before each commit and in GitHub Actions CI. `tracing` logs. External tools mocked in tests.
+
+## Distribution
+`.deb` (cargo-deb) and `.tar.gz` + `install.sh`. No Flatpak (sandbox prevents session switching). Details: `release.md`.
