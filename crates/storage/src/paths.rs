@@ -18,6 +18,8 @@ pub struct Paths {
     pub data: PathBuf,
     /// `~/.cache/lico`: disposable files (artwork cache...).
     pub cache: PathBuf,
+    /// User home, used to expand `~` in config paths.
+    pub home: Option<PathBuf>,
 }
 
 impl Paths {
@@ -43,15 +45,30 @@ impl Paths {
             config: root("XDG_CONFIG_HOME", ".config")?.join(APP_DIR),
             data: root("XDG_DATA_HOME", ".local/share")?.join(APP_DIR),
             cache: root("XDG_CACHE_HOME", ".cache")?.join(APP_DIR),
+            home,
         })
     }
 
-    /// All directories under one root (`<root>/config`, `<root>/data`, `<root>/cache`), for tests.
+    /// All directories under one root (`<root>/config`, `data`, `cache`, home `<root>/home`), for tests.
     pub fn under(root: &Path) -> Self {
         Self {
             config: root.join("config"),
             data: root.join("data"),
             cache: root.join("cache"),
+            home: Some(root.join("home")),
+        }
+    }
+
+    /// Expands a leading `~` of a path written in config.
+    pub fn expand(&self, path: &str) -> PathBuf {
+        expand_home(path, self.home.as_deref())
+    }
+
+    /// Emulator profiles folder: `[emulators] profiles_dir` if set, else `<config>/emulators`.
+    pub fn profiles_dir(&self, emulators: &crate::config::Emulators) -> PathBuf {
+        match &emulators.profiles_dir {
+            Some(dir) => self.expand(dir),
+            None => self.emulators_dir(),
         }
     }
 
@@ -138,6 +155,16 @@ mod tests {
         let p = Paths::under(Path::new("/tmp/t"));
         assert_eq!(p.emulators_dir(), PathBuf::from("/tmp/t/config/emulators"));
         assert_eq!(p.database_file(), PathBuf::from("/tmp/t/data/lico.db"));
+        assert_eq!(p.expand("~/r"), PathBuf::from("/tmp/t/home/r"));
+    }
+
+    #[test]
+    fn profiles_dir_override() {
+        let p = Paths::under(Path::new("/t"));
+        let mut emus = crate::config::Emulators::default();
+        assert_eq!(p.profiles_dir(&emus), PathBuf::from("/t/config/emulators"));
+        emus.profiles_dir = Some("~/emus".into());
+        assert_eq!(p.profiles_dir(&emus), PathBuf::from("/t/home/emus"));
     }
 
     #[test]

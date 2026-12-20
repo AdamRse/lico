@@ -1,0 +1,26 @@
+# Example emulator profile (disabled). Copy this file to add an emulator: one file per emulator.
+# The file name (without .toml) is the profile id.
+name = "Super Nintendo (RetroArch)"
+# Set to true to use this profile.
+enabled = false
+# ROM file extensions handled by this emulator, without the dot.
+extensions = ["sfc", "smc"]
+# Folder scanned for ROMs.
+roms_dir = "~/Roms/snes"
+# Where the emulator writes its saves.
+save_paths = ["~/.config/retroarch/saves"]
+
+# Command run for a game. Placeholders filled by lico: {rom} (full path), {rom_dir}, {rom_name}
+# (file name without extension), plus every entry of [vars] below. Each item of "args" stays one
+# argument, even with spaces: no quotes needed.
+[command]
+program = "retroarch"
+args = ["--fullscreen", "-L", "{core}", "{rom}"]
+
+# Your own placeholders, usable as {name} in the command.
+[vars]
+core = "/usr/lib/libretro/snes9x_libretro.so"
+
+# Optional environment variables for the emulator process:
+# [command.env]
+# MESA_LOADER_DRIVER_OVERRIDE = "radeonsi"

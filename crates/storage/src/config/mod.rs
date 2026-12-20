@@ -1,7 +1,8 @@
-//! `config.toml`: schema (`Config` and its sections), defaults, validation and lenient loading.
+//! `config.toml` and emulator profile files: schema (`Config` and its sections), defaults, validation and lenient loading.
 //! A broken section falls back to its defaults and is reported as a `ConfigIssue`; lico keeps running.
 //! Must not hold business rules; consumers map these plain types to their own (e.g. core `Mode`).
 
+mod emulator;
 mod input;
 mod load;
 mod sections;
@@ -12,6 +13,10 @@ use std::path::PathBuf;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+pub use emulator::{
+    EXAMPLE_PROFILE_TOML, EmulatorProfile, LoadedProfiles, ProfileCommand, ROM_PLACEHOLDERS,
+    load_or_init_profiles, load_profile,
+};
 pub use input::{Bindings, Input};
 pub use load::{load_or_init, parse, save};
 pub use sections::{

@@ -391,6 +391,7 @@ dependencies = [
 name = "storage"
 version = "0.1.0"
 dependencies = [
+ "lico-core",
  "serde",
  "tempfile",
  "thiserror",
