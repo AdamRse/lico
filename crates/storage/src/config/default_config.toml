@@ -1,0 +1,71 @@
+# lico configuration.
+# Remove the leading "#" of a line to change a setting; deleted settings get their default back.
+# A section with an error is ignored (defaults used) and the problem is shown in the logs.
+config_version = 1
+
+[general]
+# UI language: "fr", "en"...
+language = "fr"
+# How console mode starts:
+#   "dedicated-session": a dedicated "lico" session replaces the desktop (recommended).
+#   "fallback": lico runs fullscreen on top of the desktop (use if switching breaks).
+switch_mode = "dedicated-session"
+# Mode used when lico is started without --mode: "desktop" or "console".
+start_mode = "desktop"
+
+[input]
+# Keyboard shortcut that always leaves console mode.
+emergency_exit = "Ctrl+Alt+Escape"
+
+# Keys per navigation action. Actions left out keep their default.
+[input.keyboard]
+up = ["Up"]
+down = ["Down"]
+left = ["Left"]
+right = ["Right"]
+confirm = ["Return", "Space"]
+back = ["Escape", "Backspace"]
+menu = ["Tab"]
+
+# Gamepad buttons per action (Xbox layout: South = A, East = B, West = X, North = Y).
+[input.gamepad]
+up = ["DPadUp"]
+down = ["DPadDown"]
+left = ["DPadLeft"]
+right = ["DPadRight"]
+confirm = ["South"]
+back = ["East"]
+menu = ["Start"]
+
+# Game sources. "path" overrides the auto-detected install folder.
+[sources.steam]
+enabled = true
+# path = "~/.local/share/Steam"
+
+[sources.heroic]
+enabled = true
+
+[sources.emulator]
+enabled = true
+
+[sources.native]
+enabled = true
+
+[emulators]
+# Folder of emulator profiles (one .toml file per emulator). Default: emulators/ next to this file.
+# profiles_dir = "~/.config/lico/emulators"
+
+[nas]
+enabled = false
+backend = "rsync"
+host = ""
+port = 22
+remote_path = ""
+# user = "me"
+# ssh_key = "~/.ssh/id_ed25519"
+
+[metadata]
+# API keys for artwork and game info (optional, keep them private).
+# steamgriddb_api_key = ""
+# igdb_client_id = ""
+# igdb_client_secret = ""

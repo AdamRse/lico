@@ -2,7 +2,9 @@
 //! Main modules: `paths` (XDG directories), `config` (config.toml + emulator profiles).
 //! Must not contain business rules (they live in core) nor UI code.
 
+pub mod config;
 pub mod error;
+mod fsutil;
 pub mod paths;
 
 pub use error::{StorageError, StorageResult};
