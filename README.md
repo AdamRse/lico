@@ -20,6 +20,8 @@ cargo run -p app -- --help                   # afficher les options
 cargo run -p app -- --windowed --mode console --log-level debug
 ```
 
+Avant chaque commit, `scripts/check.sh` vérifie le formatage, l'analyse `clippy` et les tests (la même vérification tourne sur GitHub à chaque push). Pour la lancer automatiquement à chaque commit : `scripts/install-hooks.sh`.
+
 Options de `lico` :
 
 | Option | Rôle |
