@@ -93,3 +93,6 @@ User choices: desktop editor with ready-made templates; clean titles (`(…)`/`[
 ## D030 — Following programs that change scope (2026-12-21, step 14)
 `flatpak run` moves itself (same pid, exec'd into `bwrap`) into its own `app-flatpak-<id>-<n>.scope`, so lico's game scope empties at once. `ScopeWatch::find` now accepts the first `.scope` cgroup the started process reaches outside lico's own, and `signal` re-reads the leader's cgroup first (checked against a pidfd, so a reused pid is never followed) and switches to its new scope. The end is still the leader exiting then the watched scope emptying. Tested with `exec systemd-run --scope` (same move) and a real Flatpak app.
 
+
+## D031 — Agents test real behaviour themselves (2026-12-21, workflow)
+User choice: agents run the real-world checks themselves (app run with temporary `XDG_*` dirs, scripted input, logs, screenshots, real games on this machine); the user tests only what an agent cannot do or judge (physical gamepad buttons, logout-causing session switches, missing hardware, look/wording approval), grouped in one session per step. Rules in `workflow.md` § Real-world checks.

@@ -21,11 +21,12 @@ Any other request: same rules, pick the relevant docs from the map below.
 | `design.md` | Graphic charter "Nocturne" | Any UI work |
 | `release.md` | Versioning, packaging, CI release | Release/packaging work |
 | `decisions.md` | Log of decisions made by agents | Before changing an existing design choice; append yours |
-| `manual-tests.md` | Hardware checks still to do with the user | When the user is present: run pending ones first |
+| `manual-tests.md` | Checks only the user can do, still pending | When the user is present: run pending ones first |
 
 ## Hard rules
 - Talk to the user **in French**. Code, comments, commits, AI docs: **English**.
 - Never read `docs/history/` (archived, outdated). `docs/design/*.html` is a human preview: don't read it, use `design.md`.
 - Decisions in `stack.md`/`design.md` are settled: don't change them without asking the user; log any approved change in `decisions.md`.
 - Never commit if `scripts/check.sh` (fmt + clippy + tests) fails.
+- Test real behaviour yourself (run the app, drive it, read logs, screenshots); ask the user to test only what you cannot do or judge yourself.
 - Keep AI docs concise. When you change something a doc describes, update that doc in the same commit.

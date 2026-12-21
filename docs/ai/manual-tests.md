@@ -1,7 +1,8 @@
 # Pending manual tests
 
-Checks on real hardware that an agent could not do (user absent). The next agent with the user
-present runs them (as a protocol script writing to `./outputs/`, see `workflow.md`), records the
+Checks that need the user (see `workflow.md` § Real-world checks: the agent tests itself by
+default) and could not be done because the user was absent. The next agent first re-checks which
+ones it can now do alone, then, with the user present, runs the rest (as a protocol script writing to `./outputs/`, see `workflow.md`), records the
 outcome in the step's `Result:` line, then deletes the entry. Newest last.
 
 ## Step 11 — Launching games

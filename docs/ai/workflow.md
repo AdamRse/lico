@@ -18,11 +18,12 @@ Work on `main` directly (release branches are created only by `scripts/release.s
 ## 4. Implement
 For each sub-step: code → tests → `scripts/check.sh` → commit (see `conventions.md`). Never commit failing checks.
 
-### User tests (manual checks on real hardware)
-- Write a rigorous protocol as a temporary script (numbered steps, expected result per step, what the user does).
-- The script writes everything you need (logs, command output, measurements) to `./outputs/` (git-ignored): read it there, don't ask the user to paste output.
+### Real-world checks: do them yourself first
+- **Default: you test, not the user.** Beyond automated tests, check the real behaviour yourself on this machine: run the app (`--windowed`, temporary `XDG_*` dirs so the user's data is untouched), drive it (CLI, IPC, `ydotool`/virtual input devices, scripts), read logs, take and look at screenshots, launch real games/emulators/Flatpaks installed here.
+- **Ask the user only when necessary**, i.e. when you really cannot do or judge it yourself: pressing a physical gamepad button, session switching that logs the user out, hardware/software not on this machine, or a matter of taste (look, wording) the user must approve. Say in one line why you need them.
+- When you do need the user: group every such check into one session at the end of the step (or of a sub-step if a result blocks the rest). Write a rigorous protocol as a temporary script (numbered steps, expected result per step, what the user does). The script writes everything you need (logs, command output, measurements) to `./outputs/` (git-ignored): read it there, don't ask the user to paste output.
 - Delete the script after use unless later steps need it; delete `outputs/**` as soon as you no longer need it, and always before you stop.
-- User not available (said so): do every check you can yourself, then list the remaining ones (numbered, command + expected result) in `manual-tests.md` under the step. When the user is back, run the pending ones first.
+- User not available (said so): list the remaining user-only checks (numbered, command + expected result) in `manual-tests.md` under the step. When the user is back, first re-check whether you can now do some yourself, then run the rest with them.
 
 ## 5. If you stop before the end (checkpoint)
 In the step section of `roadmap.md`: set `Status: PARTIAL` and add a `Handoff` block:
