@@ -20,7 +20,7 @@ evdev = "0.13"
 gilrs = "0.11"
 # Safe wrappers for process groups, signals, the child subreaper and pidfd waits (already in the
 # tree via Slint).
-rustix = { version = "1", default-features = false, features = ["std", "process", "event"] }
+rustix = { version = "1", default-features = false, features = ["std", "process", "event", "fs"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"

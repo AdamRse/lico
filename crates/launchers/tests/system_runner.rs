@@ -69,6 +69,7 @@ fn passes_env_working_dir_and_writes_output() {
     spec.working_dir = Some(dir.path().to_path_buf());
     let runner = SystemRunner {
         output: Some(log.clone()),
+        scopes: None,
     };
     assert_eq!(runner.spawn(&spec).unwrap().wait().unwrap().code, Some(0));
     let text = std::fs::read_to_string(&log).unwrap();

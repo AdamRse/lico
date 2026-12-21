@@ -11,7 +11,7 @@ use std::time::Duration;
 use anyhow::Result;
 use launchers::steam::{self, ProcFs};
 use launchers::{
-    GameSupervisor, NativeLauncher, SteamLauncher, SteamScanner, SystemRunner, runners,
+    GameSupervisor, NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, runners,
 };
 use lico_core::model::SourceId;
 use lico_core::services::{
@@ -59,11 +59,19 @@ pub fn refresh(startup: &Startup, scanners: &Registry<dyn LibraryScanner>) {
 
 /// The supervisor launching games for the console.
 pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSupervisor> {
-    if let Err(err) = launchers::adopt_orphans() {
-        tracing::warn!(%err, "games whose launcher exits early may look finished too soon");
+    let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    let scopes = Scopes::detect(std::env::var_os("PATH").as_deref(), runtime_dir.as_deref());
+    if scopes.is_some() {
+        tracing::info!("games run in systemd scopes");
+    } else {
+        tracing::warn!("no systemd user session: games are followed by process group only");
+        if let Err(err) = launchers::adopt_orphans() {
+            tracing::warn!(%err, "games whose launcher exits early may look finished too soon");
+        }
     }
     let runner = Arc::new(SystemRunner {
         output: Some(startup.paths.cache.join("last-game.log")),
+        scopes: scopes.clone(),
     });
     let mut registry: Registry<dyn Launcher> = Registry::new();
     if startup.config.source(SourceId::STEAM.as_str()).enabled {
