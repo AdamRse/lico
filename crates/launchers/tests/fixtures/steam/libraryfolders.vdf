@@ -1,0 +1,32 @@
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"@ROOT@"
+		"label"		""
+		"contentid"		"8621623594888247664"
+		"totalsize"		"0"
+		"apps"
+		{
+			"620"		"12000000"
+			"1493710"		"1500000"
+			"228980"		"340000"
+		}
+	}
+	"1"
+	{
+		"path"		"@LIB2@"
+		"label"		""
+		"contentid"		"237639119922938247"
+		"totalsize"		"982821621760"
+		"apps"
+		{
+			"1086940"		"155341149652"
+		}
+	}
+	"2"
+	{
+		"path"		"/nonexistent/SteamLibrary"
+		"label"		"unplugged disk"
+	}
+}
