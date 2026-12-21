@@ -13,7 +13,9 @@ use slint::Image;
 use crate::state::{GRID_COLUMNS, Screen, State, Zone};
 
 /// Grid rows decoded above and below the focused row.
-const ROWS_AROUND: usize = 3;
+const ROWS_AROUND: usize = 2;
+/// Extra rows kept decoded beyond `ROWS_AROUND`, so moving back and forth does not decode again.
+pub const ROWS_KEPT: usize = 1;
 
 /// Artwork of the library.
 #[derive(Default)]

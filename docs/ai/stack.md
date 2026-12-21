@@ -48,7 +48,7 @@ Two coexisting locators: Ludusavi manifest (automatic) and user-defined/correcte
 Trait `RemoteStorage`; first backend rsync over SSH (differential). SMB/rclone later. Used for saves, store-less games, emulators, ROMs.
 
 ## Artwork and metadata
-Trait `MetadataSource`, priority chain: user override (always first) → local Steam/Heroic cache → SteamGridDB → IGDB. Local cache; manual replacement in the desktop UI. API keys in user config, never in the repo.
+Trait `MetadataSource`, priority chain: user override (always first) → local Steam/Heroic cache → SteamGridDB → IGDB. Local cache (`~/.cache/lico/artwork`, resized JPEGs); manual replacement in the desktop UI. API keys in user config, never in the repo. HTTP through the system `curl` (D033).
 
 ## Quality
 `cargo fmt`, `cargo clippy -D warnings`, `cargo test` before each commit and in GitHub Actions CI. `tracing` logs. External tools mocked in tests.

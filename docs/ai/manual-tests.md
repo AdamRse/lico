@@ -23,3 +23,7 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 
 ## Step 15 — Labels and filters
 1. **Look and wording** (`cargo run -p app -- --windowed --mode console --demo`): Y on the library opens « Trier et filtrer »; with the real pad: sort, tick « Coop », LB/RB to the « Coop to finish » chip, A on a game then Y to tick labels. Then `cargo run -p app -- --mode desktop --demo`: click a game (sheet), section *Étiquettes* (rename, filter editor). The user approves the look and wording (demo labels are in English on purpose: they are user data).
+
+## Step 16 — Artwork and metadata
+1. **Online sources with real keys** (no keys on this machine on 2026-12-21): get a SteamGridDB API key (steamgriddb.com → Preferences → API) and/or an IGDB client id + secret (Twitch developer app). `cargo run -p app -- --mode desktop` → *Paramètres* → *Images et infos des jeux*, paste them, *Enregistrer*. Add a store-less game with a known title (e.g. "Celeste"), then `cargo run -p app -- --windowed --mode console --log-level debug`: within a few seconds its card gets a cover, its page a background, genres as labels and a description (IGDB). Log: `online lookup` lines, no `metadata source failed`. A wrong key gives `API key refused` / `IGDB login refused` in the log, nothing else breaks.
+2. **Look and wording**: the user reviews the game page background (dimmed artwork) and description, the desktop sheet *Images* block (*Choisir…* with a real image, then *Automatique*) and the settings panel.

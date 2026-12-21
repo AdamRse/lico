@@ -40,7 +40,7 @@ license-file = ["../../LICENSE.md", "0"]
 extended-description = "Switches the PC between a gamepad-driven console mode and the normal desktop, launches and manages games (Steam, Heroic, emulators, store-less games), saves and NAS backups."
 section = "games"
 priority = "optional"
-depends = "$auto"
+depends = "$auto, curl"
 assets = [
     ["target/release/lico", "usr/bin/", "755"],
     ["../../README.md", "usr/share/doc/lico/README.md", "644"],

@@ -123,8 +123,8 @@ fn render_art(ui: &ConsoleWindow, state: &State, art: &ArtStore) {
     let games = ui.get_games();
     let near = art::window(state, games.row_count());
     // Kept a little wider than decoded, so moving back and forth does not decode again.
-    let keep = near.start.saturating_sub(2 * crate::state::GRID_COLUMNS)
-        ..near.end + 2 * crate::state::GRID_COLUMNS;
+    let margin = art::ROWS_KEPT * crate::state::GRID_COLUMNS;
+    let keep = near.start.saturating_sub(margin)..near.end + margin;
     for row in 0..games.row_count() {
         let (Some(mut item), Some(entry)) = (
             games.row_data(row),

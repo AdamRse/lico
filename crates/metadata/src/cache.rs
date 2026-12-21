@@ -21,11 +21,12 @@ pub struct DisplaySizes {
 }
 
 impl Default for DisplaySizes {
-    /// Cover: 2× the 1080p grid card, the size of the game page card at 1440p.
+    /// Cover: 1.5× the 1080p grid card (sharp when focused and on the game page; each decoded
+    /// cover costs ~0.5 MB of memory, so not more).
     /// Hero: wide enough for a 1080p screen background (Steam heroes are 3840×1240 at most).
     fn default() -> Self {
         Self {
-            cover: (400, 600),
+            cover: (300, 450),
             hero: (1920, 620),
         }
     }

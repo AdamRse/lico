@@ -20,7 +20,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 13 | Heroic | DONE |
 | 14 | Emulators and ROMs | DONE |
 | 15 | Labels, sorting and filters | DONE |
-| 16 | Artwork and metadata | TODO |
+| 16 | Artwork and metadata | DONE |
 | 17 | Session abstraction and fallback mode | TODO |
 | 18 | SDDM dedicated session | TODO |
 | 19 | Mode switching UX | TODO |
@@ -169,10 +169,11 @@ Done when: rule engine tests; filters usable by pad.
 Result: core `model::tag` (`Tag`, `has_tag`/`TagContext` for computed never/recently played, `label_uses`), `model::filter` (`SortOrder` name/last played/play time/added, `SmartFilter` with/without + optional sort), `services::labels` (`set_label`, `rename_label`, `delete_label`, smart filters follow), trait `FilterRepository`, `PlayHistory::all_play_stats`, `Game::added_at`, ROM file tags as auto labels (`rom::file_tags`), user attribute `emulator` kept across rescans. Storage schema v2 (`smart_filters`), sort in `settings`, `[general] recently_played_days` (14). Console: chips All + smart filters + sources; Y = side panel (`side-panel.slint`, `state_panel.rs`) with sort (remembered) and tags to tick; game page shows labels and ROM file, Y = tick/untick labels. Desktop: game sheet on any game (`game_sheet.rs`: labels, emulator choice, store-less launch editor), new *Étiquettes* section (`labels_page.rs`, `filter_form.rs`: rename/delete labels, smart filter editor, reorder). Checked 2026-12-21 by the agent with screenshots (`--demo`, keyboard via ydotool): panel sort/tick/scroll/clear, smart filter chip, labels from the game page, desktop sheet add/remove label, emulator choice saved, label rename, smart filter edit saved; migration v1→v2 on a copy of the user's DB (backup written, games kept). User: look and wording review → `manual-tests.md`.
 
 ### 16 — Artwork and metadata
-Status: TODO · Depends: 05, 12 · Read: `stack.md`
+Status: DONE · Depends: 05, 12 · Read: `stack.md`
 - `metadata`: `MetadataSource` chain (user override → Steam/Heroic local cache → SteamGridDB → IGDB), rate limiting, background fetch thread, cache in `~/.cache/lico` resized to display size.
 - Desktop UI: replace artwork manually; API keys in config.
 Done when: chain priority tests with mocks; missing keys degrade gracefully.
+Result: core `model::media` (`GameArt`, `attr::{GENRES, DESCRIPTION, METADATA_FETCHED}` kept across rescans, `apply_metadata`: genres become automatic labels), `fetch_metadata_report`, `ArtworkRepository::{fetched_artwork, set_fetched_artwork}` (online URLs, rows `user_override = 0`). `metadata` (D033): `Http` + `CurlHttp` (system curl, keys via stdin), `RateLimiter`, `ImageCache` (`~/.cache/lico/artwork/<sha256>.jpg`, cover 300×450, hero 1920×620), `HeroicCache` (store_cache JSON + Heroic `images-cache`), `SteamGridDb`, `Igdb`, `Resolver` (local → remembered online → online only for what is missing, once per `[metadata] retry_days`, default 30; failures retried), `MetadataWorker` (thread `lico-metadata`, disk artwork first in batches, then downloads). App `art.rs` wires it (console only; desktop gets offline previews). Console: covers on cards decoded only near the focus (`ui-console/src/art.rs`, D034), game page hero background + description. Desktop: sheet *Images* (preview, *Choisir…*, *Automatique*), *Paramètres* → *Images et infos des jeux* (SteamGridDB key, IGDB id/secret). `.deb` depends on `curl`. Checked 2026-12-21 by the agent (temporary XDG dirs, real library): 14 real games show their Steam/Epic/GOG covers (Epic/GOG ones downloaded from Heroic's URLs via curl), game page hero + description + genre labels, desktop sheet previews and user override winning; memory (release, software renderer) 67 MB vs 50 MB for the demo without artwork. Not checked: real SteamGridDB/IGDB answers (no keys on this machine) → `manual-tests.md`.
 
 ## Phase 4 — Session switching
 
