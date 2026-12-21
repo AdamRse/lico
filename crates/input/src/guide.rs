@@ -104,11 +104,12 @@ impl Coordinator {
                     button,
                     pressed,
                 }) => {
-                    if pressed
-                        && self.buttons.guide.contains(&button)
-                        && !self.emit(NavAction::Guide)
-                    {
-                        return;
+                    if pressed && self.buttons.guide.contains(&button) {
+                        // Logged so a silent Guide can be told apart from a hidden menu.
+                        tracing::debug!(device, ?button, "Guide pressed");
+                        if !self.emit(NavAction::Guide) {
+                            return;
+                        }
                     }
                     self.combo.update(device, button, pressed, now);
                 }

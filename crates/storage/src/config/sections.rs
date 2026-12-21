@@ -96,7 +96,7 @@ pub enum StartMode {
     Desktop,
 }
 
-/// `[sources.<id>]`: one entry per game source, keyed by source id (`steam`, `heroic`...).
+/// `[sources.<id>]`: one entry per game source, keyed by source id (`steam`, `heroic` = Epic/GOG/Amazon through Heroic...).
 pub type Sources = BTreeMap<String, SourceConfig>;
 
 /// Settings of one game source.

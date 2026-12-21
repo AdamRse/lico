@@ -17,7 +17,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 10 | Desktop UI shell | DONE |
 | 11 | Game runtime and native launcher | DONE |
 | 12 | Steam | DONE |
-| 13 | Heroic | TODO |
+| 13 | Heroic | DONE |
 | 14 | Emulators and ROMs | TODO |
 | 15 | Labels, sorting and filters | TODO |
 | 16 | Artwork and metadata | TODO |
@@ -145,10 +145,11 @@ Done when: parser tests on fixture files; manual launch without the store window
 Result: `launchers::steam`: `vdf` (text KeyValues reader), `SteamScanner` (all roots incl. Flatpak, every library folder once, `StateFlags & 4`, tools skipped by `toolmanifest.vdf` + appid 228980; fixtures in `crates/launchers/tests/fixtures/steam`), `SteamLauncher` + `ProcessTable`/`ProcFs` (D025), `steam_command` (`steam` in PATH, else Flatpak). Core `refresh_library`/`sync_source` (D026) run at every start (not in `--demo`) and from the desktop *Actualiser* button; desktop lists installed games only. `[general] game_start_timeout_s` (default 120). `metadata::SteamCache` (`MetadataSource`: Steam user grid, then `appcache/librarycache`, current and old layouts), not wired to the UI yet (step 16). Checked 2026-12-21 with the user: 10 real games listed (Proton/runtimes skipped), launch with Steam open and closed (Steam starts silently, no store). The user saw lico lose the game (install-script reaper) and a double launch: fixed, then rechecked by the agent with the real launcher (Spelunky followed 20 s, quit closed it, no second launch); the user re-runs the quick check next time (`manual-tests.md`). Steam may still show its own small "launching / install scripts" dialog on a game's first run and its overlay notification (Steam settings → In game); not the store.
 
 ### 13 — Heroic
-Status: TODO · Depends: 11 · Read: `stack.md`
+Status: DONE · Depends: 11 · Read: `stack.md`
 - Read Heroic installed games (legendary, gogdl, nile) and per-game settings (wine/proton, env, prefix).
 - Launch directly via legendary/gogdl/nile without opening Heroic; fall back to Heroic CLI only if direct launch is impossible (log + `decisions.md`).
 Done when: fixture tests; manual launch of one Epic and one GOG game.
+Result: `launchers::heroic` (D027): `HeroicScanner`/`HeroicLauncher` per `Store` (sources `epic`, `gog`, `amazon`; config `[sources.heroic]`), `settings::GameSettings` (GamesConfig over defaults), pure `launch::launch_spec`, Epic offline retry; fixtures in `crates/launchers/tests/fixtures/heroic`. `launchers::scope` (D028): every game started by `SystemRunner` runs in a systemd user scope (also fixes store-less Wine/Proton games). UI: Epic/GOG/Amazon filters. Checked 2026-12-21 with the user: Alba (Epic) and IXION (GOG, Proton) start without Heroic, end detected, play time recorded; Alba starts with the network off (offline retry); Spelunky (Steam) followed and closed, no second launch (step 12 check done). Agent: quit via the supervisor's control closed Alba/IXION and a store-less Proton game (`Ixion.exe`) in < 0.5 s. Desperados (GOG, Linux) crashes at start, also without lico (missing 32-bit GL libraries likely); lico just records a short session. Guide had no visible effect while a game was shown → step 19 (`manual-tests.md`). Amazon: fixtures only (the user has no Amazon game installed).
 
 ### 14 — Emulators and ROMs
 Status: TODO · Depends: 11 · Read: `stack.md`
@@ -189,7 +190,7 @@ Done when: manual test documented (switch, return, crash recovery). Requires use
 Status: TODO · Depends: 18, 10 · Read: `design.md`, `vision.md`
 - Desktop: "Passer en mode console" action (desktop UI + `.desktop` action), warning that open apps will close, confirm.
 - Console: "Retour au bureau" in global menu; setting to choose switch mode (dedicated session / fallback).
-- Guide while a game has focus must bring lico's menu **above the game** (gamescope: focus/baselayer atoms; fallback mode: raise the window). Not done yet: in step 11/12 tests the menu opened behind the game.
+- Guide while a game has focus must bring lico's menu **above the game** (gamescope: focus/baselayer atoms; fallback mode: raise the window). Not done yet: in step 11/12 tests the menu opened behind the game; in step 13 tests (IXION, Spelunky) the user saw no effect at all — first check with `--log-level debug` whether `Guide pressed` is logged (menu hidden) or not (button not received, e.g. taken by Steam).
 Done when: both directions work from the UI; Guide → *Quitter le jeu* works over a running game (manual test from step 11 in `manual-tests.md`).
 
 ## Phase 5 — Saves and NAS
