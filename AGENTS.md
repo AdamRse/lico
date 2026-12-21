@@ -21,6 +21,7 @@ Any other request: same rules, pick the relevant docs from the map below.
 | `design.md` | Graphic charter "Nocturne" | Any UI work |
 | `release.md` | Versioning, packaging, CI release | Release/packaging work |
 | `decisions.md` | Log of decisions made by agents | Before changing an existing design choice; append yours |
+| `manual-tests.md` | Hardware checks still to do with the user | When the user is present: run pending ones first |
 
 ## Hard rules
 - Talk to the user **in French**. Code, comments, commits, AI docs: **English**.

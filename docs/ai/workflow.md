@@ -22,6 +22,7 @@ For each sub-step: code → tests → `scripts/check.sh` → commit (see `conven
 - Write a rigorous protocol as a temporary script (numbered steps, expected result per step, what the user does).
 - The script writes everything you need (logs, command output, measurements) to `./outputs/` (git-ignored): read it there, don't ask the user to paste output.
 - Delete the script after use unless later steps need it; delete `outputs/**` as soon as you no longer need it, and always before you stop.
+- User not available (said so): do every check you can yourself, then list the remaining ones (numbered, command + expected result) in `manual-tests.md` under the step. When the user is back, run the pending ones first.
 
 ## 5. If you stop before the end (checkpoint)
 In the step section of `roadmap.md`: set `Status: PARTIAL` and add a `Handoff` block:

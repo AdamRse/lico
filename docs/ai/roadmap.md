@@ -13,7 +13,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 06 | Release pipeline | DONE |
 | 07 | UI kit (Nocturne theme, i18n) | DONE |
 | 08 | Input layer | DONE |
-| 09 | Console UI shell | TODO |
+| 09 | Console UI shell | DONE |
 | 10 | Desktop UI shell | TODO |
 | 11 | Game runtime and native launcher | TODO |
 | 12 | Steam | TODO |
@@ -110,13 +110,13 @@ Done when: mapping unit tests pass; manual test with an Xbox pad described in `R
 Result: `input` crate: `NavAction` (+ Options/Filter/Previous/Next/Guide/EmergencyExit), `InputEvent` channel, `KeyboardMap`/`GamepadMap`/`SystemButtons` from `[input]` (new keys: `emergency_exit_gamepad` Select+Start, `emergency_exit_hold_ms` 3000, `guide`, `repeat_delay_ms`/`repeat_interval_ms`, actions options/filter/previous/next, left stick), gilrs thread (repeat, hot-plug, battery, Steam virtual pad ignored), evdev Guide + combo listener (works while navigation is paused), `ipc` single instance + `lico --action exit-console|show|menu`, `InputService`. udev rule `packaging/70-lico-gamepads.rules`. 41 tests. Manual test done with a virtual Xbox 360 pad: `cargo run -p input --example pad_monitor` + `cargo run -p input --example fake_pad` (A, d-pad repeat, stick, Guide, 3 s combo all received). Confirmed by the user on 2026-12-20 with a real wired Xbox One pad (`pad_monitor`): A/B, d-pad and stick in 4 directions, repeat on hold, Guide (evdev), Select+Start 3 s emergency exit.
 
 ### 09 — Console UI shell
-Status: TODO · Depends: 05, 07, 08 · Read: `design.md`, `vision.md`
+Status: DONE · Depends: 05, 07, 08 · Read: `design.md`, `vision.md`
 - Ask the user for the screen structure (home, library, game page, global menu) before coding.
 - Fullscreen window (`--windowed` for dev), focus navigation engine driven by `NavAction`, screen stack with transitions, emergency exit.
 - Library view fed by the DB (seed fake games in dev mode via `--demo`), game page, global menu (Guide), settings placeholder.
 - Launch action wired to a stub.
-- Notes from 07/08: `Startup` already holds `events: Receiver<InputEvent>` (gamepad, Guide, emergency combo, IPC `Remote` commands) and `input: InputService` in console mode; forward the receiver to the UI thread with `slint::invoke_from_event_loop` from a thread (blocking `recv`). Keyboard: in a `FocusScope`, call `InputService::keyboard_actions(event.text, modifiers)`. Pause gamepad navigation while a game runs (`set_navigation_paused`). Set `Theme.scale` from the window height but give the window fixed min sizes (a content-driven size makes a scale feedback loop). Call `ui_kit::select_language(config.general.language)` after creating the first component. Generated Slint code needs `#[allow(clippy::all, clippy::unwrap_used, clippy::expect_used)]` on the `include_modules!` module (see the gallery). Show `SlintAttribution` in settings/about.
 Done when: navigable by pad and keyboard in windowed mode and in nested gamescope (`gamescope -- lico`).
+Result: `ui-console` crate: `library` (entries + play stats, source filters, recent row ≤ 6, monogram) and `state` (screen stack, focus zones filters/recents/grid of 6 columns, Guide menu, confirm dialogs → `Effect`s) are pure and unit-tested; `view` pushes state to Slint (`ui/console.slint` + library/game-page/menu/settings/texts); `shell::run` forwards input and `GameEvent`s to the UI thread (channel + `invoke_pump`, no polling) and applies effects through core traits `GameControl` (launch/quit, events) and `PowerControl` (`session::SystemdPower`, `systemctl`). Layout chosen by the user: grid + filter chips + "recently played" row that scrolls away, full game page, left Guide panel (library, settings, quit game, back to desktop, sleep/restart/shut down with confirmation). "Back to desktop" and the emergency exit quit lico for now (real switch: step 19). `lico --demo` = in-memory DB with fake games (two native demo games really run `sleep 20` / `false`). Checked 2026-12-21 with screenshots: keyboard (ydotool) in windowed mode, and virtual pad walk `cargo run -p input --example fake_pad -- console` in `gamescope -W 1600 -H 900 -- target/debug/lico --mode console --demo` (navigation, page, menu via Start, settings, filters, Select+Start exit). Real pad and Guide inside gamescope: see `manual-tests.md`.
 
 ### 10 — Desktop UI shell
 Status: TODO · Depends: 05, 07 · Read: `design.md`, `vision.md`

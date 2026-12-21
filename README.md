@@ -17,7 +17,7 @@ Prérequis : [Rust](https://rustup.rs) (la bonne version est installée automati
 cargo build                                  # compiler
 cargo test                                   # lancer les tests
 cargo run -p app -- --help                   # afficher les options
-cargo run -p app -- --windowed --mode console --log-level debug
+cargo run -p app -- --windowed --mode console --demo   # mode console avec de faux jeux
 ```
 
 Avant chaque commit, `scripts/check.sh` vérifie le formatage, l'analyse `clippy` et les tests (la même vérification tourne sur GitHub à chaque push). Pour la lancer automatiquement à chaque commit : `scripts/install-hooks.sh`.
@@ -28,6 +28,7 @@ Options de `lico` :
 |---|---|
 | `--windowed` | Ouvre lico dans une fenêtre normale au lieu du plein écran (développement). |
 | `--mode console\|desktop` | Mode de démarrage (par défaut : celui choisi dans les réglages). |
+| `--demo` | Utilise une bibliothèque temporaire remplie de faux jeux (rien n'est enregistré). |
 | `--log-level <filtre>` | Niveau de détail des journaux : `info`, `debug`, `trace`… (par défaut : `$RUST_LOG`, sinon `info`). |
 | `--action exit-console\|show\|menu` | Envoie un ordre à lico déjà lancé (quitter le mode console, afficher la fenêtre, ouvrir le menu) puis s'arrête. |
 
@@ -44,6 +45,8 @@ lico ne tourne qu'en un seul exemplaire : le relancer ramène simplement la fen�
 - Tester la manette : `cargo run -p input --example pad_monitor` affiche chaque action reçue (maintenir View + Menu 3 s pour quitter).
 
 ## Interface
+
+**Mode console** (`lico --mode console`) : bibliothèque en grille (6 jeux par ligne) avec les filtres par source en haut et une rangée « Récemment joués » ; Ⓐ ouvre la page du jeu ; le bouton Xbox (ou Start) ouvre le menu (Bibliothèque, Paramètres, Quitter le jeu, Revenir au bureau, Veille/Redémarrer/Éteindre avec confirmation) ; LB/RB changent de filtre, Ⓨ va sur les filtres. Au clavier : flèches, Entrée, Échap, Tab (menu), Page préc./suiv. (filtres), F (filtres). Tester dans gamescope : `gamescope -W 1600 -H 900 -- target/debug/lico --mode console --demo`. Une manette virtuelle peut parcourir l'interface toute seule : `cargo run -p input --example fake_pad -- console`.
 
 Galerie des composants graphiques (charte « Nocturne ») : `cargo run -p ui-kit --example gallery`. Flèches pour se déplacer, Entrée pour activer, `D` pour voir les tailles du mode bureau ; ajouter `-- en` pour l'anglais.
 
