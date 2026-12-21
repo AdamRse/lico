@@ -2,17 +2,21 @@
 //! starts is followed and stopped together, even Wine processes that leave the process group
 //! (`setsid`). `Scopes` wraps a command in `systemd-run --user --scope`; `ScopeWatch` finds the
 //! scope's cgroup, blocks until it is empty (inotify on `cgroup.events`, no polling) and
-//! signals its processes. Must not decide when to stop a game: the supervisor does.
+//! signals its processes. Programs that move themselves into their own scope (`flatpak run`
+//! does) are followed there. Must not decide when to stop a game: the supervisor does.
 
+use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use lico_core::model::LaunchSpec;
 use lico_core::{CoreError, CoreResult};
+use rustix::event::{PollFd, PollFlags, Timespec};
 use rustix::fs::inotify;
 use rustix::io::Errno;
-use rustix::process::{Pid, Signal};
+use rustix::process::{Pid, PidfdFlags, Signal};
 
 /// Mount point of the unified (v2) cgroup hierarchy.
 const CGROUP_ROOT: &str = "/sys/fs/cgroup";
@@ -81,21 +85,72 @@ impl Scopes {
 /// The cgroup of one started game.
 #[derive(Debug)]
 pub struct ScopeWatch {
-    dir: PathBuf,
+    /// Current cgroup folder: lico's scope, or the scope the game moved itself into.
+    dir: Mutex<PathBuf>,
+    /// Root of the cgroup hierarchy, to turn `/proc` cgroup paths into folders.
+    root: PathBuf,
+    /// lico's own cgroup path: a game seen there has not been moved yet.
+    own: Option<String>,
+    /// The game's first process, followed if it changes scope.
+    leader: Option<Leader>,
+}
+
+/// The game's first process, with a pidfd so a reused pid is never mistaken for it.
+#[derive(Debug)]
+struct Leader {
+    pid: u32,
+    fd: OwnedFd,
+}
+
+impl Leader {
+    fn open(pid: u32) -> Option<Self> {
+        let raw = Pid::from_raw(i32::try_from(pid).ok()?)?;
+        let fd = rustix::process::pidfd_open(raw, PidfdFlags::empty()).ok()?;
+        Some(Self { pid, fd })
+    }
+
+    /// Its cgroup path, `None` once it has exited (the pidfd turns readable).
+    fn cgroup(&self) -> Option<String> {
+        let text = std::fs::read_to_string(format!("/proc/{}/cgroup", self.pid)).ok()?;
+        // Read before the liveness check: if it is alive now, the text was its own.
+        let mut fds = [PollFd::new(&self.fd, PollFlags::IN)];
+        let zero = Timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        let exited = rustix::event::poll(&mut fds, Some(&zero)).map_or(true, |n| n > 0);
+        if exited {
+            return None;
+        }
+        parse_proc_cgroup(&text).map(str::to_owned)
+    }
 }
 
 impl ScopeWatch {
-    /// Waits until the process `pid` (started through `Scopes::wrap`) is inside its scope
-    /// `unit`, then returns the scope's cgroup. `None` if it never got there (exited first,
-    /// or `systemd-run` failed): the caller falls back to the process group.
+    /// Waits until the process `pid` (started through `Scopes::wrap`) has left lico's cgroup
+    /// for its scope `unit` (or for a scope of its own, like `flatpak run`), then returns the
+    /// watch. `None` if that never happened (exited first, or `systemd-run` failed): the
+    /// caller falls back to the process group.
     pub fn find(scopes: &Scopes, pid: u32, unit: &str) -> Option<Self> {
         let suffix = format!("/{unit}.scope");
+        let own = std::fs::read_to_string("/proc/self/cgroup")
+            .ok()
+            .and_then(|t| parse_proc_cgroup(&t).map(str::to_owned));
         let deadline = Instant::now() + SCOPE_START_TIMEOUT;
         loop {
             let text = std::fs::read_to_string(format!("/proc/{pid}/cgroup")).ok()?;
-            if let Some(path) = parse_proc_cgroup(&text).filter(|p| p.ends_with(&suffix)) {
-                let dir = scopes.cgroup_root.join(path.trim_start_matches('/'));
-                return Some(Self { dir });
+            if let Some(path) = parse_proc_cgroup(&text)
+                && (path.ends_with(&suffix) || moved(path, own.as_deref()))
+            {
+                if !path.ends_with(&suffix) {
+                    tracing::info!(scope = path, "the game runs in a scope of its own");
+                }
+                return Some(Self {
+                    dir: Mutex::new(scopes.cgroup_root.join(path.trim_start_matches('/'))),
+                    root: scopes.cgroup_root.clone(),
+                    own,
+                    leader: Leader::open(pid),
+                });
             }
             if Instant::now() >= deadline {
                 tracing::warn!(unit, "the game did not enter its scope");
@@ -107,17 +162,41 @@ impl ScopeWatch {
 
     /// A watch on an existing cgroup folder (tests).
     pub fn at(dir: PathBuf) -> Self {
-        Self { dir }
+        Self {
+            dir: Mutex::new(dir),
+            root: PathBuf::from(CGROUP_ROOT),
+            own: None,
+            leader: None,
+        }
     }
 
-    /// The scope's cgroup folder.
-    pub fn dir(&self) -> &Path {
-        &self.dir
+    /// The current cgroup folder.
+    pub fn dir(&self) -> PathBuf {
+        self.dir
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Switches to the leader's scope if it moved itself into another one after `find`.
+    fn follow_leader(&self) {
+        let Some(path) = self.leader.as_ref().and_then(Leader::cgroup) else {
+            return;
+        };
+        if !moved(&path, self.own.as_deref()) {
+            return;
+        }
+        let new = self.root.join(path.trim_start_matches('/'));
+        let mut dir = self.dir.lock().unwrap_or_else(PoisonError::into_inner);
+        if *dir != new {
+            tracing::info!(scope = path, "the game moved to a scope of its own");
+            *dir = new;
+        }
     }
 
     /// Blocks until no process is left in the scope (or the scope is gone).
     pub fn wait_empty(&self) -> CoreResult<()> {
-        let events = self.dir.join("cgroup.events");
+        let events = self.dir().join("cgroup.events");
         let fail = |e: Errno| CoreError::backend("cannot follow the game's processes", e);
         let fd = inotify::init(inotify::CreateFlags::CLOEXEC).map_err(fail)?;
         match inotify::add_watch(&fd, &events, inotify::WatchFlags::MODIFY) {
@@ -140,10 +219,12 @@ impl ScopeWatch {
     /// Sends `signal` to every process of the scope; SIGKILL uses `cgroup.kill` when the
     /// kernel has it (atomic, also catches processes forking meanwhile).
     pub fn signal(&self, signal: Signal) -> CoreResult<()> {
-        if signal == Signal::KILL && std::fs::write(self.dir.join("cgroup.kill"), "1").is_ok() {
+        self.follow_leader();
+        let dir = self.dir();
+        if signal == Signal::KILL && std::fs::write(dir.join("cgroup.kill"), "1").is_ok() {
             return Ok(());
         }
-        let procs = match std::fs::read_to_string(self.dir.join("cgroup.procs")) {
+        let procs = match std::fs::read_to_string(dir.join("cgroup.procs")) {
             Ok(text) => text,
             // Scope gone: nothing left to stop.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -159,6 +240,12 @@ impl ScopeWatch {
         }
         Ok(())
     }
+}
+
+/// Whether a process now in cgroup `path` was moved out of lico's own cgroup into a scope
+/// (lico's game scope or one the program made itself). Pure.
+fn moved(path: &str, own: Option<&str>) -> bool {
+    path.ends_with(".scope") && Some(path) != own
 }
 
 /// Whether `cgroup.events` says processes are left; a missing file means the scope is gone.
@@ -228,6 +315,15 @@ mod tests {
         assert!(events_populated("populated 1\nfrozen 0\n"));
         assert!(!events_populated("populated 0\nfrozen 0\n"));
         assert!(!events_populated(""));
+    }
+
+    #[test]
+    fn a_process_moved_into_any_other_scope_is_followed() {
+        let own = Some("/user.slice/app.slice/lico.scope");
+        assert!(moved("/user.slice/app.slice/lico-game-1-1.scope", own));
+        assert!(moved("/user.slice/app.slice/app-flatpak-x-1.scope", own));
+        assert!(!moved("/user.slice/app.slice/lico.scope", own));
+        assert!(!moved("/user.slice/app.slice/app-x.service", own));
     }
 
     #[test]
