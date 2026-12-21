@@ -20,6 +20,8 @@ pub struct MemoryRepos {
     pub sessions: Mutex<Vec<PlaySession>>,
     pub saves: Mutex<BTreeMap<GameId, Vec<PathBuf>>>,
     pub artwork: Mutex<BTreeMap<(GameId, ArtworkKind), Artwork>>,
+    /// Artwork found online, per game.
+    pub fetched: Mutex<BTreeMap<GameId, Vec<Artwork>>>,
     pub filters: Mutex<Vec<SmartFilter>>,
     pub sort: Mutex<SortOrder>,
 }
@@ -129,5 +131,16 @@ impl ArtworkRepository for MemoryRepos {
 
     fn clear_artwork_override(&self, game: &GameId, kind: ArtworkKind) -> CoreResult<bool> {
         Ok(lock(&self.artwork).remove(&(game.clone(), kind)).is_some())
+    }
+
+    fn fetched_artwork(&self, game: &GameId) -> CoreResult<Vec<Artwork>> {
+        let mut art = lock(&self.fetched).get(game).cloned().unwrap_or_default();
+        art.sort_by_key(|a| a.kind);
+        Ok(art)
+    }
+
+    fn set_fetched_artwork(&self, game: &GameId, artwork: &[Artwork]) -> CoreResult<()> {
+        lock(&self.fetched).insert(game.clone(), artwork.to_vec());
+        Ok(())
     }
 }

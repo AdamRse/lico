@@ -1,6 +1,6 @@
 //! Library refresh: merges the result of each `LibraryScanner` into the `GameRepository`.
 //! Rules: the scanner owns title, install state, folder, attributes and automatic labels; the
-//! user's labels (and removed automatic ones) and user attributes (chosen emulator) are kept; a game no longer found is marked not
+//! user's labels (and removed automatic ones) and user attributes (chosen emulator), metadata attributes and genre labels are kept; a game no longer found is marked not
 //! installed (hidden in console) but kept with its play time, so a reinstall brings it back.
 
 use std::collections::BTreeMap;
@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use tracing::{info, warn};
 
 use crate::error::CoreResult;
-use crate::model::{Game, GameId, LabelKind, SourceId};
+use crate::model::{Game, GameId, LabelKind, SourceId, media};
 
 use super::{GameRepository, LibraryScanner, Registry};
 
@@ -61,23 +61,31 @@ pub fn sync_source(
     Ok(report)
 }
 
-/// Attributes set by the user (never by scanners): kept across rescans.
-const USER_ATTRIBUTES: [&str; 1] = [crate::model::rom::attr::EMULATOR];
+/// Attributes set by the user or the metadata service (never by scanners): kept across rescans.
+const KEPT_ATTRIBUTES: [&str; 4] = [
+    crate::model::rom::attr::EMULATOR,
+    media::attr::GENRES,
+    media::attr::DESCRIPTION,
+    media::attr::METADATA_FETCHED,
+];
 
 /// `old` updated with the scanner's view `found`, user labels and attributes kept.
 fn merge(old: &Game, mut found: Game) -> Game {
-    for key in USER_ATTRIBUTES {
+    for key in KEPT_ATTRIBUTES {
         if let Some(value) = old.attributes.get(key) {
             found.attributes.insert(key.to_owned(), value.clone());
         }
     }
+    // Genre labels come from metadata, not from the scanner: keep them.
+    let genres = media::genres(&found);
     let mut labels = old.labels.clone();
     labels.set_auto(
         found
             .labels
             .iter()
             .filter(|l| l.kind == LabelKind::Auto)
-            .map(|l| l.name.as_str()),
+            .map(|l| l.name.as_str())
+            .chain(genres),
     );
     Game {
         labels,
@@ -127,6 +135,11 @@ mod tests {
         portal.labels.add_manual("Favori");
         portal.attributes.insert("emulator".into(), "mine".into());
         portal.attributes.insert("scanned".into(), "old".into());
+        let genre = crate::model::Metadata {
+            genres: vec!["RPG".into()],
+            ..crate::model::Metadata::default()
+        };
+        crate::model::apply_metadata(&mut portal, &genre, std::time::UNIX_EPOCH);
         repo.upsert_game(&portal).unwrap();
         repo.upsert_game(&steam("400", "Portal")).unwrap();
         repo.upsert_game(&Game::new(SourceId::NATIVE, "x", "Mine"))
@@ -153,6 +166,10 @@ mod tests {
         assert_eq!(portal.title, "Portal 2 (new name)");
         assert!(portal.labels.contains("Favori") && portal.labels.contains("Coop"));
         assert!(!portal.labels.contains("Puzzle"));
+        assert!(
+            portal.labels.contains("RPG"),
+            "genre labels survive rescans"
+        );
         assert_eq!(portal.attribute("emulator"), Some("mine"));
         assert_eq!(portal.attribute("scanned"), None);
         let old = repo.game(&steam("400", "").id).unwrap().unwrap();

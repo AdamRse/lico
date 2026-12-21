@@ -24,7 +24,7 @@ pub use games::{GameControl, GameEvent};
 pub use labels::{delete_label, rename_label, set_label};
 pub use launcher::Launcher;
 pub use library::{SyncReport, refresh_library, sync_source};
-pub use metadata::{MetadataSource, fetch_metadata};
+pub use metadata::{MetadataSource, fetch_metadata, fetch_metadata_report};
 pub use power::{PowerAction, PowerControl};
 pub use process::{ExitStatus, ProcessControl, ProcessRunner, RunningProcess};
 pub use profiles::{BrokenProfile, EmulatorProfiles, ProfileList};

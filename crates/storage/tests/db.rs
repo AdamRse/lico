@@ -272,3 +272,38 @@ fn database_is_shareable_across_threads() {
     }
     assert_eq!(db.games().unwrap().len(), 4);
 }
+
+#[test]
+fn fetched_artwork_is_replaced_and_separate_from_overrides() {
+    let db = db();
+    let game = portal();
+    db.upsert_game(&game).unwrap();
+    let art = |kind, location: &str| Artwork {
+        kind,
+        location: location.into(),
+    };
+    db.set_artwork_override(&game.id, &art(ArtworkKind::Cover, "/mine.png"))
+        .unwrap();
+    db.set_fetched_artwork(
+        &game.id,
+        &[
+            art(ArtworkKind::Hero, "https://x/h.jpg"),
+            art(ArtworkKind::Cover, "https://x/c.jpg"),
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        db.fetched_artwork(&game.id).unwrap(),
+        vec![
+            art(ArtworkKind::Cover, "https://x/c.jpg"),
+            art(ArtworkKind::Hero, "https://x/h.jpg")
+        ]
+    );
+    db.set_fetched_artwork(&game.id, &[art(ArtworkKind::Logo, "https://x/l.png")])
+        .unwrap();
+    assert_eq!(
+        db.fetched_artwork(&game.id).unwrap(),
+        vec![art(ArtworkKind::Logo, "https://x/l.png")]
+    );
+    assert_eq!(db.artwork_overrides(&game.id).unwrap().len(), 1);
+}

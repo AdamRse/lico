@@ -55,7 +55,8 @@ pub trait SaveRepository: Send + Sync {
     fn set_manual_saves(&self, game: &GameId, paths: &[PathBuf]) -> CoreResult<()>;
 }
 
-/// Stores artwork chosen by the user (always first in the metadata chain).
+/// Stores artwork chosen by the user (always first in the metadata chain) and artwork found by
+/// online sources (remembered so they are not asked again at every start).
 pub trait ArtworkRepository: Send + Sync {
     /// User artwork of a game, sorted by kind.
     fn artwork_overrides(&self, game: &GameId) -> CoreResult<Vec<Artwork>>;
@@ -63,4 +64,8 @@ pub trait ArtworkRepository: Send + Sync {
     fn set_artwork_override(&self, game: &GameId, artwork: &Artwork) -> CoreResult<()>;
     /// Removes the user artwork of `kind`. Returns `false` if there was none.
     fn clear_artwork_override(&self, game: &GameId, kind: ArtworkKind) -> CoreResult<bool>;
+    /// Artwork found by online sources for a game, sorted by kind.
+    fn fetched_artwork(&self, game: &GameId) -> CoreResult<Vec<Artwork>>;
+    /// Replaces the artwork found by online sources for a game.
+    fn set_fetched_artwork(&self, game: &GameId, artwork: &[Artwork]) -> CoreResult<()>;
 }

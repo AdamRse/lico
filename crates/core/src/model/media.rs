@@ -1,5 +1,71 @@
-//! Game metadata and artwork returned by `MetadataSource`s, and the rule merging a priority chain.
+//! Game metadata and artwork returned by `MetadataSource`s, the rule merging a priority chain,
+//! and how fetched metadata is kept on a game (`attr`, `apply_metadata`).
 //! Rule: for each field, the first source (highest priority) that provides it wins.
+
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use super::{Game, LabelKind};
+
+/// Game attributes written by the metadata service (kept across rescans, see `sync_source`).
+pub mod attr {
+    /// Genres from online sources, one per line; they also become automatic labels.
+    pub const GENRES: &str = "genres";
+    /// Short description from online sources.
+    pub const DESCRIPTION: &str = "description";
+    /// Unix seconds of the last online lookup (found or not), so lookups are not repeated.
+    pub const METADATA_FETCHED: &str = "metadata_fetched";
+    /// Every metadata attribute.
+    pub const ALL: [&str; 3] = [GENRES, DESCRIPTION, METADATA_FETCHED];
+}
+
+/// Genres stored on the game by `apply_metadata`.
+pub fn genres(game: &Game) -> Vec<&str> {
+    game.attribute(attr::GENRES)
+        .map(|g| g.lines().filter(|l| !l.trim().is_empty()).collect())
+        .unwrap_or_default()
+}
+
+/// Whether the last online lookup of `game` is younger than `retry_after`.
+pub fn fetched_recently(game: &Game, now: SystemTime, retry_after: Duration) -> bool {
+    let Some(secs) = game
+        .attribute(attr::METADATA_FETCHED)
+        .and_then(|s| s.parse::<u64>().ok())
+    else {
+        return false;
+    };
+    let at = UNIX_EPOCH + Duration::from_secs(secs);
+    now.duration_since(at).is_ok_and(|age| age < retry_after)
+}
+
+/// Stores the result of an online lookup on `game`: genres (also as automatic labels, replacing
+/// the previous genre labels), description and lookup time. Fields `found` lacks are kept.
+pub fn apply_metadata(game: &mut Game, found: &Metadata, now: SystemTime) {
+    if !found.genres.is_empty() {
+        let old: Vec<String> = genres(game).iter().map(|g| super::label_key(g)).collect();
+        let mut autos: Vec<String> = game
+            .labels
+            .iter()
+            .filter(|l| l.kind == LabelKind::Auto && !old.contains(&l.key()))
+            .map(|l| l.name.clone())
+            .collect();
+        autos.extend(found.genres.iter().cloned());
+        game.labels.set_auto(autos.iter().map(String::as_str));
+        game.attributes
+            .insert(attr::GENRES.into(), found.genres.join("\n"));
+    }
+    if let Some(desc) = found
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+    {
+        game.attributes
+            .insert(attr::DESCRIPTION.into(), desc.to_owned());
+    }
+    let secs = now.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    game.attributes
+        .insert(attr::METADATA_FETCHED.into(), secs.to_string());
+}
 
 /// Kind of artwork, matching the places the UI shows them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -61,6 +127,43 @@ impl Metadata {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::SourceId;
+
+    #[test]
+    fn genres_become_labels_and_replace_old_ones() {
+        let mut game = Game::new(SourceId::STEAM, "1", "x");
+        game.labels.set_auto(["Steam Deck"]);
+        game.labels.add_manual("Favori");
+        let now = UNIX_EPOCH + Duration::from_secs(1_000);
+        let found = Metadata {
+            genres: vec!["RPG".into(), "Puzzle".into()],
+            description: Some(" A game. ".into()),
+            ..Metadata::default()
+        };
+        apply_metadata(&mut game, &found, now);
+        assert_eq!(genres(&game), vec!["RPG", "Puzzle"]);
+        assert!(game.labels.contains("rpg") && game.labels.contains("Steam Deck"));
+        assert_eq!(game.attribute(attr::DESCRIPTION), Some("A game."));
+        let found = Metadata {
+            genres: vec!["Action".into()],
+            ..Metadata::default()
+        };
+        apply_metadata(&mut game, &found, now);
+        assert!(!game.labels.contains("rpg") && game.labels.contains("Action"));
+        assert!(game.labels.contains("Favori") && game.labels.contains("Steam Deck"));
+        assert_eq!(game.attribute(attr::DESCRIPTION), Some("A game."));
+    }
+
+    #[test]
+    fn lookup_age() {
+        let mut game = Game::new(SourceId::STEAM, "1", "x");
+        let day = Duration::from_secs(86_400);
+        let now = UNIX_EPOCH + day * 100;
+        assert!(!fetched_recently(&game, now, day * 30));
+        apply_metadata(&mut game, &Metadata::default(), now - day * 10);
+        assert!(fetched_recently(&game, now, day * 30));
+        assert!(!fetched_recently(&game, now, day * 5));
+    }
 
     fn art(kind: ArtworkKind, location: &str) -> Artwork {
         Artwork {
