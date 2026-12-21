@@ -1,15 +1,16 @@
 //! Mocks of system-level services: clock, process runner, remote storage, session backend.
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use super::lock;
 use crate::error::{CoreError, CoreResult};
 use crate::model::{LaunchSpec, Mode};
 use crate::services::{
-    Clock, ExitStatus, ProcessRunner, RemoteStorage, RunningProcess, SessionBackend, TransferReport,
+    Clock, ExitStatus, ProcessControl, ProcessRunner, RemoteStorage, RunningProcess,
+    SessionBackend, TransferReport,
 };
 
 /// Clock returning a settable time (starts at the Unix epoch).
@@ -38,12 +39,71 @@ impl Clock for FixedClock {
     }
 }
 
-/// Process handle returned by `RecordingRunner`: ends immediately with the configured code.
+/// Shared state of a fake process: its exit (once known) and the stop requests received.
+#[derive(Debug, Default)]
+struct FakeState {
+    /// `Some(code)` once ended (`Some(None)` = killed by a signal).
+    exit: Option<Option<i32>>,
+    terminated: bool,
+    killed: bool,
+}
+
+/// Control side of a fake process (also used by tests to end it).
+#[derive(Debug, Default)]
+pub struct FakeControl {
+    state: Mutex<FakeState>,
+    ended: Condvar,
+    /// When true, `terminate` is ignored (a stuck game): only `kill` ends it.
+    ignore_terminate: bool,
+}
+
+impl FakeControl {
+    /// Ends the process with `code` (the game quit by itself).
+    pub fn finish(&self, code: i32) {
+        self.end(Some(code));
+    }
+
+    /// Whether `terminate` was called.
+    pub fn terminated(&self) -> bool {
+        lock(&self.state).terminated
+    }
+
+    /// Whether `kill` was called.
+    pub fn killed(&self) -> bool {
+        lock(&self.state).killed
+    }
+
+    fn end(&self, code: Option<i32>) {
+        let mut state = lock(&self.state);
+        state.exit.get_or_insert(code);
+        self.ended.notify_all();
+    }
+}
+
+impl ProcessControl for FakeControl {
+    fn terminate(&self) -> CoreResult<()> {
+        lock(&self.state).terminated = true;
+        if !self.ignore_terminate {
+            self.end(None);
+        }
+        Ok(())
+    }
+
+    fn kill(&self) -> CoreResult<()> {
+        let mut state = lock(&self.state);
+        state.killed = true;
+        // A kill always wins, even over an earlier exit code.
+        state.exit = Some(None);
+        self.ended.notify_all();
+        Ok(())
+    }
+}
+
+/// Process handle returned by `RecordingRunner`.
 #[derive(Debug)]
 pub struct FakeProcess {
     pid: u32,
-    code: Option<i32>,
-    killed: bool,
+    control: Arc<FakeControl>,
 }
 
 impl RunningProcess for FakeProcess {
@@ -52,22 +112,36 @@ impl RunningProcess for FakeProcess {
     }
 
     fn wait(&mut self) -> CoreResult<ExitStatus> {
-        let code = if self.killed { None } else { self.code };
-        Ok(ExitStatus { code })
+        let mut state = lock(&self.control.state);
+        loop {
+            if let Some(code) = state.exit {
+                return Ok(ExitStatus { code });
+            }
+            state = self
+                .control
+                .ended
+                .wait(state)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
     }
 
-    fn kill(&mut self) -> CoreResult<()> {
-        self.killed = true;
-        Ok(())
+    fn control(&self) -> Arc<dyn ProcessControl> {
+        self.control.clone()
     }
 }
 
-/// Records every spawned `LaunchSpec`; processes exit with `exit_code`. Fails if `fail` is set.
+/// Records every spawned `LaunchSpec`. Processes exit at once with `exit_code`, or with
+/// `blocking` keep running until a test calls `FakeControl::finish` or they are stopped.
+/// Fails if `fail` is set.
 #[derive(Debug, Default)]
 pub struct RecordingRunner {
     pub exit_code: i32,
     pub fail: bool,
+    pub blocking: bool,
+    /// Blocking processes ignore `terminate` (only `kill` stops them).
+    pub ignore_terminate: bool,
     spawned: Mutex<Vec<LaunchSpec>>,
+    controls: Mutex<Vec<Arc<FakeControl>>>,
     next_pid: AtomicU32,
 }
 
@@ -80,9 +154,22 @@ impl RecordingRunner {
         }
     }
 
+    /// Runner whose processes run until finished or stopped.
+    pub fn blocking() -> Self {
+        Self {
+            blocking: true,
+            ..Self::default()
+        }
+    }
+
     /// Specs spawned so far, in order.
     pub fn spawned(&self) -> Vec<LaunchSpec> {
         lock(&self.spawned).clone()
+    }
+
+    /// Control of the `index`-th spawned process.
+    pub fn control(&self, index: usize) -> Option<Arc<FakeControl>> {
+        lock(&self.controls).get(index).cloned()
     }
 }
 
@@ -92,10 +179,17 @@ impl ProcessRunner for RecordingRunner {
             return Err(CoreError::backend("spawn failed", "mock failure"));
         }
         lock(&self.spawned).push(spec.clone());
+        let control = Arc::new(FakeControl {
+            ignore_terminate: self.ignore_terminate,
+            ..FakeControl::default()
+        });
+        if !self.blocking {
+            control.finish(self.exit_code);
+        }
+        lock(&self.controls).push(control.clone());
         Ok(Box::new(FakeProcess {
             pid: 1000 + self.next_pid.fetch_add(1, Ordering::Relaxed),
-            code: Some(self.exit_code),
-            killed: false,
+            control,
         }))
     }
 }

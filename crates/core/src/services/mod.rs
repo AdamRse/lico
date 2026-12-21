@@ -21,7 +21,7 @@ pub use games::{GameControl, GameEvent};
 pub use launcher::Launcher;
 pub use metadata::{MetadataSource, fetch_metadata};
 pub use power::{PowerAction, PowerControl};
-pub use process::{ExitStatus, ProcessRunner, RunningProcess};
+pub use process::{ExitStatus, ProcessControl, ProcessRunner, RunningProcess};
 pub use registry::{Registry, Sourced};
 pub use remote::{RemoteStorage, TransferReport};
 pub use repository::{ArtworkRepository, GameRepository, PlayHistory, SaveRepository};

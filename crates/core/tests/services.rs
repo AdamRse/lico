@@ -81,7 +81,7 @@ fn killed_process_has_no_exit_code() {
         .spawn(&lico_core::model::LaunchSpec::new("x"))
         .unwrap();
     assert_eq!(p.wait().unwrap().code, Some(3));
-    p.kill().unwrap();
+    p.control().kill().unwrap();
     assert_eq!(p.wait().unwrap().code, None);
 }
 

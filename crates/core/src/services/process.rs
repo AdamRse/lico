@@ -1,5 +1,8 @@
-//! `ProcessRunner`: starts processes from a `LaunchSpec`; `RunningProcess`: handle to wait/kill.
+//! `ProcessRunner`: starts processes from a `LaunchSpec`; `RunningProcess`: handle to wait for
+//! the end; `ProcessControl`: shareable handle to stop it from another thread (quit game).
 //! The real implementation lives in `launchers`; tests use `testing::RecordingRunner`.
+
+use std::sync::Arc;
 
 use crate::error::CoreResult;
 use crate::model::LaunchSpec;
@@ -18,14 +21,22 @@ impl ExitStatus {
     }
 }
 
+/// Stops a running game; usable from any thread while another one `wait`s.
+pub trait ProcessControl: Send + Sync {
+    /// Asks the game to close (SIGTERM to its process group): it may save first.
+    fn terminate(&self) -> CoreResult<()>;
+    /// Forces the game and everything it started to stop (SIGKILL to its process group).
+    fn kill(&self) -> CoreResult<()>;
+}
+
 /// A started process (or a game watched by other means, e.g. a Steam game).
 pub trait RunningProcess: Send {
     /// OS process id, if there is a single known process.
     fn pid(&self) -> Option<u32>;
-    /// Blocks until the process ends (call from a dedicated thread, never the UI thread).
+    /// Blocks until the game really ended (call from a dedicated thread, never the UI thread).
     fn wait(&mut self) -> CoreResult<ExitStatus>;
-    /// Asks the process to stop (used by "quit game").
-    fn kill(&mut self) -> CoreResult<()>;
+    /// Handle to stop the game ("quit game").
+    fn control(&self) -> Arc<dyn ProcessControl>;
 }
 
 /// Starts processes.
