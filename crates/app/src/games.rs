@@ -1,4 +1,4 @@
-//! Game wiring: library scanners of the enabled stores (refresh at start), launcher registry,
+//! Game wiring: library scanners of the enabled stores and emulators (refresh at start), launcher registry,
 //! real process runner (systemd scopes when available), game supervisor, and the Steam and
 //! Heroic folders used by the stores, Proton and runner detection.
 //! Must not hold business logic: it only assembles `launchers`.
@@ -12,8 +12,8 @@ use anyhow::Result;
 use launchers::heroic::{self, Store};
 use launchers::steam::{self, ProcFs};
 use launchers::{
-    GameSupervisor, HeroicLauncher, HeroicScanner, NativeLauncher, Scopes, SteamLauncher,
-    SteamScanner, SystemRunner, runners,
+    EmulatorLauncher, EmulatorScanner, GameSupervisor, HeroicLauncher, HeroicScanner,
+    NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, runners,
 };
 use lico_core::model::SourceId;
 use lico_core::services::{
@@ -74,6 +74,14 @@ pub fn scanners(startup: &Startup) -> Registry<dyn LibraryScanner> {
             let _ = registry.register(Arc::new(scanner));
         }
     }
+    if enabled(&SourceId::EMULATOR) {
+        let roms = EmulatorScanner {
+            profiles: startup.profiles.clone(),
+            home: startup.paths.home.clone(),
+        };
+        // Invariant: only one emulator scanner.
+        let _ = registry.register(Arc::new(roms));
+    }
     registry
 }
 
@@ -122,6 +130,13 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
                 steam_root: runners::find_steam_root(&steam_roots(startup)),
             }))?;
         }
+    }
+    if startup.config.source(SourceId::EMULATOR.as_str()).enabled {
+        registry.register(Arc::new(EmulatorLauncher {
+            runner: runner.clone(),
+            profiles: startup.profiles.clone(),
+            home: startup.paths.home.clone(),
+        }))?;
     }
     registry.register(Arc::new(NativeLauncher {
         runner,

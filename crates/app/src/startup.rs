@@ -11,8 +11,7 @@ use lico_core::model::Mode;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
-use lico_core::model::EmulatorProfile;
-use storage::config::{self, Config, StartMode};
+use storage::config::{self, Config, ProfileFiles, StartMode};
 use storage::{Database, Paths};
 
 use crate::cli;
@@ -24,8 +23,8 @@ use crate::instance::{self, Instance};
 pub struct Startup {
     pub paths: Paths,
     pub config: Config,
-    #[expect(dead_code, reason = "used by the emulator launcher (step 14)")]
-    pub emulators: Vec<EmulatorProfile>,
+    /// Emulator profile files (read again by the scanner, launcher and desktop editor).
+    pub profiles: Arc<ProfileFiles>,
     pub database: Arc<Database>,
     pub mode: Mode,
     /// Demo run: fake games in memory, the stores are not scanned.
@@ -48,7 +47,11 @@ pub fn load(cli_mode: Option<cli::Mode>, demo: bool) -> Result<Option<Startup>> 
         Instance::Primary(server) => server,
         Instance::AlreadyRunning => return Ok(None),
     };
-    let emulators = config::load_or_init_profiles(&paths.profiles_dir(&config.emulators)).profiles;
+    let profiles = Arc::new(ProfileFiles {
+        dir: paths.profiles_dir(&config.emulators),
+    });
+    // Creates the folder (with its example) on first start, logs broken files.
+    let emulators = config::load_or_init_profiles(&profiles.dir).profiles;
     let database = if demo {
         let db = Database::open_in_memory().context("cannot create the demo database")?;
         demo::seed(&db).context("cannot fill the demo database")?;
@@ -63,14 +66,14 @@ pub fn load(cli_mode: Option<cli::Mode>, demo: bool) -> Result<Option<Startup>> 
     tracing::info!(
         config = %paths.config.display(),
         data = %paths.data.display(),
-        emulators = emulators.len(),
+        emulators = emulators.iter().filter(|p| p.enabled).count(),
         ?mode,
         "configuration loaded"
     );
     Ok(Some(Startup {
         paths,
         config,
-        emulators,
+        profiles,
         database: Arc::new(database),
         mode,
         demo,
