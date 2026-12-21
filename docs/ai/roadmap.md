@@ -23,7 +23,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 16 | Artwork and metadata | DONE |
 | 17 | Session abstraction and fallback mode | DONE |
 | 18 | SDDM dedicated session | DONE |
-| 19 | Mode switching UX | TODO |
+| 19 | Mode switching UX | DONE |
 | 20 | Save location | TODO |
 | 21 | Save versioning | TODO |
 | 22 | NAS backend (rsync/SSH) | TODO |
@@ -193,11 +193,12 @@ Done when: manual test documented (switch, return, crash recovery). Requires use
 Result: mechanism chosen without the user (asked for no stop), D036: one-shot SDDM autologin drop-in `/etc/sddm.conf.d/zz-lico.conf` written by `packaging/session/lico-session-helper` (root via `pkexec`, polkit action `org.lico.session.switch`, `allow_active=yes`; actions `console`, `desktop SESSION`, `restore`), then `loginctl terminate-session`. Session `lico.desktop` (Wayland, `DesktopNames=lico`) runs `lico-session`: `restore` first (crash = no loop), `gamescope $GAMESCOPE_ARGS -- lico --mode console` (default `-e -f`, overridable in `~/.config/lico/session.env`, log `~/.local/state/lico/session.log`), then `desktop <return-session>` whatever ended gamescope; autostart `lico-session-restore.desktop` removes the drop-in once back on Plasma. `session::sddm::SddmBackend` (availability: SDDM + installed files + pkexec/gamescope/loginctl; console mode = inside the `lico` session; remembers `DESKTOP_SESSION` in `<data>/return-session`; undoes the autologin if the logout fails). App: `--mode console` from the desktop session switches through the dedicated session; `--windowed`/`--demo` always use the fallback (never log out). Packaged in the `.deb` (recommends gamescope, pkexec) and by `install.sh` as root. Checked 2026-12-21 by the agent: helper on temporary dirs (writes/removes, refuses unknown sessions and non-pkexec calls), the real session script with nested gamescope and a stub pkexec: lico console shown inside gamescope, `restore` at start, `desktop plasma` after `--action exit-console` and after `kill -9` of lico; `install.sh` user install skips the session. Not checked (logs the user out): the real switch, return and crash recovery → `manual-tests.md`.
 
 ### 19 — Mode switching UX
-Status: TODO · Depends: 18, 10 · Read: `design.md`, `vision.md`
+Status: DONE · Depends: 18, 10 · Read: `design.md`, `vision.md`
 - Desktop: "Passer en mode console" action (desktop UI + `.desktop` action), warning that open apps will close, confirm.
 - Console: "Retour au bureau" in global menu; setting to choose switch mode (dedicated session / fallback).
-- Guide while a game has focus must bring lico's menu **above the game** (gamescope: focus/baselayer atoms; fallback mode: raise the window). Not done yet: in step 11/12 tests the menu opened behind the game; in step 13 tests (IXION, Spelunky) the user saw no effect at all — first check with `--log-level debug` whether `Guide pressed` is logged (menu hidden) or not (button not received, e.g. taken by Steam).
-Done when: both directions work from the UI; Guide → *Quitter le jeu* works over a running game (manual test from step 11 in `manual-tests.md`).
+- Guide while a game has focus must bring lico's menu **above the game**.
+Done when: both directions work from the UI; Guide → *Quitter le jeu* works over a running game.
+Result: desktop sidebar button *Passer en mode console* → confirmation (warns that apps close when the dedicated session is used) → switch; the `.desktop` action stays immediate (user choice). Switch method (`[general] switch_mode`) settable in desktop *Paramètres* (saved at once, re-read before switching) and in console *Paramètres* (Left/Right/A). Guide over a game (D037): `ui-console::overlay` raises the window when the menu/dialog opens and hides it when they close (gamescope: remap = newest window focused); on Plasma `session::kwin::KwinStacking` (core trait `WindowStacking`) activates lico / the fullscreen game through KWin scripts, plus a second raise after 700 ms against Steam's *Guide button focuses Steam*. Checked 2026-12-22 by the agent with a virtual uinput pad and a fullscreen `ffplay` test game: Plasma fallback (menu over the game, back to the game on close, *Quitter le jeu* → lico back, also with Steam running) and nested gamescope (same sequence); desktop button → confirmation → fallback console; console settings toggle writes the config. Not checked: real Xbox pad + Steam Input, Guide in the real dedicated session, button switch in the dedicated session → `manual-tests.md`.
 
 ## Phase 5 — Saves and NAS
 

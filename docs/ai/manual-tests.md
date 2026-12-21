@@ -9,16 +9,16 @@ outcome in the step's `Result:` line, then deletes the entry. Newest last.
 Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`), so the user's library is untouched. Needs a native Linux game and a Windows `.exe` (user had none on 2026-12-21).
 1. **Real Linux game**: `cargo run -p app -- --mode desktop`, *Bibliothèque* → *Ajouter un jeu sans boutique*, pick a native game executable with *Parcourir…*, save. Then `cargo run -p app -- --windowed --mode console`: Ⓐ → *Jouer* starts it; quitting in-game brings lico back with the play time. Game output: `<cache>/lico/last-game.log`.
 2. **Windows game with Proton** (backend checked by the agent on 2026-12-21 with `Ixion.exe` + GE-Proton: followed and closed; still to do through the editor UI): same with a `.exe` and *Lancer avec* = a detected Proton build (e.g. GE-Proton10-34); the first start creates `<data>/lico/prefixes/<id>`. A wrong runner path (*Autre Proton* = `/tmp/rien`) gives the error toast, not a crash.
-3. **Quit a running game with the Guide button**: only meaningful once step 19 brings lico above the game (see roadmap step 19). Guide → *Quitter le jeu* → confirm closes it (forced after 10 s).
+3. **Quit a running game with the Guide button**: see step 19 item 1 (same check).
 4. **Look of the editor**: the user reviews the form (mouse and keyboard) and the wording of the runner choices.
 
 ## Step 13 — Heroic
-1. **Guide over a running game** (with step 19): 2026-12-21 the Guide button had no visible effect while IXION or Spelunky was shown. Run lico with `--log-level debug`, press Guide during a game: `Guide pressed` in the log means the menu opened hidden (step 19), no line means the press never reached lico.
+1. **Guide over a running game**: see step 19 item 1 (2026-12-21 the Guide button had no visible effect over IXION/Spelunky: most likely Steam's "Guide button focuses Steam", see D037).
 2. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.
 
 ## Step 14 — Emulators
 1. **RetroArch freeze at start**: 2026-12-21 RetroArch (Flatpak, NVIDIA 620, Wayland) froze once at start from lico and once when the agent started it directly; the next launch from lico worked. If it happens again: add `--verbose` to the profile's arguments, read `~/.cache/lico/last-game.log`; try RetroArch's Vulkan video driver. Not a lico bug unless it only happens through lico.
-2. **Quit an emulator with the Guide button** (with step 19): Guide → *Quitter le jeu* closes RetroArch (agent checked the Flatpak quit path without UI).
+2. **Quit an emulator with the Guide button**: as step 19 item 1 with a RetroArch game: Guide → *Quitter le jeu* closes RetroArch (agent checked the Flatpak quit path without UI).
 3. **Look of the Emulators section**: the user reviews the template list and the editor (mouse and keyboard).
 
 ## Step 15 — Labels and filters
@@ -35,3 +35,9 @@ Prepare: `cargo build --release -p app`, then install system-wide from the repo:
 3. **Crash recovery**: switch again, then from a TTY (Ctrl+Alt+F3, login) `pkill -9 -f "lico --mode console"`. Expected: back on Plasma (Ctrl+Alt+F1/F2 to see it). Then switch with gamescope missing (`sudo mv /usr/games/gamescope /usr/games/gamescope.off`, run `lico --mode console`): expected immediate return to Plasma, then restore the file.
 4. **Reboot after a round trip**: SDDM still behaves as before lico (autologin into Plasma as configured), `zz-lico.conf` absent.
 Uninstall afterwards if wanted: `sudo sh $T/install.sh --uninstall`.
+
+## Step 19 — Mode switching UX
+1. **Guide over a real game, real Xbox pad, fallback mode** (Steam running): `cargo run -p app -- --mode console --log-level debug` with `switch_mode = "fallback"` (console *Paramètres*). Start a Steam or Heroic game, press Guide: lico's menu appears over the game within ~1 s (if Steam's window comes first and stays, turn off Steam → Paramètres → Manette → « Le bouton Guide met Steam au premier plan » and retry). B closes the menu: the game is back with the focus (keyboard/mouse go to the game). Guide → *Quitter le jeu* → *Quitter*: the game closes, lico shows its page. Log: `console window placement op=Raise/Hide/Show`, no `cannot move the window`.
+2. **Same in the dedicated session** (after step 18's install; logs the user out): switch with the desktop button (item 3), start a game, Guide → menu over the game, B → game back, Guide → *Quitter le jeu*. Steam's Guide option must be off (Steam also runs inside gamescope).
+3. **Desktop button**: `lico --mode desktop` → sidebar *Passer en mode console* → the confirmation says applications will close (dedicated session) → *Basculer*: Plasma closes and the console starts. With *Par-dessus le bureau* chosen in *Paramètres*, the message says apps stay open and the console opens fullscreen over the desktop.
+4. **Look and wording**: console *Paramètres* (switch method line, Steam hint) and the desktop confirmation and *Mode console* settings panel.

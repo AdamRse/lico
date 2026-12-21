@@ -32,7 +32,7 @@ gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Ent
 ## Console/desktop switching (two modes, chosen in settings)
 - **Default — dedicated session**: a Wayland session "lico" (gamescope + lico) through the display manager. Plasma is closed, lico session opens; quitting returns to Plasma. Desktop apps are closed on switch; return takes ~5–15 s.
 - **Fallback**: lico fullscreen on top of Plasma (if an update breaks switching).
-- Trait `SessionBackend`, one impl per display manager (SDDM first; Plasma Login Manager/GDM later). Use `loginctl` and freedesktop session files, not KDE APIs. `switch_to` prepares the other mode, then lico quits (D035). SDDM: one-shot autologin drop-in via a pkexec helper + `loginctl terminate-session` (D036).
+- Trait `SessionBackend`, one impl per display manager (SDDM first; Plasma Login Manager/GDM later). Use `loginctl` and freedesktop session files, not KDE APIs. `switch_to` prepares the other mode, then lico quits (D035). SDDM: one-shot autologin drop-in via a pkexec helper + `loginctl terminate-session` (D036). Guide menu over a game: window remap in gamescope, KWin script in Plasma fallback (D037).
 - Dev: `--windowed` mode and nested gamescope (`gamescope -- lico`). Only the real switch is tested manually.
 
 ## Launchers (`Launcher` trait, one impl per source)
