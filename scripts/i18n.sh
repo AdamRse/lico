@@ -37,7 +37,9 @@ for crate in "${!CRATE_DIRS[@]}"; do
         po="i18n/$lang/LC_MESSAGES/$crate.po"
         mkdir -p "$(dirname "$po")"
         join=()
-        [[ -f "$po" ]] && join=(--join-existing)
+        # --join-existing would keep the old `#:` locations and append new ones on every run:
+        # drop them first, the extractor writes the current ones again.
+        [[ -f "$po" ]] && { sed -i '/^#:/d' "$po"; join=(--join-existing); }
         slint-tr-extractor --no-default-translation-context "${join[@]}" \
             --package-name lico --package-version "$version" -o "$po" "${files[@]}"
         sed -i 's/^"Language: \\n"$/"Language: '"$lang"'\\n"/' "$po"

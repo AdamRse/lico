@@ -16,30 +16,15 @@ msgstr ""
 msgid "lico — component gallery"
 msgstr "lico — galerie de composants"
 
-#: crates/ui-kit/examples/gallery.slint:20
-#: crates/ui-kit/examples/gallery.slint:20
-#: crates/ui-kit/examples/gallery.slint:20
-#: crates/ui-kit/examples/gallery.slint:20
-#: crates/ui-kit/examples/gallery.slint:20
-#: crates/ui-kit/examples/gallery.slint:20
+#: crates/ui-kit/examples/gallery.slint:23
 msgid "Saves synchronized"
 msgstr "Sauvegardes synchronisées"
 
-#: crates/ui-kit/examples/gallery.slint:47
-#: crates/ui-kit/examples/gallery.slint:47
-#: crates/ui-kit/examples/gallery.slint:47
-#: crates/ui-kit/examples/gallery.slint:47
-#: crates/ui-kit/examples/gallery.slint:47
-#: crates/ui-kit/examples/gallery.slint:47
+#: crates/ui-kit/examples/gallery.slint:55
 msgid "Action: {}"
 msgstr "Action : {}"
 
-#: crates/ui-kit/examples/gallery.slint:84
-#: crates/ui-kit/examples/gallery.slint:84
-#: crates/ui-kit/examples/gallery.slint:84
-#: crates/ui-kit/examples/gallery.slint:84
-#: crates/ui-kit/examples/gallery.slint:84
-#: crates/ui-kit/examples/gallery.slint:84
+#: crates/ui-kit/examples/gallery.slint:92
 msgid ""
 "Nocturne components — arrows to move, Enter to activate, D for desktop "
 "sizes"
@@ -47,241 +32,93 @@ msgstr ""
 "Composants Nocturne — flèches pour se déplacer, Entrée pour activer, D "
 "pour les tailles bureau"
 
-#: crates/ui-kit/examples/gallery.slint:90
-#: crates/ui-kit/examples/gallery.slint:90
-#: crates/ui-kit/examples/gallery.slint:90
-#: crates/ui-kit/examples/gallery.slint:90
-#: crates/ui-kit/examples/gallery.slint:90
-#: crates/ui-kit/examples/gallery.slint:90
+#: crates/ui-kit/examples/gallery.slint:98
 msgid "Play"
 msgstr "Jouer"
 
-#: crates/ui-kit/examples/gallery.slint:91
-#: crates/ui-kit/examples/gallery.slint:91
-#: crates/ui-kit/examples/gallery.slint:91
-#: crates/ui-kit/examples/gallery.slint:91
-#: crates/ui-kit/examples/gallery.slint:91
-#: crates/ui-kit/examples/gallery.slint:91
+#: crates/ui-kit/examples/gallery.slint:99
 msgid "Settings"
 msgstr "Réglages"
 
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
-#: crates/ui-kit/examples/gallery.slint:93
+#: crates/ui-kit/examples/gallery.slint:101
+#: crates/ui-kit/examples/gallery.slint:101
 msgid "Delete"
 msgstr "Supprimer"
 
-#: crates/ui-kit/examples/gallery.slint:103
-#: crates/ui-kit/examples/gallery.slint:103
-#: crates/ui-kit/examples/gallery.slint:103
-#: crates/ui-kit/examples/gallery.slint:103
-#: crates/ui-kit/examples/gallery.slint:103
-#: crates/ui-kit/examples/gallery.slint:103
+#: crates/ui-kit/examples/gallery.slint:111
 msgid "All"
 msgstr "Tous"
 
-#: crates/ui-kit/examples/gallery.slint:104
-#: crates/ui-kit/examples/gallery.slint:104
-#: crates/ui-kit/examples/gallery.slint:104
-#: crates/ui-kit/examples/gallery.slint:104
-#: crates/ui-kit/examples/gallery.slint:104
-#: crates/ui-kit/examples/gallery.slint:104
+#: crates/ui-kit/examples/gallery.slint:112
 msgid "Favorites"
 msgstr "Favoris"
 
-#: crates/ui-kit/examples/gallery.slint:105
-#: crates/ui-kit/examples/gallery.slint:105
-#: crates/ui-kit/examples/gallery.slint:105
-#: crates/ui-kit/examples/gallery.slint:105
-#: crates/ui-kit/examples/gallery.slint:105
-#: crates/ui-kit/examples/gallery.slint:105
+#: crates/ui-kit/examples/gallery.slint:113
 msgid "Co-op"
 msgstr "Coop"
 
-#: crates/ui-kit/examples/gallery.slint:107
-#: crates/ui-kit/examples/gallery.slint:107
-#: crates/ui-kit/examples/gallery.slint:107
-#: crates/ui-kit/examples/gallery.slint:107
-#: crates/ui-kit/examples/gallery.slint:107
-#: crates/ui-kit/examples/gallery.slint:107
+#: crates/ui-kit/examples/gallery.slint:115
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-kit/examples/gallery.slint:108
-#: crates/ui-kit/examples/gallery.slint:108
-#: crates/ui-kit/examples/gallery.slint:108
-#: crates/ui-kit/examples/gallery.slint:108
-#: crates/ui-kit/examples/gallery.slint:108
-#: crates/ui-kit/examples/gallery.slint:108
+#: crates/ui-kit/examples/gallery.slint:116
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-kit/examples/gallery.slint:109
-#: crates/ui-kit/examples/gallery.slint:109
-#: crates/ui-kit/examples/gallery.slint:109
-#: crates/ui-kit/examples/gallery.slint:109
-#: crates/ui-kit/examples/gallery.slint:109
-#: crates/ui-kit/examples/gallery.slint:109
+#: crates/ui-kit/examples/gallery.slint:117
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-kit/examples/gallery.slint:121
-#: crates/ui-kit/examples/gallery.slint:121
-#: crates/ui-kit/examples/gallery.slint:121
-#: crates/ui-kit/examples/gallery.slint:121
-#: crates/ui-kit/examples/gallery.slint:121
-#: crates/ui-kit/examples/gallery.slint:121
+#: crates/ui-kit/examples/gallery.slint:129
 msgid "Panel"
 msgstr "Panneau"
 
-#: crates/ui-kit/examples/gallery.slint:123
-#: crates/ui-kit/examples/gallery.slint:123
-#: crates/ui-kit/examples/gallery.slint:123
-#: crates/ui-kit/examples/gallery.slint:123
-#: crates/ui-kit/examples/gallery.slint:123
-#: crates/ui-kit/examples/gallery.slint:123
+#: crates/ui-kit/examples/gallery.slint:131
 msgid "Body text in Inter."
 msgstr "Texte courant en Inter."
 
-#: crates/ui-kit/examples/gallery.slint:124
-#: crates/ui-kit/examples/gallery.slint:124
-#: crates/ui-kit/examples/gallery.slint:124
-#: crates/ui-kit/examples/gallery.slint:124
-#: crates/ui-kit/examples/gallery.slint:124
-#: crates/ui-kit/examples/gallery.slint:124
+#: crates/ui-kit/examples/gallery.slint:132
 msgid "Secondary text, muted."
 msgstr "Texte secondaire, atténué."
 
-#: crates/ui-kit/examples/gallery.slint:126
-#: crates/ui-kit/examples/gallery.slint:126
-#: crates/ui-kit/examples/gallery.slint:126
-#: crates/ui-kit/examples/gallery.slint:126
-#: crates/ui-kit/examples/gallery.slint:126
-#: crates/ui-kit/examples/gallery.slint:126
+#: crates/ui-kit/examples/gallery.slint:134
 msgid "Information"
 msgstr "Information"
 
-#: crates/ui-kit/examples/gallery.slint:127
-#: crates/ui-kit/examples/gallery.slint:127
-#: crates/ui-kit/examples/gallery.slint:127
-#: crates/ui-kit/examples/gallery.slint:127
-#: crates/ui-kit/examples/gallery.slint:127
-#: crates/ui-kit/examples/gallery.slint:127
+#: crates/ui-kit/examples/gallery.slint:135
 msgid "NAS unreachable, will retry"
 msgstr "NAS injoignable, nouvel essai plus tard"
 
-#: crates/ui-kit/examples/gallery.slint:128
-#: crates/ui-kit/examples/gallery.slint:128
-#: crates/ui-kit/examples/gallery.slint:128
-#: crates/ui-kit/examples/gallery.slint:128
-#: crates/ui-kit/examples/gallery.slint:128
-#: crates/ui-kit/examples/gallery.slint:128
+#: crates/ui-kit/examples/gallery.slint:136
 msgid "Launch failed"
 msgstr "Échec du lancement"
 
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12
-#: crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:137 crates/ui-kit/ui/dialog.slint:12 crates/ui-kit/examples/gallery.slint:145
+#: crates/ui-kit/examples/gallery.slint:145 crates/ui-kit/ui/dialog.slint:12
 msgid "Confirm"
 msgstr "Valider"
 
-#: crates/ui-kit/examples/gallery.slint:138
-#: crates/ui-kit/examples/gallery.slint:138
-#: crates/ui-kit/examples/gallery.slint:138
-#: crates/ui-kit/examples/gallery.slint:138
-#: crates/ui-kit/examples/gallery.slint:138
-#: crates/ui-kit/examples/gallery.slint:138
+#: crates/ui-kit/examples/gallery.slint:146
 msgid "Back"
 msgstr "Retour"
 
-#: crates/ui-kit/examples/gallery.slint:139
-#: crates/ui-kit/examples/gallery.slint:139
-#: crates/ui-kit/examples/gallery.slint:139
-#: crates/ui-kit/examples/gallery.slint:139
-#: crates/ui-kit/examples/gallery.slint:139
-#: crates/ui-kit/examples/gallery.slint:139
+#: crates/ui-kit/examples/gallery.slint:147
 msgid "Filter"
 msgstr "Filtrer"
 
-#: crates/ui-kit/examples/gallery.slint:140
-#: crates/ui-kit/examples/gallery.slint:140
-#: crates/ui-kit/examples/gallery.slint:140
-#: crates/ui-kit/examples/gallery.slint:140
-#: crates/ui-kit/examples/gallery.slint:140
-#: crates/ui-kit/examples/gallery.slint:140
+#: crates/ui-kit/examples/gallery.slint:148
 msgid "Quit"
 msgstr "Quitter"
 
-#: crates/ui-kit/examples/gallery.slint:149
-#: crates/ui-kit/examples/gallery.slint:149
-#: crates/ui-kit/examples/gallery.slint:149
-#: crates/ui-kit/examples/gallery.slint:149
-#: crates/ui-kit/examples/gallery.slint:149
-#: crates/ui-kit/examples/gallery.slint:149
+#: crates/ui-kit/examples/gallery.slint:157
 msgid "Delete this save?"
 msgstr "Supprimer cette sauvegarde ?"
 
-#: crates/ui-kit/examples/gallery.slint:150
-#: crates/ui-kit/examples/gallery.slint:150
-#: crates/ui-kit/examples/gallery.slint:150
-#: crates/ui-kit/examples/gallery.slint:150
-#: crates/ui-kit/examples/gallery.slint:150
-#: crates/ui-kit/examples/gallery.slint:150
+#: crates/ui-kit/examples/gallery.slint:158
 msgid "This version will be removed from the PC. Copies on the NAS are kept."
 msgstr ""
 "Cette version sera effacée du PC. Les copies sur le NAS sont conservées."
 
-#: crates/ui-kit/examples/gallery.slint:154
-#: crates/ui-kit/examples/gallery.slint:154
-#: crates/ui-kit/examples/gallery.slint:154
-#: crates/ui-kit/examples/gallery.slint:154
-#: crates/ui-kit/examples/gallery.slint:154
-#: crates/ui-kit/examples/gallery.slint:154
+#: crates/ui-kit/examples/gallery.slint:162
 msgid "Save deleted"
 msgstr "Sauvegarde supprimée"
 

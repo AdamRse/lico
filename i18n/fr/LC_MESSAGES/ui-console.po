@@ -26,16 +26,9 @@ msgstr "Sessions"
 
 #: crates/ui-console/ui/game-page.slint:82
 #: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
-#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26
-#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/game-page.slint:82
-#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
-#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
 msgid "Quit game"
 msgstr "Quitter le jeu"
 
-#: crates/ui-console/ui/game-page.slint:82
-#: crates/ui-console/ui/game-page.slint:82
-#: crates/ui-console/ui/game-page.slint:82
 #: crates/ui-console/ui/game-page.slint:82
 #: crates/ui-console/ui/game-page.slint:82
 msgid "Play"
@@ -51,61 +44,40 @@ msgstr "Un autre jeu est en cours."
 
 #: crates/ui-console/ui/game-page.slint:101
 #: crates/ui-console/ui/game-page.slint:101
-#: crates/ui-console/ui/game-page.slint:101
-#: crates/ui-console/ui/game-page.slint:101
-#: crates/ui-console/ui/game-page.slint:101
 msgid "Back"
 msgstr "Retour"
 
 #: crates/ui-console/ui/game-page.slint:102
 #: crates/ui-console/ui/game-page.slint:102
-#: crates/ui-console/ui/game-page.slint:102
-#: crates/ui-console/ui/game-page.slint:102
-#: crates/ui-console/ui/game-page.slint:102
 msgid "Menu"
 msgstr "Menu"
 
-#: crates/ui-console/ui/library.slint:57 crates/ui-console/ui/library.slint:58
+#: crates/ui-console/ui/library.slint:58
 msgid "Playing: {}"
 msgstr "En cours : {}"
 
-#: crates/ui-console/ui/library.slint:80 crates/ui-console/ui/library.slint:81
+#: crates/ui-console/ui/library.slint:81
 msgid "Recently played"
 msgstr "Récemment joués"
 
-#: crates/ui-console/ui/library.slint:101
-#: crates/ui-console/ui/library.slint:101
-#: crates/ui-console/ui/library.slint:101
-#: crates/ui-console/ui/library.slint:101
+#: crates/ui-console/ui/library.slint:102
 msgid "Library ({})"
 msgstr "Bibliothèque ({})"
 
-#: crates/ui-console/ui/library.slint:122
-#: crates/ui-console/ui/library.slint:122
-#: crates/ui-console/ui/library.slint:122
-#: crates/ui-console/ui/library.slint:122
+#: crates/ui-console/ui/library.slint:123
 msgid "No games yet. Add games from the lico desktop window."
 msgstr ""
 "Aucun jeu pour l'instant. Ajoute des jeux depuis la fenêtre bureau de lico."
 
-#: crates/ui-console/ui/library.slint:134
-#: crates/ui-console/ui/library.slint:134
-#: crates/ui-console/ui/library.slint:134
-#: crates/ui-console/ui/library.slint:134
+#: crates/ui-console/ui/library.slint:135
 msgid "Open"
 msgstr "Ouvrir"
 
-#: crates/ui-console/ui/library.slint:135
-#: crates/ui-console/ui/library.slint:135
-#: crates/ui-console/ui/library.slint:135
-#: crates/ui-console/ui/library.slint:135
+#: crates/ui-console/ui/library.slint:136
 msgid "Filters"
 msgstr "Filtres"
 
-#: crates/ui-console/ui/library.slint:136
-#: crates/ui-console/ui/library.slint:136
-#: crates/ui-console/ui/library.slint:136
-#: crates/ui-console/ui/library.slint:136
+#: crates/ui-console/ui/library.slint:137
 msgid "Change filter"
 msgstr "Changer de filtre"
 
