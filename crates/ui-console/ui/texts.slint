@@ -1,6 +1,8 @@
 // Translated labels computed from codes sent by Rust (menu items, play stats, dialogs):
 // every user-facing string stays in .slint files so gettext extraction finds it.
 
+import { Sources } from "@lico-ui";
+
 export struct GameItem {
     title: string,
     source: string,
@@ -8,7 +10,39 @@ export struct GameItem {
     artwork: image,
 }
 
+// A filter chip: a smart filter (`name`) or a source (`source`, "" = all games).
+export struct ChipItem {
+    source: string,
+    name: string,
+}
+
+// A ticked tag shown above the grid (codes as in `Texts.tag-name`).
+export struct TagItem {
+    code: int,
+    text: string,
+}
+
 export global Texts {
+    // Sort codes: 0 name, 1 last played, 2 play time, 3 added.
+    public pure function sort-name(code: int) -> string {
+        if code == 1 { return @tr("Last played"); }
+        if code == 2 { return @tr("Play time"); }
+        if code == 3 { return @tr("Recently added"); }
+        @tr("Name")
+    }
+
+    // Tag codes: 0 label (its name is `text`), 1 never played, 2 recently played.
+    public pure function tag-name(code: int, text: string) -> string {
+        if code == 1 { return @tr("Never played"); }
+        if code == 2 { return @tr("Recently played"); }
+        text
+    }
+
+    public pure function chip-name(chip: ChipItem) -> string {
+        if chip.name != "" { return chip.name; }
+        Sources.name(chip.source)
+    }
+
     // Menu item codes: 0 library, 1 settings, 2 quit game, 3 desktop, 4 sleep, 5 restart, 6 shut down.
     public pure function menu-label(item: int) -> string {
         if item == 0 { return @tr("Library"); }

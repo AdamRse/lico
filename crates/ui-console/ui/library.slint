@@ -1,12 +1,15 @@
-// Library screen: title + source filter chips, "recently played" row (scrolls away when the
+// Library screen: title + filter chips (all, smart filters, sources), "recently played" row (scrolls away when the
 // focus goes down the grid), then the game grid (6 per line). Focus comes from Rust:
 // `zone` 0 = filters, 1 = recent row, 2 = grid; `focus-index` = index in that zone.
 
 import { Sources, Theme, TitleText, MutedText, BodyText, Chip, GameCard, HintBar } from "@lico-ui";
-import { GameItem } from "texts.slint";
+import { GameItem, ChipItem, TagItem, Texts } from "texts.slint";
 
 export component LibraryScreen inherits Rectangle {
-    in property <[string]> filters;
+    in property <[ChipItem]> filters;
+    // Sort order code and ticked tags, recalled above the grid (see Texts.sort-name/tag-name).
+    in property <int> sort-code;
+    in property <[TagItem]> ticked;
     in property <int> active-filter;
     in property <[GameItem]> recents;
     in property <[GameItem]> games;
@@ -46,8 +49,8 @@ export component LibraryScreen inherits Rectangle {
             spacing: Theme.space-3;
             alignment: start;
 
-            for id[i] in root.filters: Chip {
-                text: Sources.name(id);
+            for chip[i] in root.filters: Chip {
+                text: Texts.chip-name(chip);
                 active: i == root.active-filter;
                 focused: root.zone == 0 && root.focus-index == i;
                 clicked => { root.clicked(0, i); }
@@ -95,13 +98,36 @@ export component LibraryScreen inherits Rectangle {
                 clicked => { root.clicked(1, i); }
             }
 
-            MutedText {
+            HorizontalLayout {
                 x: 0;
                 y: root.recents-h;
+                width: root.grid-w;
                 height: root.label-h - Theme.space-5;
-                text: @tr("Library ({})", root.games.length);
-                font-size: Theme.size-body;
-                vertical-alignment: center;
+                spacing: Theme.space-3;
+                alignment: start;
+
+                MutedText {
+                    text: @tr("Library ({})", root.games.length);
+                    font-size: Theme.size-body;
+                    vertical-alignment: center;
+                }
+                MutedText {
+                    text: "·  " + @tr("Sorted by {}", Texts.sort-name(root.sort-code));
+                    vertical-alignment: center;
+                }
+                for tag in root.ticked: Rectangle {
+                    width: tag-text.preferred-width + 2 * Theme.space-3;
+                    height: tag-text.preferred-height + Theme.space-2;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: self.height / 2;
+                    background: Theme.surface-2;
+                    tag-text := Text {
+                        text: Texts.tag-name(tag.code, tag.text);
+                        font-family: Theme.font-body;
+                        font-size: Theme.size-secondary;
+                        color: Theme.text;
+                    }
+                }
             }
 
             for game[i] in root.games: GameCard {
@@ -120,7 +146,9 @@ export component LibraryScreen inherits Rectangle {
                 x: 0;
                 y: root.recents-h + root.label-h + Theme.space-5;
                 width: root.grid-w;
-                text: @tr("No games yet. Add games from the lico desktop window.");
+                text: root.filters.length > 1
+                    ? @tr("No game matches these filters. Press Y to change them.")
+                    : @tr("No games yet. Add games from the lico desktop window.");
                 color: Theme.text-muted;
                 wrap: word-wrap;
             }
@@ -133,7 +161,7 @@ export component LibraryScreen inherits Rectangle {
         width: root.width - 2 * root.margin-x;
         hints: [
             { glyph: "A", label: @tr("Open") },
-            { glyph: "Y", label: @tr("Filters") },
+            { glyph: "Y", label: @tr("Sort and filter") },
             { glyph: "LB RB", label: @tr("Change filter") },
             { glyph: "Start", label: @tr("Menu") },
         ];

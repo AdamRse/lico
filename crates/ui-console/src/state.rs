@@ -1,9 +1,10 @@
 //! Console navigation state machine: screen stack, focus (filters, recent row, grid, game page),
-//! global menu and confirmation dialog. `State::handle` turns a `NavAction` into focus changes
+//! side panel (sort and filter, or the labels of the game shown), global menu and confirmation
+//! dialog. `State::handle` turns a `NavAction` into focus changes
 //! and `Effect`s for the shell. Pure logic (no Slint, no I/O) so every path is unit-tested.
 
 use input::NavAction;
-use lico_core::model::GameId;
+use lico_core::model::{GameId, SortOrder, Tag};
 use lico_core::services::PowerAction;
 
 use crate::library::Library;
@@ -53,6 +54,29 @@ pub struct Dialog {
     pub confirm_focused: bool,
 }
 
+/// Side panels opened with Y (`NavAction::Filter`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PanelKind {
+    /// Library: sort order and tags to filter by.
+    Filters,
+    /// Game page: labels of the game, to tick or untick.
+    GameLabels,
+}
+
+/// Open side panel; `index` = focused line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Panel {
+    pub kind: PanelKind,
+    pub index: usize,
+}
+
+/// A line of a side panel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PanelItem {
+    Sort(SortOrder),
+    Tag(Tag),
+}
+
 /// Open global menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Menu {
@@ -70,6 +94,14 @@ pub enum Effect {
     Exit,
     /// Another game already runs: tell the user.
     AnotherGameRunning,
+    /// The user picked a sort order: remember it.
+    SaveSort(SortOrder),
+    /// Add (`on`) or remove a label on a game, then reload the library.
+    SetLabel {
+        game: GameId,
+        name: String,
+        on: bool,
+    },
 }
 
 /// Whole console UI state.
@@ -82,6 +114,7 @@ pub struct State {
     pub index: usize,
     /// Game shown on the game page (index in `library.entries`).
     pub page: Option<usize>,
+    pub panel: Option<Panel>,
     pub menu: Option<Menu>,
     pub dialog: Option<Dialog>,
     pub running: Option<GameId>,
@@ -96,6 +129,7 @@ impl State {
             zone: Zone::Grid,
             index: 0,
             page: None,
+            panel: None,
             menu: None,
             dialog: None,
             running: None,
@@ -116,8 +150,10 @@ impl State {
         self.page = page_id.and_then(|id| self.library.position(&id));
         if self.page.is_none() && self.screen() == Screen::Game {
             self.stack.pop();
+            self.panel = None;
         }
         self.clamp_focus();
+        self.clamp_panel();
     }
 
     /// Id of the game shown on the game page.
@@ -151,6 +187,9 @@ impl State {
             self.open_menu();
             return Vec::new();
         }
+        if self.panel.is_some() {
+            return self.handle_panel(action);
+        }
         match self.screen() {
             Screen::Library => self.handle_library(action),
             Screen::Game => self.handle_page(action),
@@ -163,9 +202,61 @@ impl State {
         }
     }
 
+    /// Lines of the open panel (empty when none).
+    pub fn panel_items(&self) -> Vec<PanelItem> {
+        match self.panel.map(|p| p.kind) {
+            Some(PanelKind::Filters) => SortOrder::ALL
+                .into_iter()
+                .map(PanelItem::Sort)
+                .chain(self.library.panel_tags().into_iter().map(PanelItem::Tag))
+                .collect(),
+            Some(PanelKind::GameLabels) => self
+                .library
+                .labels
+                .iter()
+                .map(|l| PanelItem::Tag(l.tag()))
+                .collect(),
+            None => Vec::new(),
+        }
+    }
+
+    /// Whether panel line `item` is ticked (current sort, ticked tag, label of the game).
+    pub fn panel_checked(&self, item: &PanelItem) -> bool {
+        match (self.panel.map(|p| p.kind), item) {
+            (_, PanelItem::Sort(order)) => self.library.sort == *order,
+            (Some(PanelKind::GameLabels), PanelItem::Tag(Tag::Label(key))) => self
+                .page
+                .and_then(|i| self.library.entries.get(i))
+                .is_some_and(|e| e.game.labels.contains(key)),
+            (_, PanelItem::Tag(tag)) => self.library.selected.contains(tag),
+        }
+    }
+
+    /// Mouse click on panel line `index` (or outside the panel: `None` closes it).
+    pub fn click_panel(&mut self, index: Option<usize>) -> Vec<Effect> {
+        if self.dialog.is_some() || self.menu.is_some() {
+            return Vec::new();
+        }
+        match (index, &mut self.panel) {
+            (Some(i), Some(panel)) => {
+                panel.index = i;
+                self.clamp_panel();
+                self.handle(NavAction::Confirm)
+            }
+            _ => {
+                self.panel = None;
+                Vec::new()
+            }
+        }
+    }
+
     /// Mouse click on a card or chip: focus it, then confirm.
     pub fn click(&mut self, zone: Zone, index: usize) -> Vec<Effect> {
-        if self.dialog.is_some() || self.menu.is_some() || self.screen() != Screen::Library {
+        if self.dialog.is_some()
+            || self.menu.is_some()
+            || self.panel.is_some()
+            || self.screen() != Screen::Library
+        {
             return Vec::new();
         }
         self.zone = zone;
@@ -278,8 +369,66 @@ impl State {
         Vec::new()
     }
 
+    fn handle_panel(&mut self, action: NavAction) -> Vec<Effect> {
+        let Some(panel) = self.panel else {
+            return Vec::new();
+        };
+        let items = self.panel_items();
+        match action {
+            NavAction::Up => self.set_panel_index(panel.index.saturating_sub(1)),
+            NavAction::Down => self.set_panel_index(panel.index + 1),
+            NavAction::Back | NavAction::Filter => self.panel = None,
+            NavAction::Options if panel.kind == PanelKind::Filters => {
+                self.library.clear_tags();
+                self.clamp_focus();
+            }
+            NavAction::Confirm => match (panel.kind, items.get(panel.index)) {
+                (_, Some(PanelItem::Sort(order))) => {
+                    self.library.set_sort(*order);
+                    return vec![Effect::SaveSort(*order)];
+                }
+                (PanelKind::Filters, Some(PanelItem::Tag(tag))) => {
+                    self.library.toggle_tag(tag);
+                    self.clamp_focus();
+                }
+                (PanelKind::GameLabels, Some(item @ PanelItem::Tag(_))) => {
+                    let on = !self.panel_checked(item);
+                    let label = self.library.labels.get(panel.index);
+                    if let (Some(game), Some(label)) = (self.page_game().cloned(), label) {
+                        let name = label.name.clone();
+                        return vec![Effect::SetLabel { game, name, on }];
+                    }
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+        Vec::new()
+    }
+
+    fn set_panel_index(&mut self, index: usize) {
+        if let Some(panel) = &mut self.panel {
+            panel.index = index;
+        }
+        self.clamp_panel();
+    }
+
+    /// Keeps the panel focus on an existing line after lists changed.
+    fn clamp_panel(&mut self) {
+        let len = self.panel_items().len();
+        if let Some(panel) = &mut self.panel {
+            panel.index = panel.index.min(len.saturating_sub(1));
+        }
+    }
+
     fn handle_page(&mut self, action: NavAction) -> Vec<Effect> {
         match action {
+            NavAction::Filter => {
+                self.panel = Some(Panel {
+                    kind: PanelKind::GameLabels,
+                    index: 0,
+                });
+            }
             NavAction::Back => {
                 self.stack.pop();
                 self.page = None;
@@ -318,8 +467,10 @@ impl State {
                 self.select_filter(next);
             }
             NavAction::Filter => {
-                self.zone = Zone::Filters;
-                self.index = self.library.active_filter;
+                self.panel = Some(Panel {
+                    kind: PanelKind::Filters,
+                    index: 0,
+                });
             }
             NavAction::Confirm => match self.zone {
                 Zone::Filters => self.select_filter(self.index),

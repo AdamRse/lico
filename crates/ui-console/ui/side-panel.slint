@@ -1,0 +1,183 @@
+// Side panel sliding in from the right over a dark scrim (Y): "Sort and filter" on the
+// library (sort orders as radio lines, then tags as check lines), or the labels of the game
+// shown. Lines and focus come from Rust; the list scrolls to keep the focused line visible.
+
+import { Theme, TitleText, MutedText, BodyText, FocusFrame, HintBar } from "@lico-ui";
+import { Texts } from "texts.slint";
+
+export struct PanelLine {
+    // 0 sort order (`code` = order), 1 tag (`code`: 0 label `text`, 1 never played, 2 recently played).
+    kind: int,
+    code: int,
+    text: string,
+    checked: bool,
+}
+
+// Radio dot or check box drawn with shapes (the embedded fonts have no such glyphs).
+component Mark inherits Rectangle {
+    in property <bool> radio;
+    in property <bool> checked;
+    width: Theme.size-body * 1.1;
+    height: self.width;
+    border-radius: root.radio ? self.width / 2 : Theme.radius-button / 2;
+    background: root.checked && !root.radio ? Theme.accent : Theme.transparent;
+    border-width: Theme.outline-width;
+    border-color: root.checked ? Theme.accent : Theme.text-muted;
+
+    if root.radio && root.checked: Rectangle {
+        width: parent.width * 0.5;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.accent;
+    }
+    if !root.radio && root.checked: Path {
+        width: parent.width * 0.6;
+        height: parent.height * 0.6;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: "M 1 5 L 4 8 L 9 2";
+        stroke: Theme.on-accent;
+        stroke-width: Theme.outline-width;
+        fill: Theme.transparent;
+    }
+}
+
+export component SidePanel inherits Rectangle {
+    in property <bool> open;
+    // 0 sort and filter, 1 labels of the game.
+    in property <int> kind;
+    in property <[PanelLine]> lines;
+    in property <int> index;
+    callback line-clicked(int);
+    callback close-clicked();
+
+    private property <length> line-h: Theme.control-height;
+    private property <length> gap: Theme.space-2;
+    // Room for a section title above the first sort line and the first tag line.
+    private property <length> section-h: Theme.size-body * 2;
+    private property <int> first-tag: root.kind == 0 ? 4 : 0;
+
+    background: root.open ? Theme.shade : Theme.transparent;
+    animate background { duration: Theme.duration-screen; easing: Theme.easing-out; }
+    visible: root.open || panel.x < root.width;
+
+    TouchArea {
+        enabled: root.open;
+        clicked => { root.close-clicked(); }
+    }
+
+    function line-y(i: int) -> length {
+        i * (root.line-h + root.gap) + (root.kind == 0 ? root.section-h : 0px)
+            + (root.kind == 0 && i >= root.first-tag ? root.section-h + root.gap : 0px)
+    }
+
+    panel := Rectangle {
+        width: 26 * Theme.size-body;
+        height: root.height;
+        x: root.open ? root.width - self.width : root.width + Theme.halo-blur;
+        animate x { duration: Theme.duration-screen; easing: Theme.easing-out; }
+        background: Theme.surface;
+        drop-shadow-blur: Theme.halo-blur;
+        drop-shadow-color: Theme.shadow;
+
+        TouchArea { }
+
+        title := TitleText {
+            x: Theme.space-7;
+            y: Theme.space-7;
+            text: root.kind == 0 ? @tr("Sort and filter") : @tr("Labels");
+        }
+
+        list := Rectangle {
+            x: Theme.space-7;
+            y: title.y + title.preferred-height + Theme.space-5;
+            width: parent.width - 2 * Theme.space-7;
+            height: hints.y - self.y - Theme.space-5;
+            clip: true;
+
+            // Scrolls so the focused line stays in view (with one line of context below).
+            private property <length> wanted: root.line-y(root.index) + 2 * (root.line-h + root.gap) - self.height;
+            Rectangle {
+                y: -max(0px, list.wanted);
+                height: root.line-y(root.lines.length);
+                animate y { duration: Theme.duration-focus; easing: Theme.easing-out; }
+
+                if root.kind == 0: MutedText {
+                    x: 0;
+                    y: 0;
+                    height: root.section-h;
+                    text: @tr("Sort by");
+                    vertical-alignment: center;
+                }
+                if root.kind == 0 && root.lines.length > root.first-tag: MutedText {
+                    x: 0;
+                    y: root.line-y(root.first-tag) - root.section-h - root.gap;
+                    height: root.section-h;
+                    text: @tr("Show only games with");
+                    vertical-alignment: center;
+                }
+
+                for line[i] in root.lines: FocusFrame {
+                    x: Theme.space-2;
+                    y: root.line-y(i);
+                    width: parent.width - 2 * Theme.space-2;
+                    height: root.line-h;
+                    focused: root.open && i == root.index;
+                    radius: Theme.radius-button;
+                    fill: i == root.index ? Theme.surface-2 : Theme.surface;
+
+                    HorizontalLayout {
+                        padding-left: Theme.space-5;
+                        padding-right: Theme.space-5;
+                        spacing: Theme.space-4;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Mark {
+                                radio: line.kind == 0;
+                                checked: line.checked;
+                            }
+                        }
+
+                        Text {
+                            text: line.kind == 0 ? Texts.sort-name(line.code) : Texts.tag-name(line.code, line.text);
+                            font-family: Theme.font-body;
+                            font-weight: Theme.weight-medium;
+                            font-size: Theme.size-body;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    TouchArea {
+                        clicked => { root.line-clicked(i); }
+                    }
+                }
+            }
+
+            if root.kind == 1 && root.lines.length == 0: BodyText {
+                width: parent.width;
+                text: @tr("No labels yet. Create them from the lico desktop window.");
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+        }
+
+        hints := HintBar {
+            x: Theme.space-7;
+            y: parent.height - self.height - Theme.space-5;
+            width: parent.width - 2 * Theme.space-7;
+            hints: root.kind == 0
+                ? [
+                    { glyph: "A", label: @tr("Select") },
+                    { glyph: "X", label: @tr("Clear filters") },
+                    { glyph: "B", label: @tr("Close") },
+                ]
+                : [
+                    { glyph: "A", label: @tr("Add or remove") },
+                    { glyph: "B", label: @tr("Close") },
+                ];
+        }
+    }
+}

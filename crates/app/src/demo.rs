@@ -5,8 +5,8 @@
 use std::time::{Duration, SystemTime};
 
 use lico_core::CoreResult;
-use lico_core::model::{Game, PlaySession, SourceId};
-use lico_core::services::{GameRepository, PlayHistory};
+use lico_core::model::{Game, PlaySession, SmartFilter, SortOrder, SourceId, Tag};
+use lico_core::services::{FilterRepository, GameRepository, PlayHistory};
 use storage::Database;
 
 /// Invented titles per source (no real game names).
@@ -34,7 +34,18 @@ const EMULATOR: [&str; 5] = [
     "Sky Knights",
 ];
 
-/// Writes the demo games and a few play sessions.
+/// Demo labels per game id: manual ones (`+`) and automatic ones (as a scanner would set).
+const LABELS: [(&str, &[&str]); 7] = [
+    ("steam:demo-0", &["+Coop", "+Favourites"]),
+    ("steam:demo-1", &["+Coop"]),
+    ("steam:demo-4", &["+Finished"]),
+    ("epic:demo-2", &["+Favourites"]),
+    ("emulator:demo-0", &["SNES", "Europe"]),
+    ("emulator:demo-1", &["SNES", "USA"]),
+    ("emulator:demo-2", &["Nintendo 64", "Europe", "Rev 1"]),
+];
+
+/// Writes the demo games, labels, a smart filter and a few play sessions.
 pub fn seed(db: &Database) -> CoreResult<()> {
     let sources = [
         (SourceId::STEAM, &STEAM[..]),
@@ -44,11 +55,25 @@ pub fn seed(db: &Database) -> CoreResult<()> {
     ];
     for (source, titles) in sources {
         for (i, title) in titles.iter().enumerate() {
-            db.upsert_game(&Game::new(source.clone(), format!("demo-{i}"), *title))?;
+            let mut game = Game::new(source.clone(), format!("demo-{i}"), *title);
+            let labels = LABELS.iter().find(|(id, _)| *id == game.id.as_str());
+            let names = labels.map_or(&[][..], |(_, l)| *l);
+            game.labels
+                .set_auto(names.iter().filter(|n| !n.starts_with('+')).copied());
+            for manual in names.iter().filter_map(|n| n.strip_prefix('+')) {
+                game.labels.add_manual(manual);
+            }
+            db.upsert_game(&game)?;
         }
     }
     db.upsert_game(&native("demo-timer", "Demo timer (20 s)", "sleep", "20"))?;
     db.upsert_game(&native("demo-crash", "Demo crash", "false", ""))?;
+    db.set_smart_filters(&[SmartFilter {
+        name: "Coop to finish".into(),
+        include: vec![Tag::label("Coop")],
+        exclude: vec![Tag::label("Finished")],
+        sort: Some(SortOrder::LastPlayed),
+    }])?;
 
     let now = SystemTime::now();
     let played = [

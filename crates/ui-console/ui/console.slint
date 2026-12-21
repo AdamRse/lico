@@ -1,15 +1,16 @@
 // Console window: screen stack (library, game page, settings) with cross-fade/slide
-// transitions, Guide menu, confirmation dialog and toast. Holds no navigation logic: Rust
+// transitions, side panel (sort and filter, game labels), Guide menu, confirmation dialog and toast. Holds no navigation logic: Rust
 // (`state.rs`) decides the focus and pushes it here; keys go to Rust through `key`.
 
 import { Theme, ConfirmDialog, Toast, ToastKind } from "@lico-ui";
-import { GameItem, Texts } from "texts.slint";
+import { GameItem, ChipItem, TagItem, Texts } from "texts.slint";
+import { SidePanel, PanelLine } from "side-panel.slint";
 import { LibraryScreen } from "library.slint";
 import { GamePage, PageInfo } from "game-page.slint";
 import { GuideMenu } from "menu.slint";
 import { SettingsScreen } from "settings.slint";
 
-export { GameItem, PageInfo }
+export { GameItem, ChipItem, TagItem, PageInfo, PanelLine }
 
 // One screen of the stack: fades and slides in when it becomes the current one.
 component ScreenSlot inherits Rectangle {
@@ -33,14 +34,21 @@ export component ConsoleWindow inherits Window {
 
     // 0 library, 1 game page, 2 settings.
     in property <int> screen;
-    in property <[string]> filters;
+    in property <[ChipItem]> filters;
     in property <int> active-filter;
+    in property <int> sort-code;
+    in property <[TagItem]> ticked;
     in property <[GameItem]> recents;
     in property <[GameItem]> games;
     in property <int> zone;
     in property <int> focus-index;
     in property <string> running-title;
     in property <PageInfo> page;
+    in property <bool> panel-open;
+    // 0 sort and filter, 1 labels of the game.
+    in property <int> panel-kind;
+    in property <[PanelLine]> panel-lines;
+    in property <int> panel-index;
     in property <bool> menu-open;
     in property <[int]> menu-items;
     in property <int> menu-index;
@@ -57,6 +65,7 @@ export component ConsoleWindow inherits Window {
     callback key(string /* text */, bool /* ctrl */, bool /* alt */, bool /* shift */, bool /* meta */) -> bool;
     callback clicked(int /* zone */, int /* index */);
     callback play-clicked();
+    callback panel-clicked(int /* line, -1 = outside */);
     callback menu-clicked(int /* index */);
     callback menu-close-clicked();
     callback dialog-clicked(bool /* confirm */);
@@ -87,6 +96,8 @@ export component ConsoleWindow inherits Window {
         LibraryScreen {
             filters: root.filters;
             active-filter: root.active-filter;
+            sort-code: root.sort-code;
+            ticked: root.ticked;
             recents: root.recents;
             games: root.games;
             zone: root.zone;
@@ -107,6 +118,15 @@ export component ConsoleWindow inherits Window {
     ScreenSlot {
         current: root.screen == 2;
         SettingsScreen { version: root.version; }
+    }
+
+    SidePanel {
+        open: root.panel-open;
+        kind: root.panel-kind;
+        lines: root.panel-lines;
+        index: root.panel-index;
+        line-clicked(i) => { root.panel-clicked(i); }
+        close-clicked => { root.panel-clicked(-1); }
     }
 
     GuideMenu {

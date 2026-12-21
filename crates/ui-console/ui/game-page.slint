@@ -1,4 +1,4 @@
-// Game page: big card, title, source, play time, last session and the main action
+// Game page: big card, title, source, play time, last session, ROM file, labels and the main action
 // (Play, or Quit game when this game runs). Data comes from Rust as a `PageInfo`.
 
 import { Sources, Theme, HeroText, BodyText, MutedText, Button, ButtonKind, GameCard, HintBar } from "@lico-ui";
@@ -15,6 +15,10 @@ export struct PageInfo {
     days: int,
     running: bool,
     other-running: bool,
+    // Labels of the game, joined for display ("" = none).
+    labels: string,
+    // ROM games: file name as on disk ("" for other games).
+    file: string,
 }
 
 export component GamePage inherits Rectangle {
@@ -74,6 +78,20 @@ export component GamePage inherits Rectangle {
                 }
             }
 
+            if root.info.file != "": VerticalLayout {
+                MutedText { text: @tr("File"); }
+                BodyText { text: root.info.file; wrap: word-wrap; }
+            }
+
+            VerticalLayout {
+                MutedText { text: @tr("Labels"); }
+                BodyText {
+                    text: root.info.labels != "" ? root.info.labels : @tr("None (Y to add)");
+                    color: root.info.labels != "" ? Theme.text : Theme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+
             HorizontalLayout {
                 alignment: start;
                 padding-top: Theme.space-5;
@@ -98,6 +116,7 @@ export component GamePage inherits Rectangle {
         width: root.width - 2 * Theme.space-7;
         hints: [
             { glyph: "A", label: root.info.running ? @tr("Quit game") : @tr("Play") },
+            { glyph: "Y", label: @tr("Labels") },
             { glyph: "B", label: @tr("Back") },
             { glyph: "Start", label: @tr("Menu") },
         ];

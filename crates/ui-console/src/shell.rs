@@ -9,14 +9,15 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use input::{InputEvent, InputService, Modifiers, RemoteCommand};
-use lico_core::model::{GameId, PlayStats};
+use lico_core::model::{GameId, TagContext};
 use lico_core::services::{
-    Clock, GameControl, GameEvent, GameRepository, PlayHistory, PowerControl,
+    Clock, FilterRepository, GameControl, GameEvent, GameRepository, PlayHistory, PowerControl,
+    set_label,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::generated::ConsoleWindow;
-use crate::library::{Entry, Library};
+use crate::library::{Entry, Library, Views};
 use crate::state::{Effect, State, Zone};
 use crate::view;
 
@@ -27,6 +28,8 @@ const TOAST_DURATION: Duration = Duration::from_secs(5);
 pub struct ConsoleServices {
     pub games: Arc<dyn GameRepository>,
     pub history: Arc<dyn PlayHistory>,
+    /// Smart filters and the remembered sort order.
+    pub filters: Arc<dyn FilterRepository>,
     pub control: Arc<dyn GameControl>,
     pub power: Arc<dyn PowerControl>,
     pub clock: Arc<dyn Clock>,
@@ -40,6 +43,8 @@ pub struct ConsoleOptions {
     pub language: String,
     /// lico version shown in settings.
     pub version: String,
+    /// How far back "recently played" goes.
+    pub recent: Duration,
 }
 
 /// Errors that stop the console UI.
@@ -74,8 +79,12 @@ pub fn run(
     forward(&ui, input_events, sender.clone(), UiEvent::Input);
     forward(&ui, game_events, sender, UiEvent::Game);
 
-    let library = load_library(&services);
+    let library = Library::with_views(
+        load_entries(&services),
+        views(&services, options.recent, true),
+    );
     let shell = Rc::new(RefCell::new(Shell {
+        recent: options.recent,
         ui: ui.as_weak(),
         state: State::new(library),
         services,
@@ -128,11 +137,13 @@ fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
         };
         let mut shell = s.borrow_mut();
         let actions = shell.input.keyboard_actions(&text, modifiers);
+        let before = shell.grid_signature();
         for action in &actions {
             let effects = shell.state.handle(*action);
             shell.apply(effects);
         }
-        shell.render(false);
+        let changed = before != shell.grid_signature();
+        shell.render(changed);
         !actions.is_empty()
     });
     let s = Rc::clone(shell);
@@ -143,10 +154,19 @@ fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
             _ => Zone::Grid,
         };
         let mut shell = s.borrow_mut();
-        let filters_before = shell.state.library.active_filter;
+        let before = shell.grid_signature();
         let effects = shell.state.click(zone, usize::try_from(index).unwrap_or(0));
         shell.apply(effects);
-        let changed = filters_before != shell.state.library.active_filter;
+        let changed = before != shell.grid_signature();
+        shell.render(changed);
+    });
+    let s = Rc::clone(shell);
+    ui.on_panel_clicked(move |line| {
+        let mut shell = s.borrow_mut();
+        let before = shell.grid_signature();
+        let effects = shell.state.click_panel(usize::try_from(line).ok());
+        shell.apply(effects);
+        let changed = before != shell.grid_signature();
         shell.render(changed);
     });
     let s = Rc::clone(shell);
@@ -175,6 +195,7 @@ fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
 
 /// UI-thread state: the window, the navigation state and the services.
 struct Shell {
+    recent: Duration,
     ui: slint::Weak<ConsoleWindow>,
     state: State,
     services: ConsoleServices,
@@ -195,11 +216,17 @@ impl Shell {
     }
 
     fn nav(&mut self, action: input::NavAction) {
-        let filter = self.state.library.active_filter;
+        let before = self.grid_signature();
         let effects = self.state.handle(action);
         self.apply(effects);
-        let changed = filter != self.state.library.active_filter;
+        let changed = before != self.grid_signature();
         self.render(changed);
+    }
+
+    /// What the card and chip models show: when it changes, they are rebuilt.
+    fn grid_signature(&self) -> (usize, Vec<usize>, usize) {
+        let lib = &self.state.library;
+        (lib.active_filter, lib.visible.clone(), lib.selected.len())
     }
 
     fn on_input(&mut self, event: InputEvent) {
@@ -272,6 +299,18 @@ impl Shell {
                     }
                 }
                 Effect::AnotherGameRunning => self.toast(1, ""),
+                Effect::SaveSort(order) => {
+                    if let Err(err) = self.services.filters.set_sort_order(order) {
+                        tracing::warn!(%err, "cannot remember the sort order");
+                    }
+                }
+                Effect::SetLabel { game, name, on } => {
+                    match set_label(self.services.games.as_ref(), &game, &name, on) {
+                        Ok(_) => tracing::info!(%game, name, on, "label changed"),
+                        Err(err) => self.toast(3, &err.to_string()),
+                    }
+                    self.reload();
+                }
             }
         }
         self.input
@@ -291,7 +330,9 @@ impl Shell {
     }
 
     fn reload(&mut self) {
-        let library = load_library(&self.services);
+        let mut library = self.state.library.clone();
+        let entries = load_entries(&self.services);
+        library.reload(entries, views(&self.services, self.recent, false));
         self.state.reload(library);
         self.render(true);
     }
@@ -319,22 +360,47 @@ impl Shell {
     }
 }
 
-/// Reads installed games and their play stats. Errors leave an empty library (logged).
-fn load_library(services: &ConsoleServices) -> Library {
+/// Smart filters, sort order (only read at start: then the console keeps its own) and tag time.
+fn views(services: &ConsoleServices, recent: Duration, with_sort: bool) -> Views {
+    let smart = services.filters.smart_filters().unwrap_or_else(|err| {
+        tracing::warn!(%err, "cannot read smart filters");
+        Vec::new()
+    });
+    let sort = if with_sort {
+        services.filters.sort_order().unwrap_or_else(|err| {
+            tracing::warn!(%err, "cannot read the sort order");
+            Default::default()
+        })
+    } else {
+        Default::default()
+    };
+    Views {
+        smart,
+        sort,
+        tags: TagContext {
+            now: services.clock.now(),
+            recent,
+        },
+    }
+}
+
+/// Reads installed games and their play stats (one query). Errors leave an empty library
+/// (logged).
+fn load_entries(services: &ConsoleServices) -> Vec<Entry> {
     let games = services.games.games().unwrap_or_else(|err| {
         tracing::error!(%err, "cannot read the library");
         Vec::new()
     });
-    let entries = games
+    let mut stats = services.history.all_play_stats().unwrap_or_else(|err| {
+        tracing::warn!(%err, "cannot read play stats");
+        Default::default()
+    });
+    games
         .into_iter()
         .filter(|g| g.installed)
         .map(|game| {
-            let stats = services.history.play_stats(&game.id).unwrap_or_else(|err| {
-                tracing::warn!(%err, game = %game.id, "cannot read play stats");
-                PlayStats::default()
-            });
+            let stats = stats.remove(&game.id).unwrap_or_default();
             Entry { game, stats }
         })
-        .collect();
-    Library::new(entries)
+        .collect()
 }

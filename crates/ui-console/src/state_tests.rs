@@ -3,7 +3,7 @@
 use std::time::{Duration, SystemTime};
 
 use input::NavAction::{self, *};
-use lico_core::model::{Game, PlayStats, SourceId};
+use lico_core::model::{Game, PlayStats, SortOrder, SourceId, Tag};
 use lico_core::services::PowerAction;
 
 use super::*;
@@ -98,8 +98,81 @@ fn shoulder_buttons_cycle_filters() {
     assert_eq!(s.library.active_filter, 0, "wraps around");
     press(&mut s, &[Previous]);
     assert_eq!(s.library.active_filter, 2);
+}
+
+#[test]
+fn filter_panel_sorts_and_ticks_tags() {
+    let mut s = state();
+    press(&mut s, &[Down, Right, Filter]);
+    let panel = s.panel.unwrap();
+    assert_eq!((panel.kind, panel.index), (PanelKind::Filters, 0));
+    let items = s.panel_items();
+    assert_eq!(items[0], PanelItem::Sort(SortOrder::Name));
+    assert_eq!(items[4], PanelItem::Tag(Tag::NeverPlayed));
+    assert!(s.panel_checked(&items[0]));
+    // Sort by last played: the grid starts with the most recent game.
+    assert_eq!(
+        press(&mut s, &[Down, Confirm]),
+        vec![Effect::SaveSort(SortOrder::LastPlayed)]
+    );
+    assert_eq!(s.library.visible[..2], [2, 1]);
+    // Untick-able tag "never played": 12 games left, focus clamped.
+    press(&mut s, &[Down, Down, Down, Confirm]);
+    assert_eq!(s.library.visible.len(), 12);
+    assert!(s.panel_checked(&PanelItem::Tag(Tag::NeverPlayed)));
+    press(&mut s, &[Options]);
+    assert_eq!(s.library.visible.len(), 14, "X clears ticked tags");
+    press(&mut s, &[Down, Down, Down, Down, Down, Down, Down, Down]);
+    assert_eq!(s.panel.unwrap().index, 5, "stops on the last line");
+    press(&mut s, &[Left, Back]);
+    assert!(s.panel.is_none());
+    assert_eq!(s.screen(), Screen::Library, "Back only closed the panel");
+    s.click_panel(None);
     press(&mut s, &[Filter]);
-    assert_eq!((s.zone, s.index), (Zone::Filters, 2));
+    s.click_panel(Some(3));
+    assert_eq!(s.library.sort, SortOrder::Added);
+    s.click_panel(None);
+    assert!(s.panel.is_none());
+}
+
+#[test]
+fn game_labels_panel_sets_labels() {
+    let mut entries: Vec<Entry> = (0..3).map(|n| entry(SourceId::STEAM, n, false)).collect();
+    entries[0].game.labels.add_manual("Coop");
+    entries[1].game.labels.set_auto(["Europe"]);
+    let mut s = State::new(Library::new(entries));
+    press(&mut s, &[Confirm, Filter]);
+    assert_eq!(s.panel.unwrap().kind, PanelKind::GameLabels);
+    let items = s.panel_items();
+    assert_eq!(
+        items,
+        [
+            PanelItem::Tag(Tag::label("coop")),
+            PanelItem::Tag(Tag::label("europe"))
+        ]
+    );
+    assert!(s.panel_checked(&items[0]));
+    let id = s.page_game().cloned().unwrap();
+    assert_eq!(
+        press(&mut s, &[Confirm]),
+        vec![Effect::SetLabel {
+            game: id.clone(),
+            name: "Coop".into(),
+            on: false
+        }]
+    );
+    assert_eq!(
+        press(&mut s, &[Down, Confirm]),
+        vec![Effect::SetLabel {
+            game: id,
+            name: "Europe".into(),
+            on: true
+        }]
+    );
+    press(&mut s, &[Back]);
+    assert_eq!(s.screen(), Screen::Game);
+    press(&mut s, &[Back]);
+    assert_eq!(s.screen(), Screen::Library);
 }
 
 #[test]

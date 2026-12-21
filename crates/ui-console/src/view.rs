@@ -1,5 +1,5 @@
 //! Pushes the console `State` into the Slint window: models (filters, recent row, grid) only
-//! when the library changed, focus/menu/dialog properties on every update.
+//! when the library changed, focus/panel/menu/dialog properties on every update.
 //! Must not decide anything: all rules live in `state.rs`.
 
 use std::rc::Rc;
@@ -8,9 +8,12 @@ use std::time::{Duration, SystemTime};
 use lico_core::services::PowerAction;
 use slint::{ModelRc, SharedString, VecModel};
 
-use crate::generated::{ConsoleWindow, GameItem, PageInfo};
+use lico_core::model::rom::attr;
+use lico_core::model::{SortOrder, Tag};
+
+use crate::generated::{ChipItem, ConsoleWindow, GameItem, PageInfo, PanelLine, TagItem};
 use crate::library::{Entry, Filter, Library, monogram};
-use crate::state::{Confirm, MenuItem, Screen, State, Zone};
+use crate::state::{Confirm, MenuItem, PanelItem, PanelKind, Screen, State, Zone};
 
 /// Re-renders the window from `state`; `library_changed` rebuilds the card models.
 pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: SystemTime) {
@@ -23,6 +26,8 @@ pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: Sys
         Screen::Settings => 2,
     });
     ui.set_active_filter(index(state.library.active_filter));
+    ui.set_sort_code(sort_code(state.library.sort));
+    render_panel(ui, state);
     ui.set_zone(match state.zone {
         Zone::Filters => 0,
         Zone::Recents => 1,
@@ -58,15 +63,32 @@ pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: Sys
 }
 
 fn render_library(ui: &ConsoleWindow, library: &Library) {
-    let filters: Vec<SharedString> = library
+    let chip = |source: &str, name: &str| ChipItem {
+        source: source.into(),
+        name: name.into(),
+    };
+    let filters: Vec<ChipItem> = library
         .filters
         .iter()
         .map(|f| match f {
-            Filter::All => SharedString::new(),
-            Filter::Source(s) => s.as_str().into(),
+            Filter::All => chip("", ""),
+            Filter::Smart(i) => chip("", library.smart.get(*i).map_or("?", |s| &s.name)),
+            Filter::Source(s) => chip(s.as_str(), ""),
         })
         .collect();
     ui.set_filters(ModelRc::from(Rc::new(VecModel::from(filters))));
+    let ticked: Vec<TagItem> = library
+        .selected
+        .iter()
+        .map(|t| {
+            let (code, text) = tag_code(t, library);
+            TagItem {
+                code,
+                text: text.into(),
+            }
+        })
+        .collect();
+    ui.set_ticked(ModelRc::from(Rc::new(VecModel::from(ticked))));
     let items = |indexes: &[usize]| {
         let items: Vec<GameItem> = indexes
             .iter()
@@ -76,6 +98,71 @@ fn render_library(ui: &ConsoleWindow, library: &Library) {
     };
     ui.set_recents(items(&library.recents));
     ui.set_games(items(&library.visible));
+}
+
+/// Lines of the open panel.
+fn render_panel(ui: &ConsoleWindow, state: &State) {
+    ui.set_panel_open(state.panel.is_some());
+    let Some(panel) = state.panel else {
+        return;
+    };
+    ui.set_panel_kind(match panel.kind {
+        PanelKind::Filters => 0,
+        PanelKind::GameLabels => 1,
+    });
+    let lines: Vec<PanelLine> = state
+        .panel_items()
+        .iter()
+        .map(|item| {
+            let checked = state.panel_checked(item);
+            match item {
+                PanelItem::Sort(order) => PanelLine {
+                    kind: 0,
+                    code: sort_code(*order),
+                    text: SharedString::new(),
+                    checked,
+                },
+                PanelItem::Tag(tag) => {
+                    let (code, text) = tag_code(tag, &state.library);
+                    PanelLine {
+                        kind: 1,
+                        code,
+                        text: text.into(),
+                        checked,
+                    }
+                }
+            }
+        })
+        .collect();
+    ui.set_panel_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
+    ui.set_panel_index(index(panel.index));
+}
+
+/// Code understood by `Texts.sort-name`.
+fn sort_code(order: SortOrder) -> i32 {
+    match order {
+        SortOrder::Name => 0,
+        SortOrder::LastPlayed => 1,
+        SortOrder::PlayTime => 2,
+        SortOrder::Added => 3,
+    }
+}
+
+/// Code and text understood by `Texts.tag-name` (labels shown by their display name).
+fn tag_code<'a>(tag: &'a Tag, library: &'a Library) -> (i32, &'a str) {
+    match tag {
+        Tag::NeverPlayed => (1, ""),
+        Tag::RecentlyPlayed => (2, ""),
+        Tag::Label(key) => {
+            let name = library
+                .labels
+                .iter()
+                .find(|l| l.tag() == *tag)
+                .map_or(key.as_str(), |l| l.name.as_str());
+            (0, name)
+        }
+        Tag::Source(id) => (0, id.as_str()),
+    }
 }
 
 fn game_item(entry: &Entry) -> GameItem {
@@ -100,6 +187,19 @@ fn page_info(entry: &Entry, state: &State, now: SystemTime) -> PageInfo {
         days: days_since(entry.stats.last_played, now),
         running: running == Some(&entry.game.id),
         other_running: running.is_some_and(|id| *id != entry.game.id),
+        labels: entry
+            .game
+            .labels
+            .iter()
+            .map(|l| l.name.as_str())
+            .collect::<Vec<_>>()
+            .join(" · ")
+            .into(),
+        file: entry
+            .game
+            .attribute(attr::ROM_FILE)
+            .unwrap_or_default()
+            .into(),
     }
 }
 

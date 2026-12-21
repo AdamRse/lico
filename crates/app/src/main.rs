@@ -54,6 +54,7 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
     let services = ui_console::ConsoleServices {
         games: startup.database.clone(),
         history: startup.database.clone(),
+        filters: startup.database.clone(),
         control: Arc::new(control),
         power: Arc::new(session::SystemdPower),
         clock: Arc::new(SystemClock),
@@ -62,6 +63,9 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
         windowed,
         language: startup.config.general.language.clone(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
+        recent: std::time::Duration::from_secs(
+            startup.config.general.recently_played_days * 86_400,
+        ),
     };
     ui_console::run(services, options, input, startup.events, game_events)?;
     // Keep the IPC socket until the UI is gone.

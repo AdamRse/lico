@@ -1,8 +1,12 @@
-//! Library view model of the console: games with their play stats, source filters, the
-//! "recently played" row and the games visible with the active filter.
+//! Library view model of the console: games with their play stats, filter chips (all, smart
+//! filters, sources), tags ticked in the "sort and filter" panel, sort order, the "recently
+//! played" row and the games visible with all that applied.
 //! Pure data and rules (no Slint, no I/O); the shell feeds it from the repositories.
 
-use lico_core::model::{Game, GameId, PlayStats, SourceId};
+use lico_core::model::{
+    Game, GameId, LabelUse, PlayStats, SmartFilter, SortOrder, SourceId, Tag, TagContext, has_tag,
+    label_uses,
+};
 
 /// How many games the "recently played" row shows (one grid line).
 pub const RECENT_COUNT: usize = 6;
@@ -28,45 +32,117 @@ pub struct Entry {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Filter {
     All,
+    /// Index in `Library::smart`.
+    Smart(usize),
     Source(SourceId),
+}
+
+/// How the user views the library (kept across reloads).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Views {
+    pub smart: Vec<SmartFilter>,
+    pub sort: SortOrder,
+    pub tags: TagContext,
 }
 
 /// Games, filters and derived lists. Indexes in `visible`/`recents` point into `entries`.
 #[derive(Debug, Clone, Default)]
 pub struct Library {
     pub entries: Vec<Entry>,
+    pub smart: Vec<SmartFilter>,
     pub filters: Vec<Filter>,
     pub active_filter: usize,
+    pub sort: SortOrder,
+    /// Tags ticked in the panel: a game must have all of them (on top of the chip).
+    pub selected: Vec<Tag>,
+    /// Labels of the library (panel lists).
+    pub labels: Vec<LabelUse>,
     pub visible: Vec<usize>,
     pub recents: Vec<usize>,
+    tags: TagContext,
 }
 
 impl Library {
-    /// Builds the library from installed games (sorted by title by the repository).
+    /// Builds the library from installed games with default views (sorted by name).
     pub fn new(entries: Vec<Entry>) -> Self {
+        Self::with_views(entries, Views::default())
+    }
+
+    /// Builds the library from installed games and the user's views.
+    pub fn with_views(entries: Vec<Entry>, views: Views) -> Self {
         let mut lib = Self {
+            labels: label_uses(entries.iter().map(|e| &e.game)),
             entries,
+            smart: views.smart,
+            sort: views.sort,
+            tags: views.tags,
             ..Self::default()
         };
-        lib.filters = filters_of(&lib.entries);
+        lib.filters = filters_of(&lib.entries, lib.smart.len());
         lib.recents = recents_of(&lib.entries);
-        lib.apply_filter();
+        lib.apply();
         lib
     }
 
-    /// Replaces the games, keeping the active filter when it still exists.
-    pub fn reload(&mut self, entries: Vec<Entry>) {
-        let active = self.filters.get(self.active_filter).cloned();
-        *self = Self::new(entries);
-        if let Some(pos) = active.and_then(|f| self.filters.iter().position(|x| *x == f)) {
-            self.set_filter(pos);
-        }
+    /// Replaces the games and views, keeping the active chip (when it still exists) and the
+    /// ticked tags. `views.sort` is ignored: the current sort stays.
+    pub fn reload(&mut self, entries: Vec<Entry>, views: Views) {
+        let active = self.active_filter_key();
+        let selected = std::mem::take(&mut self.selected);
+        let sort = self.sort;
+        *self = Self::with_views(entries, Views { sort, ..views });
+        self.selected = selected;
+        let found = active.and_then(|key| {
+            (0..self.filters.len()).find(|i| self.filter_key(*i).as_ref() == Some(&key))
+        });
+        self.active_filter = found.unwrap_or(0);
+        self.apply();
     }
 
-    /// Activates filter `index` (clamped).
-    pub fn set_filter(&mut self, index: usize) {
+    /// Activates chip `index` (clamped). A smart filter with its own order applies it; returns
+    /// that order when it changed.
+    pub fn set_filter(&mut self, index: usize) -> Option<SortOrder> {
         self.active_filter = index.min(self.filters.len().saturating_sub(1));
-        self.apply_filter();
+        let mut changed = None;
+        if let Some(Filter::Smart(i)) = self.filters.get(self.active_filter)
+            && let Some(sort) = self.smart.get(*i).and_then(|f| f.sort)
+            && sort != self.sort
+        {
+            self.sort = sort;
+            changed = Some(sort);
+        }
+        self.apply();
+        changed
+    }
+
+    /// Changes the sort order of the grid.
+    pub fn set_sort(&mut self, sort: SortOrder) {
+        self.sort = sort;
+        self.apply();
+    }
+
+    /// Ticks or unticks a panel tag.
+    pub fn toggle_tag(&mut self, tag: &Tag) {
+        if let Some(pos) = self.selected.iter().position(|t| t == tag) {
+            self.selected.remove(pos);
+        } else {
+            self.selected.push(tag.clone());
+        }
+        self.apply();
+    }
+
+    /// Unticks every panel tag.
+    pub fn clear_tags(&mut self) {
+        self.selected.clear();
+        self.apply();
+    }
+
+    /// Tags offered in the "sort and filter" panel: play states, then every label.
+    pub fn panel_tags(&self) -> Vec<Tag> {
+        [Tag::NeverPlayed, Tag::RecentlyPlayed]
+            .into_iter()
+            .chain(self.labels.iter().map(LabelUse::tag))
+            .collect()
     }
 
     /// Index in `entries` of a game id.
@@ -74,23 +150,49 @@ impl Library {
         self.entries.iter().position(|e| e.game.id == *id)
     }
 
-    fn apply_filter(&mut self) {
+    /// Identity of chip `i` that survives reloads (smart filters by name).
+    fn filter_key(&self, i: usize) -> Option<String> {
+        Some(match self.filters.get(i)? {
+            Filter::All => String::new(),
+            Filter::Smart(s) => format!("smart:{}", self.smart.get(*s)?.name),
+            Filter::Source(s) => format!("source:{s}"),
+        })
+    }
+
+    fn active_filter_key(&self) -> Option<String> {
+        self.filter_key(self.active_filter)
+    }
+
+    fn apply(&mut self) {
         let filter = self.filters.get(self.active_filter).unwrap_or(&Filter::All);
-        self.visible = self
+        let smart = match filter {
+            Filter::Smart(i) => self.smart.get(*i),
+            _ => None,
+        };
+        let mut visible: Vec<usize> = self
             .entries
             .iter()
             .enumerate()
             .filter(|(_, e)| match filter {
                 Filter::All => true,
+                Filter::Smart(_) => smart.is_none_or(|f| f.matches(&e.game, &e.stats, &self.tags)),
                 Filter::Source(s) => e.game.source == *s,
+            })
+            .filter(|(_, e)| {
+                self.selected
+                    .iter()
+                    .all(|t| has_tag(&e.game, &e.stats, t, &self.tags))
             })
             .map(|(i, _)| i)
             .collect();
+        let parts = |i: usize| (&self.entries[i].game, &self.entries[i].stats);
+        visible.sort_by(|a, b| self.sort.compare(parts(*a), parts(*b)));
+        self.visible = visible;
     }
 }
 
-/// "All" then one chip per source present, known sources first.
-fn filters_of(entries: &[Entry]) -> Vec<Filter> {
+/// "All", the smart filters, then one chip per source present, known sources first.
+fn filters_of(entries: &[Entry], smart: usize) -> Vec<Filter> {
     let mut sources: Vec<SourceId> = entries.iter().map(|e| e.game.source.clone()).collect();
     sources.sort_by_key(|s| {
         let rank = SOURCE_ORDER.iter().position(|k| k == s);
@@ -98,6 +200,7 @@ fn filters_of(entries: &[Entry]) -> Vec<Filter> {
     });
     sources.dedup();
     std::iter::once(Filter::All)
+        .chain((0..smart).map(Filter::Smart))
         .chain(sources.into_iter().map(Filter::Source))
         .collect()
 }
@@ -128,86 +231,5 @@ pub fn monogram(title: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::{Duration, SystemTime};
-
-    fn entry(source: SourceId, id: &str, last: Option<u64>) -> Entry {
-        Entry {
-            game: Game::new(source, id, format!("Game {id}")),
-            stats: PlayStats {
-                sessions: u32::from(last.is_some()),
-                total: Duration::ZERO,
-                last_played: last.map(|s| SystemTime::UNIX_EPOCH + Duration::from_secs(s)),
-            },
-        }
-    }
-
-    fn sample() -> Library {
-        Library::new(vec![
-            entry(SourceId::NATIVE, "a", Some(10)),
-            entry(SourceId::new("lutris"), "b", None),
-            entry(SourceId::STEAM, "c", Some(30)),
-            entry(SourceId::STEAM, "d", None),
-        ])
-    }
-
-    #[test]
-    fn filters_list_known_sources_first() {
-        let lib = sample();
-        assert_eq!(
-            lib.filters,
-            vec![
-                Filter::All,
-                Filter::Source(SourceId::STEAM),
-                Filter::Source(SourceId::NATIVE),
-                Filter::Source(SourceId::new("lutris")),
-            ]
-        );
-        assert_eq!(lib.visible, vec![0, 1, 2, 3]);
-    }
-
-    #[test]
-    fn filter_keeps_matching_games() {
-        let mut lib = sample();
-        lib.set_filter(1);
-        assert_eq!(lib.visible, vec![2, 3]);
-        lib.set_filter(99);
-        assert_eq!(lib.active_filter, 3);
-        assert_eq!(lib.visible, vec![1]);
-    }
-
-    #[test]
-    fn recents_most_recent_first_and_capped() {
-        assert_eq!(sample().recents, vec![2, 0]);
-        let many = (0..10)
-            .map(|i| entry(SourceId::STEAM, &i.to_string(), Some(i)))
-            .collect();
-        let lib = Library::new(many);
-        assert_eq!(lib.recents.len(), RECENT_COUNT);
-        assert_eq!(lib.recents[0], 9);
-    }
-
-    #[test]
-    fn reload_keeps_active_filter() {
-        let mut lib = sample();
-        lib.set_filter(2); // native
-        lib.reload(vec![
-            entry(SourceId::STEAM, "c", None),
-            entry(SourceId::NATIVE, "a", None),
-        ]);
-        assert_eq!(
-            lib.filters[lib.active_filter],
-            Filter::Source(SourceId::NATIVE)
-        );
-        assert_eq!(lib.visible, vec![1]);
-    }
-
-    #[test]
-    fn monogram_takes_two_initials() {
-        assert_eq!(monogram("Hollow Lantern"), "HL");
-        assert_eq!(monogram("portal"), "P");
-        assert_eq!(monogram("Half-Life: Alyx"), "HL");
-        assert_eq!(monogram("  "), "");
-    }
-}
+#[path = "library_tests.rs"]
+mod tests;

@@ -64,6 +64,16 @@ pub struct TagContext {
     pub recent: Duration,
 }
 
+impl Default for TagContext {
+    /// The Unix epoch with no "recent" window (tests, empty views).
+    fn default() -> Self {
+        Self {
+            now: SystemTime::UNIX_EPOCH,
+            recent: Duration::ZERO,
+        }
+    }
+}
+
 /// Whether `game` (with its play totals) has `tag`.
 pub fn has_tag(game: &Game, stats: &PlayStats, tag: &Tag, ctx: &TagContext) -> bool {
     match tag {
