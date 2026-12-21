@@ -1,6 +1,6 @@
 //! Game wiring: library scanners of the enabled stores (refresh at start), launcher registry,
-//! real process runner, game supervisor, and the Steam folders used by Steam, Proton and
-//! runner detection.
+//! real process runner (systemd scopes when available), game supervisor, and the Steam and
+//! Heroic folders used by the stores, Proton and runner detection.
 //! Must not hold business logic: it only assembles `launchers`.
 
 use std::path::PathBuf;
@@ -9,9 +9,11 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use anyhow::Result;
+use launchers::heroic::{self, Store};
 use launchers::steam::{self, ProcFs};
 use launchers::{
-    GameSupervisor, NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, runners,
+    GameSupervisor, HeroicLauncher, HeroicScanner, NativeLauncher, Scopes, SteamLauncher,
+    SteamScanner, SystemRunner, runners,
 };
 use lico_core::model::SourceId;
 use lico_core::services::{
@@ -35,6 +37,19 @@ pub fn steam_roots(startup: &Startup) -> Vec<PathBuf> {
     roots
 }
 
+/// Config key of the Heroic stores (Epic, GOG, Amazon): `[sources.heroic]`.
+const HEROIC: &str = "heroic";
+
+/// Heroic folders to look at: `[sources.heroic] path` first, then the native and Flatpak ones.
+fn heroic_dirs(startup: &Startup) -> Vec<PathBuf> {
+    let custom = startup
+        .config
+        .source(HEROIC)
+        .path
+        .map(|p| startup.paths.expand(&p));
+    heroic::default_config_dirs(custom, startup.paths.home.as_deref())
+}
+
 /// Scanners of the enabled stores; none in demo mode (the demo library is fake).
 pub fn scanners(startup: &Startup) -> Registry<dyn LibraryScanner> {
     let mut registry: Registry<dyn LibraryScanner> = Registry::new();
@@ -48,6 +63,16 @@ pub fn scanners(startup: &Startup) -> Registry<dyn LibraryScanner> {
         };
         // Invariant: the registry is empty, a first registration cannot clash.
         let _ = registry.register(Arc::new(steam));
+    }
+    if startup.config.source(HEROIC).enabled {
+        for store in Store::ALL {
+            let scanner = HeroicScanner {
+                store,
+                config_dirs: heroic_dirs(startup),
+            };
+            // Invariant: one scanner per store source, none registered before.
+            let _ = registry.register(Arc::new(scanner));
+        }
     }
     registry
 }
@@ -86,6 +111,17 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
             start_timeout: Duration::from_secs(startup.config.general.game_start_timeout_s),
             poll_interval: steam::launch::DEFAULT_POLL_INTERVAL,
         }))?;
+    }
+    if startup.config.source(HEROIC).enabled {
+        for store in Store::ALL {
+            registry.register(Arc::new(HeroicLauncher {
+                store,
+                runner: runner.clone(),
+                installs: heroic::default_installs(startup.paths.home.as_deref()),
+                path_var: std::env::var_os("PATH"),
+                steam_root: runners::find_steam_root(&steam_roots(startup)),
+            }))?;
+        }
     }
     registry.register(Arc::new(NativeLauncher {
         runner,
