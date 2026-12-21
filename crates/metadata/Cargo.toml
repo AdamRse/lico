@@ -8,9 +8,15 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+image.workspace = true
 lico-core = { path = "../core" }
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
+lico-core = { path = "../core", features = ["testing"] }
 tempfile.workspace = true
 
 [lints]
