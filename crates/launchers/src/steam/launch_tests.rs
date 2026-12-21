@@ -156,3 +156,12 @@ fn launch_spec_checks_the_game() {
     let native = Game::new(SourceId::NATIVE, "620", "x");
     assert!(launch_spec(&native, &flatpak).is_err());
 }
+
+#[test]
+fn already_running_game_is_followed_without_asking_steam() {
+    let table = FakeTable::new(Some(0));
+    let runner = Arc::new(RecordingRunner::exiting(0));
+    let game = launcher(&table, &runner).launch(&portal()).unwrap();
+    assert!(runner.spawned().is_empty());
+    assert_eq!(game.pid(), Some(4242));
+}

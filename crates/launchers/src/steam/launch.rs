@@ -1,7 +1,8 @@
 //! `SteamLauncher`: asks Steam to run a game (`steam -silent steam://rungameid/<id>`, store
 //! window not shown) and follows the game itself, not the `steam` call: it looks for Steam's
 //! `reaper` of the app (every `poll_interval`, only while starting, up to `start_timeout`),
-//! then blocks on its end. Quit = SIGTERM/SIGKILL to the reaper and its descendants.
+//! then blocks on its end; a game already running is followed without asking Steam again.
+//! Quit = SIGTERM/SIGKILL to the reaper and its descendants.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -38,7 +39,32 @@ impl Sourced for SteamLauncher {
 impl Launcher for SteamLauncher {
     fn launch(&self, game: &Game) -> CoreResult<Box<dyn RunningProcess>> {
         let spec = launch_spec(game, &self.command)?;
-        let mut client = self.runner.spawn(&spec)?;
+        let shared = Arc::new(Shared::default());
+        // Already running (lico restarted, or started from Steam): follow it. Asking Steam
+        // again would queue a second launch that starts as soon as this one ends.
+        if let Some(pid) = self.procs.find_app(&game.external_id) {
+            tracing::info!(appid = game.external_id, pid, "Steam game already running");
+            *shared.phase() = Phase::Running(pid);
+        } else {
+            self.start_steam(&spec)?;
+        }
+        Ok(Box::new(SteamGame {
+            appid: game.external_id.clone(),
+            procs: Arc::clone(&self.procs),
+            control: Arc::new(SteamControl {
+                shared,
+                procs: Arc::clone(&self.procs),
+            }),
+            start_timeout: self.start_timeout,
+            poll_interval: self.poll_interval,
+        }))
+    }
+}
+
+impl SteamLauncher {
+    /// Runs the `steam` call (fails at once if Steam cannot be started at all).
+    fn start_steam(&self, spec: &LaunchSpec) -> CoreResult<()> {
+        let mut client = self.runner.spawn(spec)?;
         // The `steam` call ends at once when Steam already runs; otherwise it *is* Steam and
         // lives on. Either way it must be waited for (no zombie), never stopped by "quit game".
         let reaped = std::thread::Builder::new()
@@ -51,17 +77,7 @@ impl Launcher for SteamLauncher {
         if let Err(err) = reaped {
             tracing::warn!(%err, "the steam client will not be reaped");
         }
-        let shared = Arc::new(Shared::default());
-        Ok(Box::new(SteamGame {
-            appid: game.external_id.clone(),
-            procs: Arc::clone(&self.procs),
-            control: Arc::new(SteamControl {
-                shared,
-                procs: Arc::clone(&self.procs),
-            }),
-            start_timeout: self.start_timeout,
-            poll_interval: self.poll_interval,
-        }))
+        Ok(())
     }
 }
 

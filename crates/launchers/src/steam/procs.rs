@@ -21,12 +21,15 @@ pub trait ProcessTable: Send + Sync {
     fn signal_tree(&self, pid: u32, kill: bool) -> CoreResult<()>;
 }
 
-/// Whether a command line (arguments) is Steam's launch of `appid`.
+/// Whether a command line (arguments) is Steam's launch of the game `appid`. Steam first runs
+/// the game's install scripts under a short-lived `reaper ... Install=1`: that one is not the game.
 pub fn is_steam_launch(args: &[&str], appid: &str) -> bool {
     let wanted = format!("AppId={appid}");
     // Only the part before `--` belongs to the reaper; the game's own args come after.
     let own = args.split(|a| *a == "--").next().unwrap_or_default();
-    own.contains(&"SteamLaunch") && own.contains(&wanted.as_str())
+    own.contains(&"SteamLaunch")
+        && own.contains(&wanted.as_str())
+        && !own.iter().any(|a| a.starts_with("Install="))
 }
 
 /// `root` and all its descendants, parents before children, from a `pid → parent` map.
@@ -135,6 +138,8 @@ mod tests {
         ];
         assert!(is_steam_launch(&reaper, "620"));
         assert!(!is_steam_launch(&reaper, "62"));
+        let install = ["reaper", "SteamLaunch", "AppId=620", "Install=1", "--", "x"];
+        assert!(!is_steam_launch(&install, "620"));
         assert!(!is_steam_launch(
             &["game", "--", "SteamLaunch", "AppId=620"],
             "620"
