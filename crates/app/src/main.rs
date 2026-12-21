@@ -7,6 +7,7 @@ mod demo;
 mod games;
 mod instance;
 mod logging;
+mod modes;
 mod picker;
 mod settings;
 mod startup;
@@ -33,16 +34,26 @@ fn main() -> Result<()> {
         demo = cli.demo,
         "lico starting"
     );
-    let Some(startup) = startup::load(cli.mode, cli.demo)? else {
-        tracing::info!("lico is already running: asked it to come to the front");
+    let Some(startup) = startup::load(cli.mode, cli.demo, cli.replace)? else {
+        tracing::info!("lico is already running: woke it up");
         return Ok(());
     };
+    let backend = modes::backend(&startup, cli.forwarded_args());
     let scanners = games::scanners(&startup);
     games::refresh(&startup, &scanners);
     match startup.mode {
-        Mode::Console => run_console(startup, cli.windowed),
-        Mode::Desktop => run_desktop(startup, scanners),
+        Mode::Console => {
+            run_console(startup, cli.windowed)?;
+            // Leaving console mode (menu or emergency exit) always goes back to the desktop.
+            backend.switch_to(Mode::Desktop)?;
+        }
+        Mode::Desktop => {
+            if run_desktop(startup, scanners)? == ui_desktop::DesktopExit::Console {
+                backend.switch_to(Mode::Console)?;
+            }
+        }
     }
+    Ok(())
 }
 
 fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
@@ -87,7 +98,7 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
 fn run_desktop(
     startup: startup::Startup,
     scanners: lico_core::services::Registry<dyn lico_core::services::LibraryScanner>,
-) -> Result<()> {
+) -> Result<ui_desktop::DesktopExit> {
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
         filters: startup.database.clone(),
@@ -107,7 +118,8 @@ fn run_desktop(
         language: startup.config.general.language.clone(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     };
-    ui_desktop::run(services, options, startup.events)?;
+    let exit = ui_desktop::run(services, options, startup.events)?;
+    // Free the socket now: the console lico started by the switch waits for it.
     drop(startup.ipc);
-    Ok(())
+    Ok(exit)
 }

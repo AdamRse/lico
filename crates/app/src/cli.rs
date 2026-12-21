@@ -1,4 +1,5 @@
-//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--demo`, `--log-level`, `--action`.
+//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--demo`, `--log-level`,
+//! `--action`, `--replace`.
 //! Main types: `Cli`, `Mode`, `Action`. Only parses arguments; must not act on them.
 
 use clap::{Parser, ValueEnum};
@@ -21,6 +22,8 @@ pub enum Action {
     Show,
     /// Open the global menu.
     Menu,
+    /// Switch the running lico to console mode.
+    Console,
 }
 
 impl Action {
@@ -30,6 +33,7 @@ impl Action {
             Self::ExitConsole => input::RemoteCommand::ExitConsole,
             Self::Show => input::RemoteCommand::Show,
             Self::Menu => input::RemoteCommand::Menu,
+            Self::Console => input::RemoteCommand::Console,
         }
     }
 }
@@ -61,6 +65,24 @@ pub struct Cli {
     /// Send a command to the running lico and exit.
     #[arg(long, value_enum, value_name = "ACTION")]
     pub action: Option<Action>,
+
+    /// Wait for the running lico to quit instead of waking it (used when switching modes).
+    #[arg(long)]
+    pub replace: bool,
+}
+
+impl Cli {
+    /// Options to keep when lico starts itself again in another mode.
+    pub fn forwarded_args(&self) -> Vec<String> {
+        let mut args = Vec::new();
+        if self.windowed {
+            args.push("--windowed".to_owned());
+        }
+        if let Some(level) = &self.log_level {
+            args.extend(["--log-level".to_owned(), level.clone()]);
+        }
+        args
+    }
 }
 
 #[cfg(test)]
@@ -87,7 +109,12 @@ mod tests {
     fn parses_actions() {
         let cli = Cli::try_parse_from(["lico", "--action", "exit-console"]).unwrap();
         assert_eq!(cli.action, Some(Action::ExitConsole));
-        for action in [Action::ExitConsole, Action::Show, Action::Menu] {
+        for action in [
+            Action::ExitConsole,
+            Action::Show,
+            Action::Menu,
+            Action::Console,
+        ] {
             let name = action.to_possible_value().unwrap().get_name().to_owned();
             assert_eq!(action.command().as_str(), name);
         }

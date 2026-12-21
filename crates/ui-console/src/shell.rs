@@ -274,7 +274,8 @@ impl Shell {
                 self.state.open_menu();
                 self.render(false);
             }
-            InputEvent::Remote(RemoteCommand::Show) => {
+            // Already in console mode: "switch to console" just brings the window forward.
+            InputEvent::Remote(RemoteCommand::Show | RemoteCommand::Console) => {
                 if let Some(ui) = self.ui.upgrade()
                     && let Err(err) = ui.show()
                 {

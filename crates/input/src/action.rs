@@ -78,11 +78,13 @@ pub enum RemoteCommand {
     Show,
     /// Open the global menu.
     Menu,
+    /// Switch to console mode (the running desktop lico hands over).
+    Console,
 }
 
 impl RemoteCommand {
     /// Every command, for help texts.
-    pub const ALL: [Self; 3] = [Self::ExitConsole, Self::Show, Self::Menu];
+    pub const ALL: [Self; 4] = [Self::ExitConsole, Self::Show, Self::Menu, Self::Console];
 
     /// Name used on the command line and on the socket.
     pub fn as_str(self) -> &'static str {
@@ -90,6 +92,7 @@ impl RemoteCommand {
             Self::ExitConsole => "exit-console",
             Self::Show => "show",
             Self::Menu => "menu",
+            Self::Console => "console",
         }
     }
 

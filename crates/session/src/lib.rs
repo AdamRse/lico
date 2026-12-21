@@ -1,7 +1,15 @@
-//! SessionBackend implementations (SDDM, fallback) and console/desktop mode switching, plus
-//! power actions (`SystemdPower`). Uses loginctl/systemd and freedesktop session files, never KDE APIs.
-//! Session backends are filled in by later roadmap steps (17-19).
+//! SessionBackend implementations and console/desktop mode switching, plus power actions
+//! (`SystemdPower`). `env` detects the session (loginctl, `XDG_*`), `select` picks the backend
+//! (dedicated session, else `fallback`). Uses loginctl/systemd and freedesktop session files,
+//! never KDE APIs. Rule for every backend: `switch_to` prepares the other mode, then the caller
+//! quits lico.
 
+pub mod env;
+pub mod fallback;
 pub mod power;
+pub mod select;
 
+pub use env::{Environment, Probe, SystemProbe, detect};
+pub use fallback::{FallbackBackend, Spawner, SystemSpawner};
 pub use power::SystemdPower;
+pub use select::{Preference, Selected, select};

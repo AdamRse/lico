@@ -1,11 +1,18 @@
-//! Single instance and `lico --action`: claims the IPC socket at startup (a second lico asks the
-//! first one to show itself and exits) and sends remote commands. Wraps `input::ipc`.
+//! Single instance and `lico --action`: claims the IPC socket at startup (a second lico wakes
+//! the first one and exits, or with `--replace` waits for it to quit) and sends remote commands.
+//! Wraps `input::ipc`.
 //! Must not hold business logic.
 
 use anyhow::{Context, Result, bail};
 use input::ipc::{self, Claim, IpcServer};
 use input::{InputError, InputEvent, RemoteCommand};
 use std::sync::mpsc::Sender;
+use std::time::{Duration, Instant};
+
+/// How long `--replace` waits for the previous lico to quit.
+const REPLACE_WAIT: Duration = Duration::from_secs(5);
+/// Delay between two claims while waiting (only during that short handover).
+const REPLACE_RETRY: Duration = Duration::from_millis(100);
 
 /// Outcome of the single-instance check.
 pub enum Instance {
@@ -15,19 +22,26 @@ pub enum Instance {
     AlreadyRunning,
 }
 
-/// Becomes the running instance, or wakes the existing one.
-pub fn claim(events: Sender<InputEvent>) -> Result<Instance> {
+/// Becomes the running instance, or sends `wake` to the existing one. With `replace`, waits
+/// (up to 5 s) for the existing one to quit instead: it is handing over to us.
+pub fn claim(events: Sender<InputEvent>, wake: RemoteCommand, replace: bool) -> Result<Instance> {
     let Some(path) = ipc::socket_path() else {
         tracing::warn!("XDG_RUNTIME_DIR not set: single instance and `--action` disabled");
         return Ok(Instance::Primary(None));
     };
-    match ipc::claim(&path, events).context("cannot set up the lico socket")? {
-        Claim::Primary(server) => Ok(Instance::Primary(Some(server))),
-        Claim::Secondary => {
-            if let Err(err) = ipc::send(&path, RemoteCommand::Show) {
-                tracing::warn!(%err, "cannot ask the running lico to show itself");
+    let deadline = Instant::now() + REPLACE_WAIT;
+    loop {
+        match ipc::claim(&path, events.clone()).context("cannot set up the lico socket")? {
+            Claim::Primary(server) => return Ok(Instance::Primary(Some(server))),
+            Claim::Secondary if replace && Instant::now() < deadline => {
+                std::thread::sleep(REPLACE_RETRY);
             }
-            Ok(Instance::AlreadyRunning)
+            Claim::Secondary => {
+                if let Err(err) = ipc::send(&path, wake) {
+                    tracing::warn!(%err, "cannot wake the running lico");
+                }
+                return Ok(Instance::AlreadyRunning);
+            }
         }
     }
 }

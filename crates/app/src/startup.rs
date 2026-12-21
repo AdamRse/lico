@@ -39,11 +39,16 @@ pub struct Startup {
 
 /// Loads everything; `None` when another lico is already running (it was asked to show itself).
 /// `demo` uses an in-memory database seeded with fake games instead of the user's one.
-pub fn load(cli_mode: Option<cli::Mode>, demo: bool) -> Result<Option<Startup>> {
+pub fn load(cli_mode: Option<cli::Mode>, demo: bool, replace: bool) -> Result<Option<Startup>> {
     let paths = Paths::from_env().context("cannot locate lico folders")?;
     let config = config::load_or_init(&paths.config_file()).config;
     let (sender, events) = mpsc::channel();
-    let ipc = match instance::claim(sender.clone())? {
+    // A second `lico --mode console` asks the running one to switch, others bring it forward.
+    let wake = match cli_mode {
+        Some(cli::Mode::Console) => input::RemoteCommand::Console,
+        _ => input::RemoteCommand::Show,
+    };
+    let ipc = match instance::claim(sender.clone(), wake, replace)? {
         Instance::Primary(server) => server,
         Instance::AlreadyRunning => return Ok(None),
     };

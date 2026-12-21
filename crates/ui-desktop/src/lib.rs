@@ -19,7 +19,7 @@ pub use emulators::InstallCheck;
 pub use library::FilePicker;
 pub use settings::{ApiKeys, EmergencyExit, SettingsStore};
 pub use sheet_art::ArtPreview;
-pub use shell::{DesktopError, DesktopOptions, DesktopServices, run};
+pub use shell::{DesktopError, DesktopExit, DesktopOptions, DesktopServices, run};
 
 // Generated code: not subject to the workspace lints (`unsafe` comes from Slint's macros, D015).
 #[allow(clippy::all, clippy::unwrap_used, clippy::expect_used, unsafe_code)]

@@ -12,6 +12,7 @@ pub trait SessionBackend: Send + Sync {
     fn is_available(&self) -> bool;
     /// Mode currently active.
     fn current_mode(&self) -> CoreResult<Mode>;
-    /// Switches to `mode` (may end the current graphical session).
+    /// Prepares `mode` (starts it, or sets up the session that will run it); the caller then
+    /// quits lico. May end the current graphical session.
     fn switch_to(&self, mode: Mode) -> CoreResult<()>;
 }

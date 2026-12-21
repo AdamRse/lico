@@ -21,7 +21,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 14 | Emulators and ROMs | DONE |
 | 15 | Labels, sorting and filters | DONE |
 | 16 | Artwork and metadata | DONE |
-| 17 | Session abstraction and fallback mode | TODO |
+| 17 | Session abstraction and fallback mode | DONE |
 | 18 | SDDM dedicated session | TODO |
 | 19 | Mode switching UX | TODO |
 | 20 | Save location | TODO |
@@ -178,10 +178,11 @@ Result: core `model::media` (`GameArt`, `attr::{GENRES, DESCRIPTION, METADATA_FE
 ## Phase 4 — Session switching
 
 ### 17 — Session abstraction and fallback mode
-Status: TODO · Depends: 09 · Read: `stack.md`, `vision.md`
+Status: DONE · Depends: 09 · Read: `stack.md`, `vision.md`
 - `session`: `SessionBackend` trait impl for the fallback: lico fullscreen on Plasma (console mode inside the desktop session).
 - Detect environment via `loginctl`/`XDG_*` (session type, display manager); choose backend from settings with automatic fallback.
 Done when: backend selection tests; fallback mode usable manually.
+Result: rule (D035): `SessionBackend::switch_to` prepares the other mode, then the caller quits lico. `session::env` (`Environment`, `detect` through `Probe`: `XDG_*`, `loginctl show-session`, `display-manager.service` link; `in_lico_session` = desktop `lico`), `session::fallback` (`FallbackBackend`: console = `lico --mode console --replace` started detached, desktop = nothing), `session::select` (`Preference` from `[general] switch_mode`; dedicated backend if available, else fallback with a warning). App `modes.rs` picks the backend at start; leaving console always calls `switch_to(Desktop)`; desktop window ends with `DesktopExit::Console` on IPC `console` (`lico --action console`, or a second `lico --mode console`) and switches. `--replace` waits ≤ 5 s for the running lico to free the socket. Checked 2026-12-21 by the agent: environment detected here as wayland/kde/sddm (no dedicated backend yet → fallback); desktop → `lico --action console` and → second `lico --mode console` both closed the window and opened console mode; `--action exit-console` ended it.
 
 ### 18 — SDDM dedicated session
 Status: TODO · Depends: 17 · Read: `stack.md`

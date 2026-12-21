@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 
 use input::{InputEvent, RemoteCommand};
@@ -57,12 +58,21 @@ pub enum DesktopError {
     Platform(#[from] slint::PlatformError),
 }
 
-/// Runs the desktop window until it is closed.
+/// Why the desktop window ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DesktopExit {
+    /// The user closed it.
+    Closed,
+    /// Console mode was asked (`lico --action console`, the app menu action): the caller switches.
+    Console,
+}
+
+/// Runs the desktop window until it is closed or console mode is asked.
 pub fn run(
     services: DesktopServices,
     options: DesktopOptions,
     events: Receiver<InputEvent>,
-) -> Result<(), DesktopError> {
+) -> Result<DesktopExit, DesktopError> {
     let ui = DesktopWindow::new()?;
     if let Err(err) = ui_kit::select_language(&options.language) {
         tracing::warn!(%err, "UI stays in English");
@@ -122,9 +132,14 @@ pub fn run(
             save_keys(&ui, s.settings.as_ref());
         }
     });
-    forward_remote(&ui, events);
+    let console = Arc::new(AtomicBool::new(false));
+    forward_remote(&ui, events, Arc::clone(&console));
     ui.run()?;
-    Ok(())
+    Ok(if console.load(Ordering::SeqCst) {
+        DesktopExit::Console
+    } else {
+        DesktopExit::Closed
+    })
 }
 
 fn load_settings(ui: &DesktopWindow, store: &dyn SettingsStore) {
@@ -191,22 +206,29 @@ fn save_settings(ui: &DesktopWindow, store: &dyn SettingsStore) {
     ui.set_settings_status(status);
 }
 
-/// Shows the window when another `lico` asks for it; other commands mean nothing here.
-fn forward_remote(ui: &DesktopWindow, events: Receiver<InputEvent>) {
+/// Shows the window when another `lico` asks for it, ends it (flag `console`) when console mode
+/// is asked; other commands mean nothing here.
+fn forward_remote(ui: &DesktopWindow, events: Receiver<InputEvent>, console: Arc<AtomicBool>) {
     let weak = ui.as_weak();
     let spawned = std::thread::Builder::new()
         .name("lico-ui-forward".into())
         .spawn(move || {
             while let Ok(event) = events.recv() {
-                if event != InputEvent::Remote(RemoteCommand::Show) {
-                    continue;
-                }
-                let shown = weak.upgrade_in_event_loop(|ui| {
-                    if let Err(err) = ui.show() {
-                        tracing::warn!(%err, "cannot show the desktop window");
+                let sent = match event {
+                    InputEvent::Remote(RemoteCommand::Show) => weak.upgrade_in_event_loop(|ui| {
+                        if let Err(err) = ui.show() {
+                            tracing::warn!(%err, "cannot show the desktop window");
+                        }
+                    }),
+                    InputEvent::Remote(RemoteCommand::Console) => {
+                        console.store(true, Ordering::SeqCst);
+                        weak.upgrade_in_event_loop(|_| {
+                            let _ = slint::quit_event_loop();
+                        })
                     }
-                });
-                if shown.is_err() {
+                    _ => continue,
+                };
+                if sent.is_err() {
                     break;
                 }
             }
