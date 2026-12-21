@@ -6,9 +6,9 @@ import { Theme } from "@lico-ui";
 import { Sidebar, SectionItem } from "sidebar.slint";
 import { Placeholder } from "placeholder.slint";
 import { SettingsSection } from "settings.slint";
-import { LibrarySection, GameRow } from "library.slint";
+import { LibrarySection, GameRow, Labels } from "library.slint";
 
-export { GameRow }
+export { GameRow, Labels }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -22,8 +22,31 @@ export component DesktopWindow inherits Window {
     in-out property <int> section: 0;
     in property <string> version;
 
-    // Library.
+    // Library and store-less game editor (see LibrarySection).
     in property <[GameRow]> games;
+    in property <bool> editing;
+    in property <bool> is-new;
+    in-out property <string> title-text;
+    in-out property <string> command;
+    in-out property <string> args;
+    in-out property <string> env;
+    in-out property <string> working-dir;
+    in-out property <string> prefix;
+    in-out property <string> runner-path;
+    in property <[string]> runner-options;
+    in-out property <int> runner-index;
+    in property <bool> show-runner-path;
+    in property <bool> show-prefix;
+    in property <int> editor-status;
+    in property <string> editor-status-detail;
+    in-out property <bool> confirm-delete;
+    callback add-game();
+    callback edit-game(int);
+    callback runner-changed(int);
+    callback browse(int);
+    callback save-game();
+    callback cancel-edit();
+    callback delete-game();
 
     // Settings (see SettingsSection).
     in property <[string]> button-names;
@@ -63,6 +86,29 @@ export component DesktopWindow inherits Window {
 
                 if root.section == 0: LibrarySection {
                     games: root.games;
+                    editing: root.editing;
+                    is-new: root.is-new;
+                    title-text <=> root.title-text;
+                    command <=> root.command;
+                    args <=> root.args;
+                    env <=> root.env;
+                    working-dir <=> root.working-dir;
+                    prefix <=> root.prefix;
+                    runner-path <=> root.runner-path;
+                    runner-options: root.runner-options;
+                    runner-index <=> root.runner-index;
+                    show-runner-path: root.show-runner-path;
+                    show-prefix: root.show-prefix;
+                    status: root.editor-status;
+                    status-detail: root.editor-status-detail;
+                    confirm-delete <=> root.confirm-delete;
+                    add => { root.add-game(); }
+                    edit(i) => { root.edit-game(i); }
+                    runner-changed(i) => { root.runner-changed(i); }
+                    browse(i) => { root.browse(i); }
+                    save => { root.save-game(); }
+                    cancel => { root.cancel-edit(); }
+                    delete => { root.delete-game(); }
                 }
                 if root.section == 1: Placeholder {
                     title: @tr("Emulators");

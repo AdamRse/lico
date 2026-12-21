@@ -51,3 +51,10 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
         Duration::from_secs(startup.config.general.quit_game_timeout_s),
     ))
 }
+
+/// Wine/Proton builds offered by the store-less game editor.
+pub fn detect_runners(startup: &Startup) -> Vec<lico_core::model::DetectedRunner> {
+    let found = runners::detect(std::env::var_os("PATH").as_deref(), &steam_roots(startup));
+    tracing::info!(count = found.len(), "Wine/Proton builds detected");
+    found
+}

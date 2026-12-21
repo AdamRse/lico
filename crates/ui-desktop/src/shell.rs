@@ -1,21 +1,27 @@
 //! Desktop shell: creates the window, fills the sections from the services, handles the
 //! settings form and remote commands (`lico` started again → show the window).
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use input::{InputEvent, RemoteCommand};
+use lico_core::model::DetectedRunner;
 use lico_core::services::GameRepository;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::generated::{DesktopWindow, GameRow};
+use crate::generated::DesktopWindow;
+use crate::library::{FilePicker, Library};
 use crate::settings::{BUTTONS, ComboForm, FormError, SettingsStore};
 
 /// Services the desktop window needs.
 pub struct DesktopServices {
     pub games: Arc<dyn GameRepository>,
     pub settings: Rc<dyn SettingsStore>,
+    pub picker: Arc<dyn FilePicker>,
+    /// Wine/Proton builds found on the PC (store-less game editor).
+    pub runners: Vec<DetectedRunner>,
 }
 
 /// Desktop start options.
@@ -43,7 +49,12 @@ pub fn run(
     }
     ui.set_version(options.version.as_str().into());
     let services = Rc::new(services);
-    load_games(&ui, &services);
+    let library = Library::new(
+        Arc::clone(&services.games),
+        Arc::clone(&services.picker),
+        &services.runners,
+    );
+    Library::connect(&Rc::new(RefCell::new(library)), &ui);
     load_settings(&ui, services.settings.as_ref());
 
     let weak = ui.as_weak();
@@ -56,21 +67,6 @@ pub fn run(
     forward_remote(&ui, events);
     ui.run()?;
     Ok(())
-}
-
-fn load_games(ui: &DesktopWindow, services: &DesktopServices) {
-    let games = services.games.games().unwrap_or_else(|err| {
-        tracing::error!(%err, "cannot read the library");
-        Vec::new()
-    });
-    let rows: Vec<GameRow> = games
-        .iter()
-        .map(|g| GameRow {
-            title: g.title.as_str().into(),
-            source: g.source.as_str().into(),
-        })
-        .collect();
-    ui.set_games(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
 fn load_settings(ui: &DesktopWindow, store: &dyn SettingsStore) {

@@ -1,35 +1,259 @@
-// Library section: the games lico knows (title + source). Store-less games are added and
-// edited here (step 11); labels come with step 15.
+// Library section: the games lico knows, and the editor of store-less games (add, edit,
+// delete; Linux, Wine or Proton). Data and validation come from Rust (native_form.rs).
 
-import { Sources, Theme, TitleText, BodyText, MutedText, Panel } from "@lico-ui";
+import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
+    ButtonKind, FocusRing } from "@lico-ui";
 
 export struct GameRow {
     title: string,
     source: string,
+    // Store-less games can be edited here.
+    editable: bool,
+}
+
+// Translated texts Rust needs (runner choice labels, file dialog titles).
+export global Labels {
+    out property <string> runner-native: @tr("Linux (native)");
+    out property <string> runner-wine-manual: @tr("Other Wine (choose the program)");
+    out property <string> runner-proton-manual: @tr("Other Proton (choose its folder)");
+    out property <string> pick-executable: @tr("Choose the game's executable");
+    out property <string> pick-wine: @tr("Choose the wine program");
+    out property <string> pick-proton: @tr("Choose the Proton folder");
+    out property <string> pick-folder: @tr("Choose a folder");
+}
+
+// Label + field on one line.
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    spacing: Theme.space-4;
+
+    BodyText {
+        text: root.label;
+        width: 11 * Theme.size-body;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    @children
+}
+
+component Editor inherits Panel {
+    in property <bool> is-new;
+    in-out property <string> title-text;
+    in-out property <string> command;
+    in-out property <string> args;
+    in-out property <string> env;
+    in-out property <string> working-dir;
+    in-out property <string> prefix;
+    in-out property <string> runner-path;
+    in property <[string]> runner-options;
+    in-out property <int> runner-index;
+    in property <bool> show-runner-path;
+    in property <bool> show-prefix;
+    // 0 none; 1 title, 2 executable, 3 runner path, 4 arguments, 5 environment (with detail);
+    // 6 no file dialog; 7 save failed (detail).
+    in property <int> status;
+    in property <string> status-detail;
+    in-out property <bool> confirm-delete;
+    callback runner-changed(int);
+    callback browse(int /* 0 executable, 1 runner, 2 working dir, 3 prefix */);
+    callback save();
+    callback cancel();
+    callback delete();
+
+    title: root.is-new ? @tr("Add a store-less game") : @tr("Edit the game");
+    // Keyboard users land in the first field.
+    init => { name.focus(); }
+
+    Row {
+        label: @tr("Name");
+        name := TextField { text <=> root.title-text; placeholder: @tr("Name shown in the library"); }
+    }
+    Row {
+        label: @tr("Executable");
+        TextField { text <=> root.command; placeholder: @tr("/path/to/the/game or C:/.../game.exe"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(0); } }
+    }
+    Row {
+        label: @tr("Run with");
+        Choice {
+            options: root.runner-options;
+            index <=> root.runner-index;
+            changed(i) => { root.runner-changed(i); }
+        }
+    }
+    if root.show-runner-path: Row {
+        label: @tr("Wine or Proton");
+        TextField { text <=> root.runner-path; placeholder: @tr("Program or folder"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(1); } }
+    }
+    Row {
+        label: @tr("Arguments");
+        TextField { text <=> root.args; placeholder: @tr("Optional, e.g. -windowed \"my save\""); }
+    }
+    if root.show-prefix: Row {
+        label: @tr("Wine prefix");
+        TextField { text <=> root.prefix; placeholder: @tr("Optional: a folder made by lico for this game"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(3); } }
+    }
+    Row {
+        label: @tr("Working folder");
+        TextField { text <=> root.working-dir; placeholder: @tr("Optional: the executable's folder"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(2); } }
+    }
+    Row {
+        label: @tr("Environment");
+        TextField { text <=> root.env; placeholder: @tr("Optional, e.g. DXVK_HUD=fps"); }
+    }
+
+    if root.status != 0: Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: root.status == 1 ? @tr("Give the game a name.")
+            : root.status == 2 ? @tr("Choose the game's executable.")
+            : root.status == 3 ? @tr("Choose the Wine program or the Proton folder.")
+            : root.status == 4 ? @tr("Arguments: {}", root.status-detail)
+            : root.status == 5 ? @tr("Environment: {}", root.status-detail)
+            : root.status == 6 ? @tr("No file dialog found (kdialog or zenity): type the path.")
+            : @tr("Could not save: {}", root.status-detail);
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        padding-top: Theme.space-2;
+
+        ActionButton { text: @tr("Save"); clicked => { root.save(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { root.cancel(); } }
+        Rectangle { horizontal-stretch: 1; }
+        // One button for both clicks so keyboard focus stays on it.
+        if !root.is-new: ActionButton {
+            text: root.confirm-delete ? @tr("Really delete it?") : @tr("Delete");
+            kind: root.confirm-delete ? ButtonKind.danger : ButtonKind.secondary;
+            clicked => {
+                if root.confirm-delete {
+                    root.delete();
+                } else {
+                    root.confirm-delete = true;
+                }
+            }
+        }
+    }
 }
 
 export component LibrarySection inherits VerticalLayout {
     in property <[GameRow]> games;
+    in property <bool> editing;
+    in property <bool> is-new;
+    in-out property <string> title-text;
+    in-out property <string> command;
+    in-out property <string> args;
+    in-out property <string> env;
+    in-out property <string> working-dir;
+    in-out property <string> prefix;
+    in-out property <string> runner-path;
+    in property <[string]> runner-options;
+    in-out property <int> runner-index;
+    in property <bool> show-runner-path;
+    in property <bool> show-prefix;
+    in property <int> status;
+    in property <string> status-detail;
+    in-out property <bool> confirm-delete;
+    callback add();
+    callback edit(int);
+    callback runner-changed(int);
+    callback browse(int);
+    callback save();
+    callback cancel();
+    callback delete();
 
     spacing: Theme.space-5;
     alignment: start;
 
-    TitleText { text: @tr("Library ({})", root.games.length); }
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        TitleText {
+            text: @tr("Library ({})", root.games.length);
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if !root.editing: ActionButton {
+            text: @tr("Add a store-less game");
+            clicked => { root.add(); }
+        }
+    }
+
+    if root.editing: Editor {
+        is-new: root.is-new;
+        title-text <=> root.title-text;
+        command <=> root.command;
+        args <=> root.args;
+        env <=> root.env;
+        working-dir <=> root.working-dir;
+        prefix <=> root.prefix;
+        runner-path <=> root.runner-path;
+        runner-options: root.runner-options;
+        runner-index <=> root.runner-index;
+        show-runner-path: root.show-runner-path;
+        show-prefix: root.show-prefix;
+        status: root.status;
+        status-detail: root.status-detail;
+        confirm-delete <=> root.confirm-delete;
+        runner-changed(i) => { root.runner-changed(i); }
+        browse(i) => { root.browse(i); }
+        save => { root.save(); }
+        cancel => { root.cancel(); }
+        delete => { root.delete(); }
+    }
 
     Panel {
         if root.games.length == 0: MutedText {
             text: @tr("No games yet.");
         }
-        for game in root.games: HorizontalLayout {
-            spacing: Theme.space-4;
-            BodyText {
-                text: game.title;
-                horizontal-stretch: 1;
-                overflow: elide;
+        for game[i] in root.games: Rectangle {
+            height: Theme.control-height;
+            border-radius: Theme.radius-button;
+            background: game.editable && (touch.has-hover || keys.has-focus)
+                ? Theme.surface-2 : Theme.transparent;
+
+            // Store-less rows open with Enter/Space too.
+            keys := FocusScope {
+                enabled: game.editable;
+                key-pressed(event) => {
+                    if event.text == " " || event.text == Key.Return {
+                        root.edit(i);
+                        return accept;
+                    }
+                    reject
+                }
             }
-            MutedText {
-                text: Sources.name(game.source);
-                vertical-alignment: center;
+            FocusRing { shown: keys.has-focus; }
+
+            HorizontalLayout {
+                padding-left: Theme.space-2;
+                padding-right: Theme.space-2;
+                spacing: Theme.space-4;
+                BodyText {
+                    text: game.title;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                if game.editable: MutedText {
+                    text: @tr("Edit");
+                    color: touch.has-hover || keys.has-focus ? Theme.accent : Theme.text-muted;
+                    vertical-alignment: center;
+                }
+                MutedText {
+                    text: Sources.name(game.source);
+                    vertical-alignment: center;
+                }
+            }
+
+            touch := TouchArea {
+                enabled: game.editable;
+                mouse-cursor: game.editable ? pointer : default;
+                clicked => { root.edit(i); }
             }
         }
     }

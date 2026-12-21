@@ -7,7 +7,7 @@ import { Theme } from "theme.slint";
 import { Button, ButtonKind } from "button.slint";
 
 // Accent outline shown around a field that has keyboard focus.
-component FocusRing inherits Rectangle {
+export component FocusRing inherits Rectangle {
     in property <bool> shown;
     border-radius: Theme.radius-button;
     border-width: self.shown ? Theme.outline-width : 0px;
@@ -98,6 +98,7 @@ export component TextField {
     min-height: Theme.control-height;
     min-width: 8 * Theme.size-body;
     horizontal-stretch: 1;
+    forward-focus: input;
     accessible-role: text-input;
     accessible-value: root.text;
     accessible-placeholder-text: root.placeholder;
@@ -132,6 +133,7 @@ export component TextField {
         selection-foreground-color: Theme.text;
         vertical-alignment: center;
         single-line: true;
+        accessible-role: none;
         edited => { root.edited(self.text); }
     }
 }

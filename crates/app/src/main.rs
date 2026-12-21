@@ -6,6 +6,7 @@ mod demo;
 mod games;
 mod instance;
 mod logging;
+mod picker;
 mod settings;
 mod startup;
 
@@ -72,6 +73,8 @@ fn run_desktop(startup: startup::Startup) -> Result<()> {
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
         }),
+        picker: Arc::new(picker::DialogPicker),
+        runners: games::detect_runners(&startup),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),
