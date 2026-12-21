@@ -1,6 +1,6 @@
 //! Library refresh: merges the result of each `LibraryScanner` into the `GameRepository`.
 //! Rules: the scanner owns title, install state, folder, attributes and automatic labels; the
-//! user's labels (and removed automatic ones) are kept; a game no longer found is marked not
+//! user's labels (and removed automatic ones) and user attributes (chosen emulator) are kept; a game no longer found is marked not
 //! installed (hidden in console) but kept with its play time, so a reinstall brings it back.
 
 use std::collections::BTreeMap;
@@ -61,8 +61,16 @@ pub fn sync_source(
     Ok(report)
 }
 
-/// `old` updated with the scanner's view `found`, user labels kept.
-fn merge(old: &Game, found: Game) -> Game {
+/// Attributes set by the user (never by scanners): kept across rescans.
+const USER_ATTRIBUTES: [&str; 1] = [crate::model::rom::attr::EMULATOR];
+
+/// `old` updated with the scanner's view `found`, user labels and attributes kept.
+fn merge(old: &Game, mut found: Game) -> Game {
+    for key in USER_ATTRIBUTES {
+        if let Some(value) = old.attributes.get(key) {
+            found.attributes.insert(key.to_owned(), value.clone());
+        }
+    }
     let mut labels = old.labels.clone();
     labels.set_auto(
         found
@@ -117,6 +125,8 @@ mod tests {
         let mut portal = steam("620", "Portal 2");
         portal.labels.set_auto(["Puzzle"]);
         portal.labels.add_manual("Favori");
+        portal.attributes.insert("emulator".into(), "mine".into());
+        portal.attributes.insert("scanned".into(), "old".into());
         repo.upsert_game(&portal).unwrap();
         repo.upsert_game(&steam("400", "Portal")).unwrap();
         repo.upsert_game(&Game::new(SourceId::NATIVE, "x", "Mine"))
@@ -143,6 +153,8 @@ mod tests {
         assert_eq!(portal.title, "Portal 2 (new name)");
         assert!(portal.labels.contains("Favori") && portal.labels.contains("Coop"));
         assert!(!portal.labels.contains("Puzzle"));
+        assert_eq!(portal.attribute("emulator"), Some("mine"));
+        assert_eq!(portal.attribute("scanned"), None);
         let old = repo.game(&steam("400", "").id).unwrap().unwrap();
         assert!(!old.installed);
         assert!(repo.game(&steam("570", "").id).unwrap().is_some());

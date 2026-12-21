@@ -1,5 +1,6 @@
-//! Library section glue: game list (installed games), "Refresh" (rescan of the stores through
-//! `refresh_library`), and the store-less game editor (fields <-> `NativeForm`,
+//! Library section glue: game list (installed games with their labels; a click opens the game
+//! sheet, see `game_sheet.rs`), "Refresh" (rescan of the stores through `refresh_library`), and
+//! the store-less game editor (fields <-> `NativeForm`,
 //! save/delete through `GameRepository`, file dialogs run in a thread so the window stays
 //! responsive). Rules live in `native_form.rs`.
 
@@ -73,12 +74,6 @@ impl Library {
         ui.on_cancel_edit(on(Library::cancel));
         ui.on_delete_game(on(Library::delete));
         let (lib, w) = (Rc::clone(this), weak.clone());
-        ui.on_edit_game(move |i| {
-            if let Some(ui) = w.upgrade() {
-                lib.borrow_mut().edit(&ui, usize::try_from(i).unwrap_or(0));
-            }
-        });
-        let (lib, w) = (Rc::clone(this), weak.clone());
         ui.on_runner_changed(move |_| {
             if let Some(ui) = w.upgrade() {
                 lib.borrow().update_flags(&ui);
@@ -125,7 +120,13 @@ impl Library {
             .map(|g| GameRow {
                 title: g.title.as_str().into(),
                 source: g.source.as_str().into(),
-                editable: g.source == SourceId::NATIVE,
+                labels: g
+                    .labels
+                    .iter()
+                    .map(|l| l.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+                    .into(),
             })
             .collect();
         ui.set_games(ModelRc::from(Rc::new(VecModel::from(rows))));
@@ -144,11 +145,17 @@ impl Library {
         self.show_form(ui, &NativeForm::default());
     }
 
-    fn edit(&mut self, ui: &DesktopWindow, index: usize) {
+    /// Id of the game shown on row `index`.
+    pub fn game_at(&self, index: usize) -> Option<&GameId> {
+        self.list.get(index).map(|g| &g.id)
+    }
+
+    /// Opens the launch settings editor of the store-less game `id`.
+    pub fn edit(&mut self, ui: &DesktopWindow, id: &GameId) {
         let Some(game) = self
             .list
-            .get(index)
-            .filter(|g| g.source == SourceId::NATIVE)
+            .iter()
+            .find(|g| g.id == *id && g.source == SourceId::NATIVE)
         else {
             return;
         };

@@ -79,6 +79,7 @@ fn run_desktop(
 ) -> Result<()> {
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
+        filters: startup.database.clone(),
         scanners: Arc::new(scanners),
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),

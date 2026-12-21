@@ -1,10 +1,14 @@
-//! Small desktop management UI: sidebar with library (store-less game editor), emulators
-//! (profiles from templates), saves, NAS and settings. `settings`, `native_form` and
-//! `emulator_form` are pure logic; `library`, `emulators` and `shell` bind the Slint window.
+//! Small desktop management UI: sidebar with library (game sheet with labels, store-less game
+//! editor), labels (rename/delete, smart filters), emulators (profiles from templates), saves,
+//! NAS and settings. `settings`, `native_form`, `emulator_form` and `filter_form` are pure
+//! logic; `library`, `game_sheet`, `labels_page`, `emulators` and `shell` bind the Slint window.
 //! Must not do I/O itself; talks to services through core traits and `SettingsStore`.
 
 mod emulator_form;
 mod emulators;
+mod filter_form;
+mod game_sheet;
+mod labels_page;
 mod library;
 mod native_form;
 mod settings;

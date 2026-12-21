@@ -1,0 +1,108 @@
+// Game sheet (Library section): opened by clicking a game. Shows its source and ROM file, its
+// labels (remove, add a new or existing one) and, for ROM games, the emulator that runs it.
+// State lives in the `GameSheet` global, filled by Rust (game_sheet.rs).
+
+import { Sources, Theme, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
+    ButtonKind } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+export struct SheetLabel {
+    name: string,
+    // Set by a scanner (removing it hides it for good, until added back by hand).
+    auto: bool,
+}
+
+export global GameSheet {
+    in property <bool> open;
+    in property <string> title;
+    in property <string> source;
+    // ROM file name ("" for other games).
+    in property <string> file;
+    // Store-less game: its launch settings can be edited.
+    in property <bool> editable;
+    in property <[SheetLabel]> labels;
+    // Labels of the library this game does not have (first entry: "choose…").
+    in property <[string]> suggestions;
+    in-out property <int> suggestion-index;
+    in-out property <string> new-label;
+    // ROM games: "Automatic" then the emulators able to run it; hidden when empty.
+    in property <[string]> emulators;
+    in-out property <int> emulator-index;
+    // 0 none, 1 save failed (detail).
+    in property <int> status;
+    in property <string> status-detail;
+    out property <string> automatic: @tr("Automatic (first available emulator)");
+    out property <string> choose-label: @tr("Choose an existing label…");
+    callback remove-label(int);
+    callback add-label();
+    callback add-suggestion();
+    callback emulator-changed(int);
+    callback edit-launch();
+    callback close();
+}
+
+export component GameSheetPanel inherits Panel {
+    title: GameSheet.title;
+
+    MutedText {
+        text: GameSheet.file != "" ? Sources.name(GameSheet.source) + " · " + GameSheet.file : Sources.name(GameSheet.source);
+        wrap: word-wrap;
+    }
+
+    if GameSheet.emulators.length > 0: FormRow {
+        label: @tr("Emulator");
+        Choice {
+            options: GameSheet.emulators;
+            index <=> GameSheet.emulator-index;
+            changed(i) => { GameSheet.emulator-changed(i); }
+        }
+    }
+
+    BodyText { text: @tr("Labels"); font-weight: Theme.weight-bold; }
+    if GameSheet.labels.length == 0: MutedText { text: @tr("No labels yet."); }
+    for label[i] in GameSheet.labels: HorizontalLayout {
+        spacing: Theme.space-4;
+        BodyText { text: label.name; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        if label.auto: MutedText { text: @tr("automatic"); vertical-alignment: center; }
+        ActionButton {
+            text: @tr("Remove");
+            kind: ButtonKind.secondary;
+            horizontal-stretch: 0;
+            clicked => { GameSheet.remove-label(i); }
+        }
+    }
+    FormRow {
+        label: @tr("New label");
+        TextField { text <=> GameSheet.new-label; placeholder: @tr("e.g. Favourites, Finished, Coop"); }
+        ActionButton { text: @tr("Add"); horizontal-stretch: 0; clicked => { GameSheet.add-label(); } }
+    }
+    if GameSheet.suggestions.length > 1: FormRow {
+        label: @tr("Existing label");
+        Choice { options: GameSheet.suggestions; index <=> GameSheet.suggestion-index; }
+        ActionButton {
+            text: @tr("Add");
+            horizontal-stretch: 0;
+            enabled: GameSheet.suggestion-index > 0;
+            clicked => { GameSheet.add-suggestion(); }
+        }
+    }
+
+    if GameSheet.status != 0: Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("Could not save: {}", GameSheet.status-detail);
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        padding-top: Theme.space-2;
+        ActionButton { text: @tr("Close"); kind: ButtonKind.secondary; clicked => { GameSheet.close(); } }
+        if GameSheet.editable: ActionButton {
+            text: @tr("Edit launch settings");
+            kind: ButtonKind.secondary;
+            clicked => { GameSheet.edit-launch(); }
+        }
+    }
+}

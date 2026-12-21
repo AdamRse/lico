@@ -8,17 +8,23 @@ use std::sync::mpsc::Receiver;
 
 use input::{InputEvent, RemoteCommand};
 use lico_core::model::{DetectedRunner, EmulatorProfile};
-use lico_core::services::{EmulatorProfiles, GameRepository, LibraryScanner, Registry};
+use lico_core::services::{
+    EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner, Registry,
+};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
+use crate::game_sheet::Sheet;
 use crate::generated::DesktopWindow;
+use crate::labels_page::LabelSection;
 use crate::library::{FilePicker, Library};
 use crate::settings::{BUTTONS, ComboForm, FormError, SettingsStore};
 
 /// Services the desktop window needs.
 pub struct DesktopServices {
     pub games: Arc<dyn GameRepository>,
+    /// Smart filters (Labels section).
+    pub filters: Arc<dyn FilterRepository>,
     /// Scanners of the enabled stores ("Refresh" button).
     pub scanners: Arc<Registry<dyn LibraryScanner>>,
     pub settings: Rc<dyn SettingsStore>,
@@ -66,6 +72,18 @@ pub fn run(
     );
     let library = Rc::new(RefCell::new(library));
     Library::connect(&library, &ui);
+    let sheet = Sheet::new(
+        Arc::clone(&services.games),
+        Arc::clone(&services.profiles),
+        Rc::clone(&library),
+    );
+    Sheet::connect(&Rc::new(RefCell::new(sheet)), &ui);
+    let labels = LabelSection::new(
+        Arc::clone(&services.games),
+        Arc::clone(&services.filters),
+        Rc::clone(&library),
+    );
+    LabelSection::connect(&Rc::new(RefCell::new(labels)), &ui);
     let emulators = Emulators::new(
         EmulatorServices {
             profiles: Arc::clone(&services.profiles),

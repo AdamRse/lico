@@ -1,14 +1,17 @@
-// Library section: the games lico knows, and the editor of store-less games (add, edit,
-// delete; Linux, Wine or Proton). Data and validation come from Rust (native_form.rs).
+// Library section: the games lico knows (click one: its sheet with labels and emulator), and
+// the editor of store-less games (add, edit, delete; Linux, Wine or Proton). Data and
+// validation come from Rust (library.rs, game_sheet.rs, native_form.rs).
 
+import { FormRow, ListLine } from "common.slint";
+import { GameSheet, GameSheetPanel } from "game-sheet.slint";
 import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
     ButtonKind, FocusRing } from "@lico-ui";
 
 export struct GameRow {
     title: string,
     source: string,
-    // Store-less games can be edited here.
-    editable: bool,
+    // Labels joined for display.
+    labels: string,
 }
 
 // Translated texts Rust needs (runner choice labels, file dialog titles).
@@ -20,20 +23,6 @@ export global Labels {
     out property <string> pick-wine: @tr("Choose the wine program");
     out property <string> pick-proton: @tr("Choose the Proton folder");
     out property <string> pick-folder: @tr("Choose a folder");
-}
-
-// Label + field on one line (also used by the emulator editor).
-export component FormRow inherits HorizontalLayout {
-    in property <string> label;
-    spacing: Theme.space-4;
-
-    BodyText {
-        text: root.label;
-        width: 11 * Theme.size-body;
-        vertical-alignment: center;
-        wrap: word-wrap;
-    }
-    @children
 }
 
 component Editor inherits Panel {
@@ -163,7 +152,7 @@ export component LibrarySection inherits VerticalLayout {
     in property <bool> refresh-failed;
     callback add();
     callback refresh();
-    callback edit(int);
+    callback open(int);
     callback runner-changed(int);
     callback browse(int);
     callback save();
@@ -219,54 +208,32 @@ export component LibrarySection inherits VerticalLayout {
         delete => { root.delete(); }
     }
 
+    if GameSheet.open && !root.editing: GameSheetPanel { }
+
     Panel {
         if root.games.length == 0: MutedText {
             text: @tr("No games yet.");
         }
-        for game[i] in root.games: Rectangle {
+        for game[i] in root.games: ListLine {
             height: Theme.control-height;
-            border-radius: Theme.radius-button;
-            background: game.editable && (touch.has-hover || keys.has-focus)
-                ? Theme.surface-2 : Theme.transparent;
-
-            // Store-less rows open with Enter/Space too.
-            keys := FocusScope {
-                enabled: game.editable;
-                key-pressed(event) => {
-                    if event.text == " " || event.text == Key.Return {
-                        root.edit(i);
-                        return accept;
-                    }
-                    reject
-                }
+            activated => { root.open(i); }
+            BodyText {
+                text: game.title;
+                horizontal-stretch: 1;
+                overflow: elide;
+                vertical-alignment: center;
             }
-            FocusRing { shown: keys.has-focus; }
-
-            HorizontalLayout {
-                padding-left: Theme.space-2;
-                padding-right: Theme.space-2;
-                spacing: Theme.space-4;
-                BodyText {
-                    text: game.title;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
-                if game.editable: MutedText {
-                    text: @tr("Edit");
-                    color: touch.has-hover || keys.has-focus ? Theme.accent : Theme.text-muted;
-                    vertical-alignment: center;
-                }
-                MutedText {
-                    text: Sources.name(game.source);
-                    vertical-alignment: center;
-                }
+            MutedText {
+                text: game.labels;
+                horizontal-stretch: 1;
+                overflow: elide;
+                vertical-alignment: center;
+                horizontal-alignment: right;
             }
-
-            touch := TouchArea {
-                enabled: game.editable;
-                mouse-cursor: game.editable ? pointer : default;
-                clicked => { root.edit(i); }
+            MutedText {
+                text: Sources.name(game.source);
+                width: 7 * Theme.size-body;
+                vertical-alignment: center;
             }
         }
     }

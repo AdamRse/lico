@@ -4,7 +4,7 @@
 
 import { Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, CheckBox, ActionButton,
     ButtonKind, FocusRing } from "@lico-ui";
-import { FormRow } from "library.slint";
+import { FormRow, ListLine } from "common.slint";
 
 export struct ProfileRow {
     name: string,
@@ -63,35 +63,6 @@ export global EmulatorPage {
     callback save();
     callback cancel();
     callback delete();
-}
-
-// A clickable line of a list (mouse, or Tab then Enter/Space).
-component ListLine inherits Rectangle {
-    callback activated;
-    height: Theme.control-height * 1.3;
-    border-radius: Theme.radius-button;
-    background: touch.has-hover || keys.has-focus ? Theme.surface-2 : Theme.transparent;
-
-    keys := FocusScope {
-        key-pressed(event) => {
-            if event.text == " " || event.text == Key.Return {
-                root.activated();
-                return accept;
-            }
-            reject
-        }
-    }
-    FocusRing { shown: keys.has-focus; }
-    HorizontalLayout {
-        padding-left: Theme.space-2;
-        padding-right: Theme.space-2;
-        spacing: Theme.space-4;
-        @children
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-    }
 }
 
 component InstallText inherits MutedText {

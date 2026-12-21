@@ -1,0 +1,47 @@
+// Layout pieces shared by the desktop sections: a labelled form row and a clickable list line.
+
+import { Theme, BodyText, FocusRing } from "@lico-ui";
+
+// Label + field on one line.
+export component FormRow inherits HorizontalLayout {
+    in property <string> label;
+    spacing: Theme.space-4;
+
+    BodyText {
+        text: root.label;
+        width: 11 * Theme.size-body;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    @children
+}
+
+// A clickable line of a list (mouse, or Tab then Enter/Space).
+export component ListLine inherits Rectangle {
+    callback activated;
+    height: Theme.control-height * 1.3;
+    border-radius: Theme.radius-button;
+    background: touch.has-hover || keys.has-focus ? Theme.surface-2 : Theme.transparent;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.activated();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing { shown: keys.has-focus; }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-4;
+        @children
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+

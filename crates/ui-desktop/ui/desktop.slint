@@ -1,4 +1,4 @@
-// Desktop window: sidebar (library, emulators, saves, NAS, settings) and the current section.
+// Desktop window: sidebar (library, labels, emulators, saves, NAS, settings) and the current section.
 // Mouse and keyboard (Tab between widgets, Up/Down in the sidebar). Desktop size set of the theme.
 
 import { ScrollView } from "std-widgets.slint";
@@ -8,8 +8,11 @@ import { Placeholder } from "placeholder.slint";
 import { SettingsSection } from "settings.slint";
 import { LibrarySection, GameRow, Labels } from "library.slint";
 import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulators.slint";
+import { LabelsSection, LabelPage, LabelRow, FilterRow, TagEdit, TagText } from "labels.slint";
+import { GameSheet, SheetLabel } from "game-sheet.slint";
 
-export { GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow }
+export { GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
+    TagEdit, TagText, GameSheet, SheetLabel }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -20,7 +23,10 @@ export component DesktopWindow inherits Window {
     background: Theme.background;
     default-font-family: Theme.font-body;
 
+    // 0 library, 1 labels, 2 emulators, 3 saves, 4 NAS, 5 settings.
     in-out property <int> section: 0;
+    callback section-changed(int);
+    changed section => { root.section-changed(self.section); }
     in property <string> version;
 
     // Library and store-less game editor (see LibrarySection).
@@ -44,7 +50,7 @@ export component DesktopWindow inherits Window {
     callback add-game();
     callback refresh-library();
     in property <bool> library-refresh-failed;
-    callback edit-game(int);
+    callback open-game(int);
     callback runner-changed(int);
     callback browse(int);
     callback save-game();
@@ -75,6 +81,7 @@ export component DesktopWindow inherits Window {
             current <=> root.section;
             items: [
                 { label: @tr("Library") },
+                { label: @tr("Labels") },
                 { label: @tr("Emulators") },
                 { label: @tr("Saves") },
                 { label: @tr("NAS") },
@@ -108,23 +115,24 @@ export component DesktopWindow inherits Window {
                     refresh-failed: root.library-refresh-failed;
                     add => { root.add-game(); }
                     refresh => { root.refresh-library(); }
-                    edit(i) => { root.edit-game(i); }
+                    open(i) => { root.open-game(i); }
                     runner-changed(i) => { root.runner-changed(i); }
                     browse(i) => { root.browse(i); }
                     save => { root.save-game(); }
                     cancel => { root.cancel-edit(); }
                     delete => { root.delete-game(); }
                 }
-                if root.section == 1: EmulatorsSection { }
-                if root.section == 2: Placeholder {
+                if root.section == 1: LabelsSection { }
+                if root.section == 2: EmulatorsSection { }
+                if root.section == 3: Placeholder {
                     title: @tr("Saves");
                     description: @tr("Find, version and restore the saves of your games.");
                 }
-                if root.section == 3: Placeholder {
+                if root.section == 4: Placeholder {
                     title: @tr("NAS");
                     description: @tr("Copy saves, store-less games, emulators and ROMs to your NAS and keep them in sync.");
                 }
-                if root.section == 4: SettingsSection {
+                if root.section == 5: SettingsSection {
                     button-names: root.button-names;
                     combo-enabled <=> root.combo-enabled;
                     button-1 <=> root.button-1;

@@ -1,0 +1,260 @@
+// Labels section: every label of the library (rename, delete everywhere) and the smart filters
+// shown as chips in console mode (create, edit, reorder, delete). State lives in the
+// `LabelPage` global, filled by Rust (labels_page.rs); validation comes from filter_form.rs.
+
+import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
+    ButtonKind } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+export struct LabelRow {
+    name: string,
+    games: int,
+}
+
+// A tag as text: `code` 0 label (`text`), 1 never played, 2 recently played, 3 source (`text` = id).
+export struct TagText {
+    code: int,
+    text: string,
+}
+
+export struct FilterRow {
+    name: string,
+    with: [TagText],
+    without: [TagText],
+    // -1 keeps the current sort, else the order (0 name, 1 last played, 2 play time, 3 added).
+    sort: int,
+}
+
+// A tag in the filter editor; `state` 0 ignored, 1 with, 2 without.
+export struct TagEdit {
+    tag: TagText,
+    state: int,
+}
+
+export global LabelPage {
+    in property <[LabelRow]> labels;
+    // Row being renamed / waiting for delete confirmation (-1 = none).
+    in-out property <int> renaming: -1;
+    in-out property <int> deleting: -1;
+    in-out property <string> rename-text;
+    in property <[FilterRow]> filters;
+    in property <bool> editing;
+    in property <bool> is-new;
+    in-out property <string> name;
+    in property <[TagEdit]> tags;
+    // 0 keep the current sort, then the orders as in FilterRow.sort + 1.
+    in-out property <int> sort;
+    // 0 none; 1 no name, 2 name taken, 3 no tag; 4 save failed (detail).
+    in property <int> status;
+    in property <string> status-detail;
+    in-out property <bool> confirm-delete;
+    callback start-rename(int);
+    callback rename();
+    callback delete-label(int);
+    callback add-filter();
+    callback edit-filter(int);
+    callback move-filter(int, int /* -1 up, 1 down */);
+    callback tag-state(int, int);
+    callback save();
+    callback cancel();
+    callback delete();
+}
+
+export global TagNames {
+    public pure function name(tag: TagText) -> string {
+        if tag.code == 1 { return @tr("Never played"); }
+        if tag.code == 2 { return @tr("Recently played"); }
+        if tag.code == 3 { return Sources.name(tag.text); }
+        tag.text
+    }
+
+    public pure function sort(code: int) -> string {
+        if code == 0 { return @tr("Name"); }
+        if code == 1 { return @tr("Last played"); }
+        if code == 2 { return @tr("Play time"); }
+        if code == 3 { return @tr("Recently added"); }
+        @tr("Keep the current sort")
+    }
+
+    // Tag names joined by ", ".
+    public pure function join(tags: [TagText]) -> string {
+        if tags.length == 0 { return ""; }
+        if tags.length == 1 { return name(tags[0]); }
+        if tags.length == 2 { return name(tags[0]) + ", " + name(tags[1]); }
+        name(tags[0]) + ", " + name(tags[1]) + ", " + name(tags[2]) + (tags.length > 3 ? ", …" : "")
+    }
+}
+
+component FilterEditor inherits Panel {
+    title: LabelPage.is-new ? @tr("New smart filter") : @tr("Edit the smart filter");
+    init => { name.focus(); }
+
+    FormRow {
+        label: @tr("Name");
+        name := TextField { text <=> LabelPage.name; placeholder: @tr("e.g. Coop to finish"); }
+    }
+    FormRow {
+        label: @tr("Sort");
+        Choice {
+            options: [
+                TagNames.sort(-1), TagNames.sort(0), TagNames.sort(1), TagNames.sort(2), TagNames.sort(3)
+            ];
+            index <=> LabelPage.sort;
+        }
+    }
+    MutedText {
+        text: @tr("A game is shown when it has every tag set to « With » and none set to « Without ».");
+        wrap: word-wrap;
+    }
+    for t[i] in LabelPage.tags: FormRow {
+        label: TagNames.name(t.tag);
+        Choice {
+            options: [@tr("Ignored"), @tr("With"), @tr("Without")];
+            index: t.state;
+            changed(s) => { LabelPage.tag-state(i, s); }
+        }
+    }
+
+    if LabelPage.status != 0: Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: LabelPage.status == 1 ? @tr("Give the filter a name.")
+            : LabelPage.status == 2 ? @tr("Another smart filter already has this name.")
+            : LabelPage.status == 3 ? @tr("Set at least one tag to « With » or « Without ».")
+            : @tr("Could not save: {}", LabelPage.status-detail);
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        padding-top: Theme.space-2;
+        ActionButton { text: @tr("Save"); clicked => { LabelPage.save(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { LabelPage.cancel(); } }
+        Rectangle { horizontal-stretch: 1; }
+        if !LabelPage.is-new: ActionButton {
+            text: LabelPage.confirm-delete ? @tr("Really delete it?") : @tr("Delete");
+            kind: LabelPage.confirm-delete ? ButtonKind.danger : ButtonKind.secondary;
+            clicked => {
+                if LabelPage.confirm-delete {
+                    LabelPage.delete();
+                } else {
+                    LabelPage.confirm-delete = true;
+                }
+            }
+        }
+    }
+}
+
+export component LabelsSection inherits VerticalLayout {
+    spacing: Theme.space-5;
+    alignment: start;
+
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        TitleText { text: @tr("Smart filters"); vertical-alignment: center; }
+        Rectangle { horizontal-stretch: 1; }
+        if !LabelPage.editing: ActionButton {
+            text: @tr("New smart filter");
+            clicked => { LabelPage.add-filter(); }
+        }
+    }
+
+    if LabelPage.editing: FilterEditor { }
+
+    if !LabelPage.editing: Panel {
+        if LabelPage.filters.length == 0: MutedText {
+            text: @tr("No smart filters yet. They appear as chips in console mode, after « All ».");
+            wrap: word-wrap;
+        }
+        for f[i] in LabelPage.filters: HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                BodyText { text: f.name; font-weight: Theme.weight-bold; overflow: elide; }
+                MutedText {
+                    overflow: elide;
+                    text: (f.with.length > 0 ? @tr("With: {}", TagNames.join(f.with)) : "")
+                        + (f.with.length > 0 && f.without.length > 0 ? "  ·  " : "")
+                        + (f.without.length > 0 ? @tr("Without: {}", TagNames.join(f.without)) : "")
+                        + (f.sort >= 0 ? "  ·  " + @tr("Sort: {}", TagNames.sort(f.sort)) : "");
+                }
+            }
+            ActionButton {
+                text: @tr("Up");
+                kind: ButtonKind.secondary;
+                enabled: i > 0;
+                horizontal-stretch: 0;
+                clicked => { LabelPage.move-filter(i, -1); }
+            }
+            ActionButton {
+                text: @tr("Down");
+                kind: ButtonKind.secondary;
+                enabled: i < LabelPage.filters.length - 1;
+                horizontal-stretch: 0;
+                clicked => { LabelPage.move-filter(i, 1); }
+            }
+            ActionButton {
+                text: @tr("Edit");
+                horizontal-stretch: 0;
+                clicked => { LabelPage.edit-filter(i); }
+            }
+        }
+    }
+
+    TitleText { text: @tr("Labels ({})", LabelPage.labels.length); }
+    MutedText {
+        text: @tr("Add labels to a game from its sheet (Library section) or from its page in console mode.");
+        wrap: word-wrap;
+    }
+
+    Panel {
+        if LabelPage.labels.length == 0: MutedText { text: @tr("No labels yet."); }
+        for l[i] in LabelPage.labels: HorizontalLayout {
+            spacing: Theme.space-3;
+            if LabelPage.renaming == i: rename := TextField {
+                text <=> LabelPage.rename-text;
+                init => { rename.focus(); }
+            }
+            if LabelPage.renaming == i: ActionButton {
+                text: @tr("Rename");
+                horizontal-stretch: 0;
+                clicked => { LabelPage.rename(); }
+            }
+            if LabelPage.renaming == i: ActionButton {
+                text: @tr("Cancel");
+                kind: ButtonKind.secondary;
+                horizontal-stretch: 0;
+                clicked => { LabelPage.renaming = -1; }
+            }
+            if LabelPage.renaming != i: BodyText {
+                text: l.name;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if LabelPage.renaming != i: MutedText {
+                text: @tr("{n} game" | "{n} games" % l.games);
+                vertical-alignment: center;
+            }
+            if LabelPage.renaming != i: ActionButton {
+                text: @tr("Rename");
+                kind: ButtonKind.secondary;
+                horizontal-stretch: 0;
+                clicked => { LabelPage.start-rename(i); }
+            }
+            if LabelPage.renaming != i: ActionButton {
+                text: LabelPage.deleting == i ? @tr("Remove from every game?") : @tr("Delete");
+                kind: LabelPage.deleting == i ? ButtonKind.danger : ButtonKind.secondary;
+                horizontal-stretch: 0;
+                clicked => {
+                    if LabelPage.deleting == i {
+                        LabelPage.delete-label(i);
+                    } else {
+                        LabelPage.deleting = i;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -63,6 +63,11 @@ pub fn seed(db: &Database) -> CoreResult<()> {
             for manual in names.iter().filter_map(|n| n.strip_prefix('+')) {
                 game.labels.add_manual(manual);
             }
+            if source == SourceId::EMULATOR {
+                // Two profiles able to run it, to try the per-game emulator choice.
+                let emulators = "snes-retroarch,snes-bsnes";
+                game.attributes.insert("emulators".into(), emulators.into());
+            }
             db.upsert_game(&game)?;
         }
     }
