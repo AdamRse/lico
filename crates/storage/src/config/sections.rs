@@ -21,10 +21,14 @@ pub struct General {
     pub start_mode: StartMode,
     /// Seconds a game gets to close after "quit game" before it is forced to stop.
     pub quit_game_timeout_s: u64,
+    /// Seconds a store (Steam) gets to start a game before lico reports a failure.
+    pub game_start_timeout_s: u64,
 }
 
 /// Accepted range for `quit_game_timeout_s`.
 const QUIT_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 1..=120;
+/// Accepted range for `game_start_timeout_s`.
+const START_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 10..=900;
 
 impl Default for General {
     fn default() -> Self {
@@ -33,6 +37,7 @@ impl Default for General {
             switch_mode: SwitchMode::DedicatedSession,
             start_mode: StartMode::Desktop,
             quit_game_timeout_s: 10,
+            game_start_timeout_s: 120,
         }
     }
 }
@@ -53,6 +58,13 @@ impl Section for General {
                 "`quit_game_timeout_s` must be between {} and {}",
                 QUIT_TIMEOUT_RANGE_S.start(),
                 QUIT_TIMEOUT_RANGE_S.end()
+            ));
+        }
+        if !START_TIMEOUT_RANGE_S.contains(&self.game_start_timeout_s) {
+            return Err(format!(
+                "`game_start_timeout_s` must be between {} and {}",
+                START_TIMEOUT_RANGE_S.start(),
+                START_TIMEOUT_RANGE_S.end()
             ));
         }
         if lang_ok && region_ok {

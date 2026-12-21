@@ -14,6 +14,8 @@ switch_mode = "dedicated-session"
 start_mode = "desktop"
 # After "Quit game", seconds the game gets to close (and save) before lico forces it (1 to 120).
 quit_game_timeout_s = 10
+# Seconds Steam gets to start a game (it may first start itself or update the game), 10 to 900.
+game_start_timeout_s = 120
 
 [input]
 # Keyboard shortcut that always leaves console mode.

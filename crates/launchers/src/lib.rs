@@ -10,5 +10,5 @@ pub mod supervisor;
 
 pub use native::NativeLauncher;
 pub use process::{SystemRunner, adopt_orphans};
-pub use steam::SteamScanner;
+pub use steam::{SteamLauncher, SteamScanner};
 pub use supervisor::GameSupervisor;

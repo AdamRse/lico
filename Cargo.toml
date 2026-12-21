@@ -18,8 +18,9 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 slint-build = "1.19"
 evdev = "0.13"
 gilrs = "0.11"
-# Safe wrappers for process groups, signals and the child subreaper (already in the tree via Slint).
-rustix = { version = "1", default-features = false, features = ["std", "process"] }
+# Safe wrappers for process groups, signals, the child subreaper and pidfd waits (already in the
+# tree via Slint).
+rustix = { version = "1", default-features = false, features = ["std", "process", "event"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"

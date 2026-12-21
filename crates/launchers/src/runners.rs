@@ -69,7 +69,8 @@ pub fn detect(path_var: Option<&OsStr>, steam_roots: &[PathBuf]) -> Vec<Detected
     found
 }
 
-fn find_in_path(path_var: &OsStr, program: &str) -> Option<PathBuf> {
+/// The executable `program` in the folders of `path_var` (a `$PATH` value).
+pub(crate) fn find_in_path(path_var: &OsStr, program: &str) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
     std::env::split_paths(path_var)
         .map(|dir| dir.join(program))

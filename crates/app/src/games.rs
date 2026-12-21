@@ -9,7 +9,10 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use anyhow::Result;
-use launchers::{GameSupervisor, NativeLauncher, SteamScanner, SystemRunner, runners};
+use launchers::steam::{self, ProcFs};
+use launchers::{
+    GameSupervisor, NativeLauncher, SteamLauncher, SteamScanner, SystemRunner, runners,
+};
 use lico_core::model::SourceId;
 use lico_core::services::{
     GameEvent, Launcher, LibraryScanner, Registry, SystemClock, refresh_library,
@@ -63,6 +66,19 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
         output: Some(startup.paths.cache.join("last-game.log")),
     });
     let mut registry: Registry<dyn Launcher> = Registry::new();
+    if startup.config.source(SourceId::STEAM.as_str()).enabled {
+        registry.register(Arc::new(SteamLauncher {
+            // When lico starts Steam itself, Steam's (very chatty) output is not kept.
+            runner: Arc::new(SystemRunner::default()),
+            procs: Arc::new(ProcFs),
+            command: steam::steam_command(
+                std::env::var_os("PATH").as_deref(),
+                startup.paths.home.as_deref(),
+            ),
+            start_timeout: Duration::from_secs(startup.config.general.game_start_timeout_s),
+            poll_interval: steam::launch::DEFAULT_POLL_INTERVAL,
+        }))?;
+    }
     registry.register(Arc::new(NativeLauncher {
         runner,
         prefixes: startup.paths.data.join("prefixes"),
