@@ -60,11 +60,13 @@ export component ConsoleWindow inherits Window {
     in property <int> toast-kind;
     in property <string> toast-detail;
     in property <string> version;
+    in property <bool> dedicated-session;
 
     // A key press; returns true when it was used.
     callback key(string /* text */, bool /* ctrl */, bool /* alt */, bool /* shift */, bool /* meta */) -> bool;
     callback clicked(int /* zone */, int /* index */);
     callback play-clicked();
+    callback setting-clicked();
     callback panel-clicked(int /* line, -1 = outside */);
     callback menu-clicked(int /* index */);
     callback menu-close-clicked();
@@ -117,7 +119,12 @@ export component ConsoleWindow inherits Window {
 
     ScreenSlot {
         current: root.screen == 2;
-        SettingsScreen { version: root.version; }
+        SettingsScreen {
+            version: root.version;
+            dedicated-session: root.dedicated-session;
+            line-focused: root.screen == 2 && !root.menu-open && !root.dialog-open;
+            line-clicked => { root.setting-clicked(); }
+        }
     }
 
     SidePanel {

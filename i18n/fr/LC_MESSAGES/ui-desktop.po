@@ -12,26 +12,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:83
+#: crates/ui-desktop/ui/desktop.slint:84
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:85
+#: crates/ui-desktop/ui/desktop.slint:86
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:86
-#: crates/ui-desktop/ui/desktop.slint:86
+#: crates/ui-desktop/ui/desktop.slint:87
+#: crates/ui-desktop/ui/desktop.slint:87
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:87
-#: crates/ui-desktop/ui/desktop.slint:87
+#: crates/ui-desktop/ui/desktop.slint:88
+#: crates/ui-desktop/ui/desktop.slint:88
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:88
-#: crates/ui-desktop/ui/desktop.slint:88
+#: crates/ui-desktop/ui/desktop.slint:89
+#: crates/ui-desktop/ui/desktop.slint:89
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -42,11 +42,11 @@ msgstr ""
 "Configure tes émulateurs et les dossiers de tes ROM ; lico affichera "
 "ensuite les jeux en mode console."
 
-#: crates/ui-desktop/ui/desktop.slint:129
+#: crates/ui-desktop/ui/desktop.slint:130
 msgid "Find, version and restore the saves of your games."
 msgstr "Retrouver, versionner et restaurer les sauvegardes de tes jeux."
 
-#: crates/ui-desktop/ui/desktop.slint:133
+#: crates/ui-desktop/ui/desktop.slint:134
 msgid ""
 "Copy saves, store-less games, emulators and ROMs to your NAS and keep them "
 "in sync."
@@ -66,11 +66,11 @@ msgstr "Aucun jeu pour l'instant."
 msgid "This section arrives in a later version of lico."
 msgstr "Cette section arrive dans une prochaine version de lico."
 
-#: crates/ui-desktop/ui/settings.slint:39
+#: crates/ui-desktop/ui/settings.slint:42
 msgid "Emergency exit"
 msgstr "Sortie d'urgence"
 
-#: crates/ui-desktop/ui/settings.slint:42
+#: crates/ui-desktop/ui/settings.slint:45
 msgid ""
 "Leaves console mode at once, even when a game is stuck. Changes apply the "
 "next time console mode starts."
@@ -78,15 +78,15 @@ msgstr ""
 "Quitte tout de suite le mode console, même si un jeu est bloqué. Les "
 "changements s'appliquent au prochain démarrage du mode console."
 
-#: crates/ui-desktop/ui/settings.slint:46
+#: crates/ui-desktop/ui/settings.slint:49
 msgid "Keyboard: {}"
 msgstr "Clavier : {}"
 
-#: crates/ui-desktop/ui/settings.slint:49
+#: crates/ui-desktop/ui/settings.slint:52
 msgid "Gamepad: hold these buttons together"
 msgstr "Manette : maintenir ces boutons ensemble"
 
-#: crates/ui-desktop/ui/settings.slint:84
+#: crates/ui-desktop/ui/settings.slint:87
 msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
@@ -97,12 +97,13 @@ msgstr "Durée d'appui (secondes)"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: crates/ui-desktop/ui/settings.slint:109
-#: crates/ui-desktop/ui/settings.slint:109
+#: crates/ui-desktop/ui/mode-switch.slint:67
+#: crates/ui-desktop/ui/mode-switch.slint:67
+#: crates/ui-desktop/ui/mode-switch.slint:67
 msgid "Saved."
 msgstr "Enregistré."
 
-#: crates/ui-desktop/ui/settings.slint:110
+#: crates/ui-desktop/ui/settings.slint:113
 msgid "Choose at least two different buttons."
 msgstr "Choisis au moins deux boutons différents."
 
@@ -111,14 +112,15 @@ msgstr "Choisis au moins deux boutons différents."
 #: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
 #: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
 #: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
-#: crates/ui-desktop/ui/settings.slint:156
+#: crates/ui-desktop/ui/settings.slint:159
 msgid "About"
 msgstr "À propos"
 
-#: crates/ui-desktop/ui/settings.slint:157
+#: crates/ui-desktop/ui/settings.slint:160
 msgid "lico version {}"
 msgstr "lico version {}"
 
@@ -525,8 +527,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:84
-#: crates/ui-desktop/ui/desktop.slint:84
+#: crates/ui-desktop/ui/desktop.slint:85
+#: crates/ui-desktop/ui/desktop.slint:85
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -743,44 +745,115 @@ msgstr "Fond"
 
 #: crates/ui-desktop/ui/game-sheet.slint:167
 msgid "This file is not an image lico can show (use PNG or JPEG)."
-msgstr "Ce fichier n'est pas une image que lico sait afficher (utilisez du PNG ou du JPEG)."
+msgstr ""
+"Ce fichier n'est pas une image que lico sait afficher (utilisez du PNG ou du "
+"JPEG)."
 
 #: crates/ui-desktop/ui/game-sheet.slint:168
 msgid "No file dialog available: install kdialog or zenity."
-msgstr "Aucune fenêtre de choix de fichier disponible : installez kdialog ou zenity."
+msgstr ""
+"Aucune fenêtre de choix de fichier disponible : installez kdialog ou zenity."
 
-#: crates/ui-desktop/ui/settings.slint:118
+#: crates/ui-desktop/ui/settings.slint:121
 msgid "Artwork and game info"
 msgstr "Images et infos des jeux"
 
-#: crates/ui-desktop/ui/settings.slint:121
+#: crates/ui-desktop/ui/settings.slint:124
 msgid ""
 "Optional. Without keys, lico uses the artwork Steam and Heroic already "
 "downloaded. With them, missing covers, background images, genres and "
 "descriptions are fetched from the internet (genres become labels). Changes "
 "apply the next time console mode starts."
 msgstr ""
-"Facultatif. Sans clés, lico utilise les images déjà téléchargées par Steam "
-"et Heroic. Avec elles, les jaquettes, images de fond, genres et descriptions "
-"manquants sont récupérés sur internet (les genres deviennent des étiquettes). "
-"Les changements s'appliquent au prochain démarrage du mode console."
+"Facultatif. Sans clés, lico utilise les images déjà téléchargées par "
+"Steam et Heroic. Avec elles, les jaquettes, images de fond, genres et "
+"descriptions manquants sont récupérés sur internet (les genres deviennent "
+"des étiquettes). Les changements s'appliquent au prochain démarrage du "
+"mode console."
 
-#: crates/ui-desktop/ui/settings.slint:125
+#: crates/ui-desktop/ui/settings.slint:128
 msgid "SteamGridDB key"
 msgstr "Clé SteamGridDB"
 
-#: crates/ui-desktop/ui/settings.slint:126
+#: crates/ui-desktop/ui/settings.slint:129
 msgid "steamgriddb.com → Preferences → API"
 msgstr "steamgriddb.com → Preferences → API"
 
-#: crates/ui-desktop/ui/settings.slint:129
+#: crates/ui-desktop/ui/settings.slint:132
 msgid "IGDB client ID"
 msgstr "Identifiant client IGDB"
 
-#: crates/ui-desktop/ui/settings.slint:130
+#: crates/ui-desktop/ui/settings.slint:133
 msgid "Twitch developer app (api-docs.igdb.com)"
 msgstr "Application développeur Twitch (api-docs.igdb.com)"
 
-#: crates/ui-desktop/ui/settings.slint:133
+#: crates/ui-desktop/ui/settings.slint:136
 msgid "IGDB client secret"
 msgstr "Secret client IGDB"
+
+#: crates/ui-desktop/ui/mode-switch.slint:22
+msgid "Switch to console mode?"
+msgstr "Passer en mode console ?"
+
+#: crates/ui-desktop/ui/mode-switch.slint:24
+msgid ""
+"The desktop session closes: every open application is closed (save your work "
+"first). Console mode starts in a few seconds; leaving it brings the desktop "
+"back."
+msgstr ""
+"La session du bureau se ferme : toutes les applications ouvertes seront "
+"fermées (enregistre ton travail avant). Le mode console démarre en "
+"quelques secondes ; le quitter ramène le bureau."
+
+#: crates/ui-desktop/ui/mode-switch.slint:25
+msgid ""
+"lico starts fullscreen on top of the desktop. Your applications stay open."
+msgstr ""
+"lico s'ouvre en plein écran par-dessus le bureau. Tes applications restent "
+"ouvertes."
+
+#: crates/ui-desktop/ui/mode-switch.slint:26
+msgid "Switch"
+msgstr "Basculer"
+
+#: crates/ui-desktop/ui/mode-switch.slint:50
+msgid "Console mode"
+msgstr "Mode console"
+
+#: crates/ui-desktop/ui/mode-switch.slint:53
+msgid ""
+"Dedicated session: the desktop closes and console mode runs alone "
+"(recommended, best performance). On top of the desktop: lico runs fullscreen "
+"over your open applications (use it if the dedicated session does not work). "
+"Applies at the next switch."
+msgstr ""
+"Session dédiée : le bureau se ferme et le mode console tourne seul "
+"(recommandé, meilleures performances). Par-dessus le bureau : lico "
+"s'affiche en plein écran au-dessus de tes applications ouvertes (si la "
+"session dédiée ne fonctionne pas). S'applique au prochain passage en mode "
+"console."
+
+#: crates/ui-desktop/ui/mode-switch.slint:57
+msgid "Switch method"
+msgstr "Méthode de bascule"
+
+#: crates/ui-desktop/ui/mode-switch.slint:59
+msgid "Dedicated session"
+msgstr "Session dédiée"
+
+#: crates/ui-desktop/ui/mode-switch.slint:59
+msgid "On top of the desktop"
+msgstr "Par-dessus le bureau"
+
+#: crates/ui-desktop/ui/mode-switch.slint:71
+msgid ""
+"If Steam comes to the front when you press the Xbox button in a game: in "
+"Steam, Settings → Controller, turn off \"Guide button focuses Steam\"."
+msgstr ""
+"Si Steam passe au premier plan quand tu appuies sur le bouton Xbox en jeu : "
+"dans Steam, Paramètres → Manette, désactive « Le bouton Guide met Steam "
+"au premier plan »."
+
+#: crates/ui-desktop/ui/sidebar.slint:91
+msgid "Switch to console mode"
+msgstr "Passer en mode console"

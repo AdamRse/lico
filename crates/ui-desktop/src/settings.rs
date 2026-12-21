@@ -48,6 +48,10 @@ pub trait SettingsStore {
     fn api_keys(&self) -> ApiKeys;
     /// Saves the artwork API keys (trimmed); the error is shown to the user.
     fn set_api_keys(&self, keys: &ApiKeys) -> Result<(), String>;
+    /// Whether console mode uses the dedicated session (else on top of the desktop).
+    fn dedicated_session(&self) -> bool;
+    /// Saves the switch method; the error is shown to the user.
+    fn set_dedicated_session(&self, on: bool) -> Result<(), String>;
 }
 
 /// What the form shows: enabled flag, three combo indexes, hold in whole seconds.

@@ -53,6 +53,8 @@ pub struct Environment {
     pub session_name: Option<String>,
     /// A display server is reachable (`WAYLAND_DISPLAY` or `DISPLAY`).
     pub graphical: bool,
+    /// lico runs inside gamescope (`GAMESCOPE_WAYLAND_DISPLAY`), dedicated session or nested.
+    pub gamescope: bool,
 }
 
 impl Environment {
@@ -116,6 +118,7 @@ pub fn detect(probe: &dyn Probe) -> Environment {
         session_id,
         session_name,
         graphical: probe.var("WAYLAND_DISPLAY").is_some() || probe.var("DISPLAY").is_some(),
+        gamescope: probe.var("GAMESCOPE_WAYLAND_DISPLAY").is_some(),
     }
 }
 

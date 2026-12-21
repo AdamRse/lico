@@ -1,8 +1,9 @@
-// Settings section: gamepad emergency exit (buttons + hold time), keyboard shortcut (read
+// Settings section: console mode switch method, gamepad emergency exit (buttons + hold time), keyboard shortcut (read
 // only), and About with the "Made with Slint" attribution required by the license (D004).
 
 import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, Choice, ActionButton, TextField } from "@lico-ui";
 import { FormRow } from "common.slint";
+import { SwitchSettings } from "mode-switch.slint";
 
 // Settings saved separately from the emergency exit (artwork keys...).
 export global SettingsPage {
@@ -34,6 +35,8 @@ export component SettingsSection inherits VerticalLayout {
     alignment: start;
 
     TitleText { text: @tr("Settings"); }
+
+    SwitchSettings { }
 
     Panel {
         title: @tr("Emergency exit");

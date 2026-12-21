@@ -16,3 +16,14 @@ pub trait SessionBackend: Send + Sync {
     /// quits lico. May end the current graphical session.
     fn switch_to(&self, mode: Mode) -> CoreResult<()>;
 }
+
+/// Puts the console window above a running game and gives the screen back, when the compositor
+/// does not let a client do it by mapping its window again (KWin's focus stealing prevention).
+pub trait WindowStacking: Send + Sync {
+    /// Short name for logs (e.g. `kwin`).
+    fn name(&self) -> &str;
+    /// Activates lico's window above every other window.
+    fn raise(&self) -> CoreResult<()>;
+    /// Activates the window just below lico (the game).
+    fn lower(&self) -> CoreResult<()>;
+}

@@ -35,4 +35,4 @@ pub use repository::{
 };
 pub use saves::{SaveLocator, locate_saves};
 pub use scanner::LibraryScanner;
-pub use session::SessionBackend;
+pub use session::{SessionBackend, WindowStacking};

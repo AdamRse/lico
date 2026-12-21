@@ -1,10 +1,10 @@
-//! `SettingsStore` of the desktop UI on top of `config.toml` (comments kept, see
+//! `SettingsStore` of the desktop UI and `ConsoleSettings` of the console on top of `config.toml` (comments kept, see
 //! `storage::config::set_values`). Must not hold UI logic.
 
 use std::path::PathBuf;
 
-use storage::config::MetadataKeys;
 use storage::config::{self, EditValue};
+use storage::config::{MetadataKeys, SwitchMode};
 use ui_desktop::{ApiKeys, EmergencyExit, SettingsStore};
 
 /// Reads and edits the config file at `file`.
@@ -60,6 +60,26 @@ impl SettingsStore for ConfigSettings {
             ],
         )
         .map_err(|e| e.to_string())
+    }
+
+    fn dedicated_session(&self) -> bool {
+        config::load_or_init(&self.file).config.general.switch_mode == SwitchMode::DedicatedSession
+    }
+
+    fn set_dedicated_session(&self, on: bool) -> Result<(), String> {
+        let value = if on { "dedicated-session" } else { "fallback" };
+        config::set_values(
+            &self.file,
+            "general",
+            &[("switch_mode", EditValue::Str(value.to_owned()))],
+        )
+        .map_err(|e| e.to_string())
+    }
+}
+
+impl ui_console::ConsoleSettings for ConfigSettings {
+    fn set_dedicated_session(&self, on: bool) -> Result<(), String> {
+        SettingsStore::set_dedicated_session(self, on)
     }
 }
 

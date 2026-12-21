@@ -10,9 +10,10 @@ import { LibrarySection, GameRow, Labels } from "library.slint";
 import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulators.slint";
 import { LabelsSection, LabelPage, LabelRow, FilterRow, TagEdit, TagText } from "labels.slint";
 import { GameSheet, SheetLabel } from "game-sheet.slint";
+import { ModeSwitch, SwitchDialog } from "mode-switch.slint";
 
 export { SettingsPage, GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
-    TagEdit, TagText, GameSheet, SheetLabel }
+    TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -147,5 +148,10 @@ export component DesktopWindow inherits Window {
                 }
             }
         }
+    }
+
+    if ModeSwitch.confirm-open: SwitchDialog {
+        width: root.width;
+        height: root.height;
     }
 }

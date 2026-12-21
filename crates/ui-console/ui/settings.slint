@@ -1,10 +1,15 @@
-// Console settings screen: placeholder for now (version, where to change settings) and the
+// Console settings screen: switch method (dedicated session / on top of the desktop, changed
+// with Left/Right or A), a hint about Steam and the Xbox button, version, and the
 // "Made with Slint" attribution required by the Slint license (D004).
 
-import { Theme, TitleText, BodyText, MutedText, Panel, HintBar, SlintAttribution } from "@lico-ui";
+import { Theme, TitleText, BodyText, MutedText, Panel, HintBar, SlintAttribution, FocusFrame } from "@lico-ui";
 
 export component SettingsScreen inherits Rectangle {
     in property <string> version;
+    in property <bool> dedicated-session;
+    // The switch method line has the focus (screen shown, no menu or dialog over it).
+    in property <bool> line-focused;
+    callback line-clicked();
 
     VerticalLayout {
         padding: Theme.space-7 * 2;
@@ -14,10 +19,57 @@ export component SettingsScreen inherits Rectangle {
         TitleText { text: @tr("Settings"); }
 
         Panel {
+            title: @tr("Console mode");
+
+            FocusFrame {
+                height: Theme.control-height;
+                focused: root.line-focused;
+                radius: Theme.radius-button;
+                fill: Theme.surface-2;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-4;
+
+                    BodyText {
+                        text: @tr("Switch method");
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    BodyText {
+                        text: "‹  " + (root.dedicated-session ? @tr("Dedicated session") : @tr("On top of the desktop")) + "  ›";
+                        font-weight: Theme.weight-bold;
+                        vertical-alignment: center;
+                    }
+                }
+
+                TouchArea {
+                    clicked => { root.line-clicked(); }
+                }
+            }
+
+            MutedText {
+                text: root.dedicated-session
+                    ? @tr("The desktop closes while you play: best performance. Applies at the next switch.")
+                    : @tr("lico runs fullscreen over the desktop, your applications stay open. Use it if the dedicated session does not work. Applies at the next switch.");
+                wrap: word-wrap;
+            }
+        }
+
+        Panel {
+            title: @tr("Xbox button during a game");
+            MutedText {
+                text: @tr("If Steam comes to the front instead of lico's menu: in Steam, Settings → Controller, turn off \"Guide button focuses Steam\".");
+                wrap: word-wrap;
+            }
+        }
+
+        Panel {
             title: @tr("About");
             BodyText { text: @tr("lico version {}", root.version); }
             MutedText {
-                text: @tr("Settings are changed in the lico desktop window for now. More options will come here.");
+                text: @tr("Other settings are changed in the lico desktop window.");
                 wrap: word-wrap;
             }
         }
@@ -32,6 +84,6 @@ export component SettingsScreen inherits Rectangle {
         x: Theme.space-7;
         y: root.height - self.height - Theme.space-5;
         width: root.width - 2 * Theme.space-7;
-        hints: [{ glyph: "B", label: @tr("Back") }];
+        hints: [{ glyph: "A", label: @tr("Change") }, { glyph: "B", label: @tr("Back") }];
     }
 }

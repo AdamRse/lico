@@ -16,7 +16,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
 use crate::game_sheet::Sheet;
-use crate::generated::{DesktopWindow, SettingsPage};
+use crate::generated::{DesktopWindow, ModeSwitch, SettingsPage};
 use crate::labels_page::LabelSection;
 use crate::library::{FilePicker, Library};
 use crate::settings::{ApiKeys, BUTTONS, ComboForm, FormError, SettingsStore};
@@ -49,6 +49,8 @@ pub struct DesktopServices {
 pub struct DesktopOptions {
     pub language: String,
     pub version: String,
+    /// A dedicated session is installed and usable: choosing it makes switching close the desktop.
+    pub dedicated_available: bool,
 }
 
 /// Errors that stop the desktop UI.
@@ -133,6 +135,7 @@ pub fn run(
         }
     });
     let console = Arc::new(AtomicBool::new(false));
+    connect_mode_switch(&ui, &services, &options, Arc::clone(&console));
     forward_remote(&ui, events, Arc::clone(&console));
     ui.run()?;
     Ok(if console.load(Ordering::SeqCst) {
@@ -140,6 +143,43 @@ pub fn run(
     } else {
         DesktopExit::Closed
     })
+}
+
+/// The "switch to console mode" button (ends the window with `console` set) and the switch
+/// method setting (saved at once).
+fn connect_mode_switch(
+    ui: &DesktopWindow,
+    services: &Rc<DesktopServices>,
+    options: &DesktopOptions,
+    console: Arc<AtomicBool>,
+) {
+    let switch = ui.global::<ModeSwitch>();
+    let available = options.dedicated_available;
+    let dedicated = services.settings.dedicated_session();
+    switch.set_closes_apps(available && dedicated);
+    switch.set_method(if dedicated { 0 } else { 1 });
+    switch.on_switch_now(move || {
+        tracing::info!("switch to console mode asked from the desktop window");
+        console.store(true, Ordering::SeqCst);
+        let _ = slint::quit_event_loop();
+    });
+    let weak = ui.as_weak();
+    let s = Rc::clone(services);
+    switch.on_method_changed(move |method| {
+        let Some(ui) = weak.upgrade() else { return };
+        let switch = ui.global::<ModeSwitch>();
+        switch.set_closes_apps(available && method == 0);
+        match s.settings.set_dedicated_session(method == 0) {
+            Ok(()) => {
+                tracing::info!(dedicated = method == 0, "switch method saved");
+                switch.set_method_status(1);
+            }
+            Err(err) => {
+                switch.set_method_detail(err.as_str().into());
+                switch.set_method_status(2);
+            }
+        }
+    });
 }
 
 fn load_settings(ui: &DesktopWindow, store: &dyn SettingsStore) {

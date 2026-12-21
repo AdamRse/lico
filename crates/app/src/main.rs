@@ -38,7 +38,9 @@ fn main() -> Result<()> {
         tracing::info!("lico is already running: woke it up");
         return Ok(());
     };
-    let backend = modes::backend(&startup, cli.forwarded_args(), cli.windowed || cli.demo);
+    let sessions =
+        modes::Sessions::detect(&startup, cli.forwarded_args(), cli.windowed || cli.demo);
+    let backend = sessions.pick(startup.config.general.switch_mode);
     // Console mode asked from the desktop session while a dedicated session exists: switch to
     // it instead of running fullscreen on top of the desktop.
     if startup.mode == Mode::Console && backend.current_mode()? == Mode::Desktop {
@@ -50,20 +52,31 @@ fn main() -> Result<()> {
     games::refresh(&startup, &scanners);
     match startup.mode {
         Mode::Console => {
-            run_console(startup, cli.windowed)?;
+            run_console(startup, cli.windowed, modes::stacking(&sessions.env))?;
             // Leaving console mode (menu or emergency exit) always goes back to the desktop.
             backend.switch_to(Mode::Desktop)?;
         }
         Mode::Desktop => {
-            if run_desktop(startup, scanners)? == ui_desktop::DesktopExit::Console {
-                backend.switch_to(Mode::Console)?;
+            let config_file = startup.paths.config_file();
+            let dedicated = sessions.dedicated_available();
+            if run_desktop(startup, scanners, dedicated)? == ui_desktop::DesktopExit::Console {
+                // The switch method may have been changed in the window.
+                let method = storage::config::load_or_init(&config_file)
+                    .config
+                    .general
+                    .switch_mode;
+                sessions.pick(method).switch_to(Mode::Console)?;
             }
         }
     }
     Ok(())
 }
 
-fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
+fn run_console(
+    mut startup: startup::Startup,
+    windowed: bool,
+    stacking: Option<Arc<dyn lico_core::services::WindowStacking>>,
+) -> Result<()> {
     let input = startup
         .input
         .take()
@@ -80,6 +93,10 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
         control: Arc::new(control),
         power: Arc::new(session::SystemdPower),
         clock: Arc::new(SystemClock),
+        stacking,
+        settings: Rc::new(settings::ConfigSettings {
+            file: startup.paths.config_file(),
+        }),
     };
     let options = ui_console::ConsoleOptions {
         windowed,
@@ -88,6 +105,8 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
         recent: std::time::Duration::from_secs(
             startup.config.general.recently_played_days * 86_400,
         ),
+        dedicated_session: startup.config.general.switch_mode
+            == storage::config::SwitchMode::DedicatedSession,
     };
     ui_console::run(
         services,
@@ -105,6 +124,7 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
 fn run_desktop(
     startup: startup::Startup,
     scanners: lico_core::services::Registry<dyn lico_core::services::LibraryScanner>,
+    dedicated_available: bool,
 ) -> Result<ui_desktop::DesktopExit> {
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
@@ -124,6 +144,7 @@ fn run_desktop(
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
+        dedicated_available,
     };
     let exit = ui_desktop::run(services, options, startup.events)?;
     // Free the socket now: the console lico started by the switch waits for it.

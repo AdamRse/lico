@@ -5,11 +5,12 @@
 
 mod art;
 pub mod library;
+mod overlay;
 mod shell;
 pub mod state;
 mod view;
 
-pub use shell::{ConsoleError, ConsoleOptions, ConsoleServices, run};
+pub use shell::{ConsoleError, ConsoleOptions, ConsoleServices, ConsoleSettings, run};
 
 // Generated code: not subject to the workspace lints (`unsafe` comes from Slint's macros, D015).
 #[allow(clippy::all, clippy::unwrap_used, clippy::expect_used, unsafe_code)]

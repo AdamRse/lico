@@ -1,0 +1,74 @@
+// Switching to console mode from the desktop window: the sidebar button, its confirmation
+// (open apps close with the dedicated session) and the switch method setting.
+
+import { Theme, ConfirmDialog, MutedText, Panel, Choice } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+export global ModeSwitch {
+    // The dedicated session is used: switching closes the desktop and its apps.
+    in property <bool> closes-apps;
+    in-out property <bool> confirm-open;
+    // Switch method setting: 0 dedicated session, 1 on top of the desktop.
+    in-out property <int> method;
+    // 0 nothing, 1 saved, 2 save failed (see method-detail).
+    in property <int> method-status;
+    in property <string> method-detail;
+    callback switch-now();
+    callback method-changed(int);
+}
+
+// Confirmation shown before switching.
+export component SwitchDialog inherits ConfirmDialog {
+    title: @tr("Switch to console mode?");
+    message: ModeSwitch.closes-apps
+        ? @tr("The desktop session closes: every open application is closed (save your work first). Console mode starts in a few seconds; leaving it brings the desktop back.")
+        : @tr("lico starts fullscreen on top of the desktop. Your applications stay open.");
+    confirm-text: @tr("Switch");
+    destructive: ModeSwitch.closes-apps;
+    focused-button: 1;
+    confirmed => {
+        ModeSwitch.confirm-open = false;
+        ModeSwitch.switch-now();
+    }
+    cancelled => { ModeSwitch.confirm-open = false; }
+
+    // Keyboard: Left/Right pick a button, Enter/Space runs it, Escape cancels.
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow { root.focused-button = 0; return accept; }
+            if event.text == Key.RightArrow { root.focused-button = 1; return accept; }
+            if event.text == Key.Return || event.text == " " { root.activate(); return accept; }
+            if event.text == Key.Escape { root.cancelled(); return accept; }
+            accept
+        }
+    }
+}
+
+// Settings panel: how console mode runs.
+export component SwitchSettings inherits Panel {
+    title: @tr("Console mode");
+
+    MutedText {
+        text: @tr("Dedicated session: the desktop closes and console mode runs alone (recommended, best performance). On top of the desktop: lico runs fullscreen over your open applications (use it if the dedicated session does not work). Applies at the next switch.");
+        wrap: word-wrap;
+    }
+    FormRow {
+        label: @tr("Switch method");
+        Choice {
+            options: [@tr("Dedicated session"), @tr("On top of the desktop")];
+            index <=> ModeSwitch.method;
+            changed(i) => { ModeSwitch.method-changed(i); }
+        }
+    }
+    if ModeSwitch.method-status != 0: Text {
+        font-size: Theme.size-body;
+        color: ModeSwitch.method-status == 1 ? Theme.success : Theme.danger;
+        text: ModeSwitch.method-status == 1 ? @tr("Saved.") : @tr("Could not save: {}", ModeSwitch.method-detail);
+        wrap: word-wrap;
+    }
+    MutedText {
+        text: @tr("If Steam comes to the front when you press the Xbox button in a game: in Steam, Settings → Controller, turn off \"Guide button focuses Steam\".");
+        wrap: word-wrap;
+    }
+}

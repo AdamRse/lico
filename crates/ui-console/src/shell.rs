@@ -2,7 +2,7 @@
 //! `State::handle` and applies its effects through the services (launch, quit, power).
 //! Events from other threads go through a channel; `invoke_pump` wakes the event loop (no polling).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -12,15 +12,20 @@ use input::{InputEvent, InputService, Modifiers, RemoteCommand};
 use lico_core::model::{GameArt, GameId, TagContext};
 use lico_core::services::{
     Clock, FilterRepository, GameControl, GameEvent, GameRepository, PlayHistory, PowerControl,
-    set_label,
+    WindowStacking, set_label,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::art::ArtStore;
 use crate::generated::ConsoleWindow;
 use crate::library::{Entry, Library, Views};
+use crate::overlay::{Placement, WindowOp};
 use crate::state::{Effect, State, Zone};
 use crate::view;
+
+/// Second raise over a game: Steam puts its own window on top when it sees the Guide button
+/// (its "Guide button focuses Steam" setting), shortly after lico raised itself.
+const RERAISE_DELAY: Duration = Duration::from_millis(700);
 
 /// How long a toast stays on screen.
 const TOAST_DURATION: Duration = Duration::from_secs(5);
@@ -34,6 +39,15 @@ pub struct ConsoleServices {
     pub control: Arc<dyn GameControl>,
     pub power: Arc<dyn PowerControl>,
     pub clock: Arc<dyn Clock>,
+    /// Compositor help to put the window over a game (KWin); `None` = hide/show the window.
+    pub stacking: Option<Arc<dyn WindowStacking>>,
+    pub settings: Rc<dyn ConsoleSettings>,
+}
+
+/// Settings the console can change (implemented by the app on `config.toml`).
+pub trait ConsoleSettings {
+    /// Saves the switch method (`true` = dedicated session); the error is shown to the user.
+    fn set_dedicated_session(&self, on: bool) -> Result<(), String>;
 }
 
 /// Console start options.
@@ -46,6 +60,8 @@ pub struct ConsoleOptions {
     pub version: String,
     /// How far back "recently played" goes.
     pub recent: Duration,
+    /// Switch method from config (`true` = dedicated session).
+    pub dedicated_session: bool,
 }
 
 /// Errors that stop the console UI.
@@ -87,19 +103,29 @@ pub fn run(
         load_entries(&services),
         views(&services, options.recent, true),
     );
+    let mut state = State::new(library);
+    state.dedicated_session = options.dedicated_session;
     let shell = Rc::new(RefCell::new(Shell {
         recent: options.recent,
         ui: ui.as_weak(),
-        state: State::new(library),
+        state,
         services,
         input,
         events: receiver,
         toast_timer: Timer::default(),
         art: ArtStore::default(),
+        placement: Rc::new(Cell::new(Placement::Normal)),
+        raise_timer: Timer::default(),
+        quitting: false,
+        fullscreen: !options.windowed,
     }));
     shell.borrow().render(true);
     connect_callbacks(&ui, &shell);
-    ui.run()?;
+    ui.show()?;
+    // Not `run_event_loop`: the window is hidden while a game has the screen, and that must
+    // not end the loop.
+    slint::run_event_loop_until_quit()?;
+    ui.hide()?;
     Ok(())
 }
 
@@ -175,6 +201,13 @@ fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
         shell.render(changed);
     });
     let s = Rc::clone(shell);
+    ui.on_setting_clicked(move || {
+        let mut shell = s.borrow_mut();
+        let effects = shell.state.click_setting();
+        shell.apply(effects);
+        shell.render(false);
+    });
+    let s = Rc::clone(shell);
     ui.on_play_clicked(move || s.borrow_mut().nav(input::NavAction::Confirm));
     let s = Rc::clone(shell);
     ui.on_menu_clicked(move |index| {
@@ -208,6 +241,12 @@ struct Shell {
     events: Receiver<UiEvent>,
     toast_timer: Timer,
     art: ArtStore,
+    /// Window placement relative to the running game (see `overlay`).
+    placement: Rc<Cell<Placement>>,
+    raise_timer: Timer,
+    fullscreen: bool,
+    /// "Quit game" was confirmed: stay over the game until it has ended.
+    quitting: bool,
 }
 
 impl Shell {
@@ -291,6 +330,9 @@ impl Shell {
     }
 
     fn on_game(&mut self, event: GameEvent) {
+        if !matches!(event, GameEvent::Started(_)) {
+            self.quitting = false;
+        }
         match event {
             GameEvent::Started(id) => self.state.set_running(Some(id)),
             GameEvent::Ended { game, played, code } => {
@@ -315,11 +357,10 @@ impl Shell {
         for effect in effects {
             match effect {
                 Effect::Launch(id) => self.launch(&id),
-                Effect::QuitGame => {
-                    if let Err(err) = self.services.control.quit() {
-                        self.toast(3, &err.to_string());
-                    }
-                }
+                Effect::QuitGame => match self.services.control.quit() {
+                    Ok(()) => self.quitting = true,
+                    Err(err) => self.toast(3, &err.to_string()),
+                },
                 Effect::Power(action) => {
                     if let Err(err) = self.services.power.request(action) {
                         self.toast(3, &err.to_string());
@@ -337,6 +378,14 @@ impl Shell {
                     }
                 }
                 Effect::AnotherGameRunning => self.toast(1, ""),
+                Effect::SetSwitchMode(on) => match self.services.settings.set_dedicated_session(on)
+                {
+                    Ok(()) => tracing::info!(dedicated = on, "switch method saved"),
+                    Err(err) => {
+                        self.state.dedicated_session = !on;
+                        self.toast(3, &err);
+                    }
+                },
                 Effect::SaveSort(order) => {
                     if let Err(err) = self.services.filters.set_sort_order(order) {
                         tracing::warn!(%err, "cannot remember the sort order");
@@ -401,6 +450,63 @@ impl Shell {
         }
         self.input
             .set_navigation_paused(self.state.navigation_paused());
+        self.place_window();
+    }
+
+    /// Raises the window once more after `RERAISE_DELAY` if the menu is still open over the game.
+    fn reraise_later(&self, stacking: Arc<dyn WindowStacking>) {
+        let placement = Rc::clone(&self.placement);
+        self.raise_timer
+            .start(TimerMode::SingleShot, RERAISE_DELAY, move || {
+                if placement.get() == Placement::Raised
+                    && let Err(err) = stacking.raise()
+                {
+                    tracing::warn!(%err, "cannot raise the window again");
+                }
+            });
+    }
+
+    /// Brings the window over the running game when the menu or a dialog opens, hides it when
+    /// they close, shows it again when the game ends.
+    fn place_window(&self) {
+        let overlay = self.state.menu.is_some() || self.state.dialog.is_some() || self.quitting;
+        let (placement, op) = self
+            .placement
+            .get()
+            .update(self.state.running.is_some(), overlay);
+        self.placement.set(placement);
+        let (Some(op), Some(ui)) = (op, self.ui.upgrade()) else {
+            return;
+        };
+        tracing::debug!(?op, "console window placement");
+        if let Some(stacking) = &self.services.stacking {
+            let asked = match op {
+                WindowOp::Raise | WindowOp::Show => stacking.raise(),
+                WindowOp::Hide => stacking.lower(),
+            };
+            match asked {
+                Ok(()) => {
+                    if op == WindowOp::Raise {
+                        self.reraise_later(Arc::clone(stacking));
+                    }
+                    return;
+                }
+                Err(err) => tracing::warn!(%err, via = stacking.name(), "cannot move the window"),
+            }
+        }
+        // Mapping the window again puts it on top (gamescope focuses the newest window).
+        let show = || {
+            ui.show()
+                .map(|()| ui.window().set_fullscreen(self.fullscreen))
+        };
+        let result = match op {
+            WindowOp::Raise => ui.hide().and_then(|()| show()),
+            WindowOp::Hide => ui.hide(),
+            WindowOp::Show => show(),
+        };
+        if let Err(err) = result {
+            tracing::warn!(%err, ?op, "cannot move the console window");
+        }
     }
 }
 

@@ -92,19 +92,18 @@ msgstr "Choisir"
 msgid "Close"
 msgstr "Fermer"
 
-#: crates/ui-console/ui/settings.slint:14 crates/ui-console/ui/texts.slint:49
+#: crates/ui-console/ui/settings.slint:19 crates/ui-console/ui/texts.slint:49
 msgid "Settings"
 msgstr "Paramètres"
 
-#: crates/ui-console/ui/settings.slint:17
+#: crates/ui-console/ui/settings.slint:69
 msgid "About"
 msgstr "À propos"
 
-#: crates/ui-console/ui/settings.slint:18
+#: crates/ui-console/ui/settings.slint:70
 msgid "lico version {}"
 msgstr "lico version {}"
 
-#: crates/ui-console/ui/settings.slint:20
 msgid ""
 "Settings are changed in the lico desktop window for now. More options will "
 "come here."
@@ -290,3 +289,56 @@ msgstr "Nom"
 #: crates/ui-console/ui/texts.slint:36
 msgid "Never played"
 msgstr "Jamais joués"
+
+#: crates/ui-console/ui/settings.slint:22
+msgid "Console mode"
+msgstr "Mode console"
+
+#: crates/ui-console/ui/settings.slint:36
+msgid "Switch method"
+msgstr "Méthode de bascule"
+
+#: crates/ui-console/ui/settings.slint:41
+msgid "Dedicated session"
+msgstr "Session dédiée"
+
+#: crates/ui-console/ui/settings.slint:41
+msgid "On top of the desktop"
+msgstr "Par-dessus le bureau"
+
+#: crates/ui-console/ui/settings.slint:54
+msgid ""
+"The desktop closes while you play: best performance. Applies at the next "
+"switch."
+msgstr ""
+"Le bureau se ferme pendant que tu joues : meilleures performances. "
+"S'applique au prochain passage en mode console."
+
+#: crates/ui-console/ui/settings.slint:55
+msgid ""
+"lico runs fullscreen over the desktop, your applications stay open. Use it "
+"if the dedicated session does not work. Applies at the next switch."
+msgstr ""
+"lico s'affiche en plein écran par-dessus le bureau, tes applications "
+"restent ouvertes. À utiliser si la session dédiée ne fonctionne pas. "
+"S'applique au prochain passage en mode console."
+
+#: crates/ui-console/ui/settings.slint:61
+msgid "Xbox button during a game"
+msgstr "Bouton Xbox pendant un jeu"
+
+#: crates/ui-console/ui/settings.slint:63
+msgid ""
+"If Steam comes to the front instead of lico's menu: in Steam, Settings → "
+"Controller, turn off \"Guide button focuses Steam\"."
+msgstr ""
+"Si Steam passe devant au lieu du menu de lico : dans Steam, Paramètres → "
+"Manette, désactive « Le bouton Guide met Steam au premier plan »."
+
+#: crates/ui-console/ui/settings.slint:72
+msgid "Other settings are changed in the lico desktop window."
+msgstr "Les autres réglages se changent dans la fenêtre bureau de lico."
+
+#: crates/ui-console/ui/settings.slint:87
+msgid "Change"
+msgstr "Changer"

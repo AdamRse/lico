@@ -309,3 +309,32 @@ fn click_focuses_then_confirms() {
     assert_eq!(s.screen(), Screen::Game);
     assert_eq!(s.page, Some(5));
 }
+
+#[test]
+fn settings_toggle_the_switch_method() {
+    let mut state = State::new(Library::default());
+    state.handle(NavAction::Guide);
+    let settings = state
+        .menu
+        .as_ref()
+        .unwrap()
+        .items
+        .iter()
+        .position(|i| *i == MenuItem::Settings)
+        .unwrap();
+    for _ in 0..settings {
+        state.handle(NavAction::Down);
+    }
+    state.handle(NavAction::Confirm);
+    assert_eq!(state.screen(), Screen::Settings);
+    assert_eq!(
+        state.handle(NavAction::Right),
+        vec![Effect::SetSwitchMode(false)]
+    );
+    assert!(!state.dedicated_session);
+    assert_eq!(state.click_setting(), vec![Effect::SetSwitchMode(true)]);
+    assert!(state.handle(NavAction::Up).is_empty());
+    state.handle(NavAction::Back);
+    assert_eq!(state.screen(), Screen::Library);
+    assert!(state.click_setting().is_empty());
+}

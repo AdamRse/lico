@@ -1,6 +1,8 @@
-// Sidebar of the desktop window: one entry per section, mouse and keyboard (Up/Down, Tab).
+// Sidebar of the desktop window: one entry per section, mouse and keyboard (Up/Down, Tab),
+// and the "switch to console mode" button at the bottom.
 
-import { Theme } from "@lico-ui";
+import { Theme, ActionButton } from "@lico-ui";
+import { ModeSwitch } from "mode-switch.slint";
 
 export struct SectionItem {
     label: string,
@@ -79,5 +81,14 @@ export component Sidebar inherits Rectangle {
                 }
             }
         }
+    }
+
+    ActionButton {
+        x: Theme.space-4;
+        y: root.height - self.height - Theme.space-4;
+        width: root.width - 2 * Theme.space-4;
+        height: Theme.control-height;
+        text: @tr("Switch to console mode");
+        clicked => { ModeSwitch.confirm-open = true; }
     }
 }

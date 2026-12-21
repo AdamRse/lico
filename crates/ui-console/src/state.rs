@@ -96,6 +96,8 @@ pub enum Effect {
     AnotherGameRunning,
     /// The user picked a sort order: remember it.
     SaveSort(SortOrder),
+    /// The user changed the switch method in console settings (`true` = dedicated session).
+    SetSwitchMode(bool),
     /// Add (`on`) or remove a label on a game, then reload the library.
     SetLabel {
         game: GameId,
@@ -118,6 +120,8 @@ pub struct State {
     pub menu: Option<Menu>,
     pub dialog: Option<Dialog>,
     pub running: Option<GameId>,
+    /// Settings screen: console mode uses the dedicated session (else on top of the desktop).
+    pub dedicated_session: bool,
 }
 
 impl State {
@@ -133,6 +137,7 @@ impl State {
             menu: None,
             dialog: None,
             running: None,
+            dedicated_session: true,
         };
         state.zone = state.default_zone();
         state
@@ -193,12 +198,7 @@ impl State {
         match self.screen() {
             Screen::Library => self.handle_library(action),
             Screen::Game => self.handle_page(action),
-            Screen::Settings => {
-                if action == NavAction::Back {
-                    self.stack.pop();
-                }
-                Vec::new()
-            }
+            Screen::Settings => self.handle_settings(action),
         }
     }
 
@@ -319,6 +319,29 @@ impl State {
             MenuItem::PowerOff => self.dialog = confirm(Confirm::Power(PowerAction::PowerOff)),
         }
         Vec::new()
+    }
+
+    /// Settings screen: one line (switch method), changed with Left/Right/Confirm.
+    fn handle_settings(&mut self, action: NavAction) -> Vec<Effect> {
+        match action {
+            NavAction::Back => {
+                self.stack.pop();
+                Vec::new()
+            }
+            NavAction::Left | NavAction::Right | NavAction::Confirm => {
+                self.dedicated_session = !self.dedicated_session;
+                vec![Effect::SetSwitchMode(self.dedicated_session)]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Mouse click on the settings line.
+    pub fn click_setting(&mut self) -> Vec<Effect> {
+        if self.screen() != Screen::Settings || self.menu.is_some() || self.dialog.is_some() {
+            return Vec::new();
+        }
+        self.handle(NavAction::Confirm)
     }
 
     fn handle_page(&mut self, action: NavAction) -> Vec<Effect> {
