@@ -1,0 +1,19 @@
+{
+  "defaultSettings": {
+    "language": "fr",
+    "defaultInstallPath": "@GAMES@",
+    "winePrefix": "/games/Prefixes/default",
+    "wineVersion": {
+      "bin": "/heroic/tools/proton/GE-Proton-latest/proton",
+      "name": "GE-Proton-latest",
+      "type": "proton"
+    },
+    "enableEsync": true,
+    "enableFsync": true,
+    "useGameMode": false,
+    "enviromentOptions": [],
+    "wrapperOptions": [],
+    "altGogdlBin": ""
+  },
+  "version": "v0"
+}

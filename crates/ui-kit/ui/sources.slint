@@ -5,7 +5,9 @@ export global Sources {
     public pure function name(id: string) -> string {
         if id == "" { return @tr("All"); }
         if id == "steam" { return "Steam"; }
-        if id == "heroic" { return "Heroic"; }
+        if id == "epic" { return "Epic"; }
+        if id == "gog" { return "GOG"; }
+        if id == "amazon" { return "Amazon"; }
         if id == "emulator" { return @tr("Retro"); }
         if id == "native" { return @tr("Store-less"); }
         id

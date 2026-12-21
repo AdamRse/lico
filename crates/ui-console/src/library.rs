@@ -8,9 +8,11 @@ use lico_core::model::{Game, GameId, PlayStats, SourceId};
 pub const RECENT_COUNT: usize = 6;
 
 /// Display order of known sources in the filter row; other sources follow alphabetically.
-const SOURCE_ORDER: [SourceId; 4] = [
+const SOURCE_ORDER: [SourceId; 6] = [
     SourceId::STEAM,
-    SourceId::HEROIC,
+    SourceId::EPIC,
+    SourceId::GOG,
+    SourceId::AMAZON,
     SourceId::EMULATOR,
     SourceId::NATIVE,
 ];

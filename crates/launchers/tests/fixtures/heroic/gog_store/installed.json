@@ -1,0 +1,32 @@
+{
+  "installed": [
+    {
+      "platform": "linux",
+      "executable": "",
+      "install_path": "@GAMES@/Desperados Wanted Dead or Alive",
+      "install_size": "1.85 GiB",
+      "is_dlc": false,
+      "version": "1.0.2-THQN",
+      "appName": "1207658926",
+      "installedDLCs": [],
+      "language": "en-US"
+    },
+    {
+      "platform": "windows",
+      "executable": "",
+      "install_path": "@GAMES@/IXION",
+      "install_size": "11.58 GiB",
+      "is_dlc": false,
+      "version": "1.0.6.5",
+      "appName": "2014295976",
+      "installedDLCs": [],
+      "language": "en-US"
+    },
+    {
+      "platform": "windows",
+      "install_path": "@GAMES@/Unknown Title Game",
+      "is_dlc": false,
+      "appName": "1111"
+    }
+  ]
+}

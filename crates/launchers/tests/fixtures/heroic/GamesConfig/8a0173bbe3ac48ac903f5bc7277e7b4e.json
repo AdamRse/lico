@@ -1,0 +1,20 @@
+{
+  "8a0173bbe3ac48ac903f5bc7277e7b4e": {
+    "autoInstallDxvk": true,
+    "enableEsync": true,
+    "enableFsync": false,
+    "showFps": true,
+    "useGameMode": true,
+    "enviromentOptions": [{ "key": "MY_VAR", "value": "a b" }, { "key": " ", "value": "ignored" }],
+    "wrapperOptions": [{ "exe": "/usr/bin/mangohud", "args": "--dlsym" }],
+    "language": "",
+    "wineVersion": {
+      "bin": "/heroic/tools/proton/GE-Proton-latest/proton",
+      "name": "GE-Proton-latest",
+      "type": "proton"
+    },
+    "winePrefix": "/games/Prefixes/Alba - A Wildlife Adventure"
+  },
+  "version": "v0",
+  "explicit": true
+}

@@ -1,4 +1,4 @@
-//! `Game`, its stable `GameId` and the open-ended `SourceId` (steam, heroic, emulator, native...).
+//! `Game`, its stable `GameId` and the open-ended `SourceId` (steam, epic, gog, amazon, emulator, native...).
 //! New sources need no edit here: any string is a valid source id; constants are conveniences.
 
 use std::borrow::Cow;
@@ -14,7 +14,12 @@ pub struct SourceId(Cow<'static, str>);
 
 impl SourceId {
     pub const STEAM: SourceId = SourceId(Cow::Borrowed("steam"));
-    pub const HEROIC: SourceId = SourceId(Cow::Borrowed("heroic"));
+    /// Epic Games Store, through Heroic.
+    pub const EPIC: SourceId = SourceId(Cow::Borrowed("epic"));
+    /// GOG, through Heroic.
+    pub const GOG: SourceId = SourceId(Cow::Borrowed("gog"));
+    /// Amazon (Prime Gaming), through Heroic.
+    pub const AMAZON: SourceId = SourceId(Cow::Borrowed("amazon"));
     pub const EMULATOR: SourceId = SourceId(Cow::Borrowed("emulator"));
     pub const NATIVE: SourceId = SourceId(Cow::Borrowed("native"));
 
@@ -40,7 +45,7 @@ impl fmt::Display for SourceId {
 pub struct GameId(String);
 
 impl GameId {
-    /// Builds the id from the source and the source-specific id (Steam appid, Heroic app name, ROM path...).
+    /// Builds the id from the source and the source-specific id (Steam appid, Epic/GOG/Amazon app name, ROM path...).
     pub fn new(source: &SourceId, external_id: &str) -> Self {
         Self(format!("{source}:{external_id}"))
     }
@@ -74,7 +79,7 @@ impl fmt::Display for GameId {
 pub struct Game {
     pub id: GameId,
     pub source: SourceId,
-    /// Source-specific id (Steam appid, Heroic app name, ROM path...).
+    /// Source-specific id (Steam appid, Epic/GOG/Amazon app name, ROM path...).
     pub external_id: String,
     pub title: String,
     pub installed: bool,

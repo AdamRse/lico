@@ -77,7 +77,7 @@ fn upsert_replaces_and_games_are_sorted() {
     game.attributes.clear();
     game.labels.set_auto(["Puzzle", "Sci-fi"]);
     db.upsert_game(&game).unwrap();
-    db.upsert_game(&Game::new(SourceId::HEROIC, "fn", "alan wake"))
+    db.upsert_game(&Game::new(SourceId::EPIC, "fn", "alan wake"))
         .unwrap();
 
     let all = db.games().unwrap();

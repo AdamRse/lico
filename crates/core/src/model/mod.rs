@@ -14,6 +14,6 @@ pub use game::{Game, GameId, SourceId};
 pub use label::{Label, LabelKind, LabelSet, label_key};
 pub use launch::{CommandTemplate, LaunchSpec, TemplateVars};
 pub use media::{Artwork, ArtworkKind, Metadata};
-pub use native::{DetectedRunner, NativeGame, RunnerKind};
+pub use native::{DetectedRunner, NativeGame, RunnerKind, split_args};
 pub use play::{Mode, PlaySession, PlayStats};
 pub use save::{SaveLocation, SaveOrigin, resolve_save_locations};

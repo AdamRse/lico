@@ -24,14 +24,8 @@ const STEAM: [&str; 12] = [
     "Lumen Drift",
     "Paper Kingdoms",
 ];
-const HEROIC: [&str; 6] = [
-    "Quiet Comet",
-    "Rust & Rose",
-    "The Last Lighthouse",
-    "Moss Engine",
-    "Granite Hearts",
-    "Ember Valley",
-];
+const EPIC: [&str; 3] = ["Quiet Comet", "Rust & Rose", "The Last Lighthouse"];
+const GOG: [&str; 3] = ["Moss Engine", "Granite Hearts", "Ember Valley"];
 const EMULATOR: [&str; 5] = [
     "Super Bolt Bros",
     "Cave Story Tales",
@@ -44,7 +38,8 @@ const EMULATOR: [&str; 5] = [
 pub fn seed(db: &Database) -> CoreResult<()> {
     let sources = [
         (SourceId::STEAM, &STEAM[..]),
-        (SourceId::HEROIC, &HEROIC[..]),
+        (SourceId::EPIC, &EPIC[..]),
+        (SourceId::GOG, &GOG[..]),
         (SourceId::EMULATOR, &EMULATOR[..]),
     ];
     for (source, titles) in sources {
@@ -58,7 +53,7 @@ pub fn seed(db: &Database) -> CoreResult<()> {
     let now = SystemTime::now();
     let played = [
         ("steam:demo-0", 2, 95),
-        ("heroic:demo-2", 26, 40),
+        ("epic:demo-2", 26, 40),
         ("emulator:demo-1", 72, 12),
         ("steam:demo-4", 200, 310),
     ];
@@ -93,7 +88,10 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
         seed(&db).unwrap();
         let games = db.games().unwrap();
-        assert_eq!(games.len(), STEAM.len() + HEROIC.len() + EMULATOR.len() + 2);
+        assert_eq!(
+            games.len(),
+            STEAM.len() + EPIC.len() + GOG.len() + EMULATOR.len() + 2
+        );
         let id = lico_core::model::GameId::parse("steam:demo-0").unwrap();
         assert_eq!(db.play_stats(&id).unwrap().sessions, 1);
     }

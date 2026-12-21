@@ -1,0 +1,7 @@
+{
+  "games": [
+    { "app_name": "gog-redist", "title": "Galaxy Common Redistributables", "runner": "gog" },
+    { "app_name": "1207658926", "title": "Desperados: Wanted Dead or Alive", "runner": "gog" }
+  ],
+  "__timestamp": 1
+}

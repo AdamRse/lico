@@ -1,0 +1,29 @@
+{
+  "8a0173bbe3ac48ac903f5bc7277e7b4e": {
+    "app_name": "8a0173bbe3ac48ac903f5bc7277e7b4e",
+    "can_run_offline": true,
+    "executable": "Alba.exe",
+    "install_path": "@GAMES@/AlbaAWildlifeAdventusiuFk",
+    "is_dlc": false,
+    "platform": "Windows",
+    "requires_ot": false,
+    "title": "Alba - A Wildlife Adventure",
+    "version": "1.2.4_UnityPatch"
+  },
+  "dlc0001": {
+    "app_name": "dlc0001",
+    "can_run_offline": true,
+    "install_path": "@GAMES@/AlbaAWildlifeAdventusiuFk",
+    "is_dlc": true,
+    "platform": "Windows",
+    "title": "Alba Soundtrack"
+  },
+  "gone0001": {
+    "app_name": "gone0001",
+    "can_run_offline": false,
+    "install_path": "@GAMES@/Deleted",
+    "is_dlc": false,
+    "platform": "Windows",
+    "title": "Deleted By Hand"
+  }
+}

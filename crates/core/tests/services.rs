@@ -61,9 +61,9 @@ fn scanned_game_is_launched_through_registry() {
 fn launcher_rejects_other_sources_and_bad_templates() {
     let runner = Arc::new(RecordingRunner::default());
     let launcher = steam_launcher(runner.clone());
-    let heroic = Game::new(SourceId::HEROIC, "Fortnite", "Fortnite");
+    let epic = Game::new(SourceId::EPIC, "Fortnite", "Fortnite");
     assert!(matches!(
-        launcher.launch(&heroic),
+        launcher.launch(&epic),
         Err(CoreError::Unsupported { .. })
     ));
 

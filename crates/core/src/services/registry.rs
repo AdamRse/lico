@@ -86,11 +86,11 @@ mod tests {
         let mut reg: Registry<dyn Named> = Registry::new();
         reg.register(Arc::new(Impl("steam impl", SourceId::STEAM)))
             .unwrap();
-        reg.register(Arc::new(Impl("heroic impl", SourceId::HEROIC)))
+        reg.register(Arc::new(Impl("epic impl", SourceId::EPIC)))
             .unwrap();
         assert_eq!(reg.get(&SourceId::STEAM).unwrap().name(), "steam impl");
         let ids: Vec<_> = reg.sources().map(SourceId::as_str).collect();
-        assert_eq!(ids, vec!["heroic", "steam"]);
+        assert_eq!(ids, vec!["epic", "steam"]);
     }
 
     #[test]
