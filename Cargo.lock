@@ -3878,6 +3878,10 @@ dependencies = [
 [[package]]
 name = "session"
 version = "0.1.1"
+dependencies = [
+ "lico-core",
+ "tracing",
+]
 
 [[package]]
 name = "sharded-slab"
@@ -4675,6 +4679,10 @@ dependencies = [
 [[package]]
 name = "ui-console"
 version = "0.1.1"
+dependencies = [
+ "input 0.1.1",
+ "lico-core",
+]
 
 [[package]]
 name = "ui-desktop"

@@ -1,0 +1,238 @@
+//! Tests of the console navigation state machine.
+
+use std::time::{Duration, SystemTime};
+
+use input::NavAction::{self, *};
+use lico_core::model::{Game, PlayStats, SourceId};
+use lico_core::services::PowerAction;
+
+use super::*;
+use crate::library::{Entry, Library};
+
+fn entry(source: SourceId, n: usize, played: bool) -> Entry {
+    Entry {
+        game: Game::new(source, n.to_string(), format!("Game {n:02}")),
+        stats: PlayStats {
+            sessions: u32::from(played),
+            total: Duration::ZERO,
+            last_played: played.then(|| SystemTime::UNIX_EPOCH + Duration::from_secs(n as u64)),
+        },
+    }
+}
+
+/// 14 games (steam 0-9, native 10-13), games 1 and 2 played (2 most recent).
+fn state() -> State {
+    let entries = (0..14)
+        .map(|n| {
+            let source = if n < 10 {
+                SourceId::STEAM
+            } else {
+                SourceId::NATIVE
+            };
+            entry(source, n, n == 1 || n == 2)
+        })
+        .collect();
+    State::new(Library::new(entries))
+}
+
+fn press(state: &mut State, actions: &[NavAction]) -> Vec<Effect> {
+    actions.iter().flat_map(|a| state.handle(*a)).collect()
+}
+
+#[test]
+fn starts_on_most_recent_game() {
+    let s = state();
+    assert_eq!(s.screen(), Screen::Library);
+    assert_eq!((s.zone, s.index), (Zone::Recents, 0));
+    assert_eq!(s.focused_entry(), Some(2));
+}
+
+#[test]
+fn starts_on_grid_without_recents() {
+    let s = State::new(Library::new(vec![entry(SourceId::STEAM, 0, false)]));
+    assert_eq!((s.zone, s.index), (Zone::Grid, 0));
+    let empty = State::new(Library::new(Vec::new()));
+    assert_eq!(empty.zone, Zone::Filters);
+}
+
+#[test]
+fn grid_moves_by_rows_and_stops_at_edges() {
+    let mut s = state();
+    press(&mut s, &[Down]);
+    assert_eq!((s.zone, s.index), (Zone::Grid, 0));
+    press(&mut s, &[Left, Right, Right]);
+    assert_eq!(s.index, 2);
+    press(&mut s, &[Down, Down]);
+    assert_eq!(s.index, 13, "partial last row: goes to the last game");
+    press(&mut s, &[Down, Right]);
+    assert_eq!(s.index, 13);
+    press(&mut s, &[Up]);
+    assert_eq!(s.index, 7);
+    press(&mut s, &[Right, Right, Right, Right, Right]);
+    assert_eq!(s.index, 11, "right stops at the end of the row");
+}
+
+#[test]
+fn up_from_grid_goes_through_recents_to_filters() {
+    let mut s = state();
+    press(&mut s, &[Down, Right, Right, Right, Up]);
+    assert_eq!(
+        (s.zone, s.index),
+        (Zone::Recents, 1),
+        "column clamped to the recent row"
+    );
+    press(&mut s, &[Up]);
+    assert_eq!((s.zone, s.index), (Zone::Filters, 0));
+    press(&mut s, &[Right, Right, Confirm]);
+    assert_eq!(s.library.active_filter, 2);
+    assert_eq!(s.library.visible.len(), 4);
+}
+
+#[test]
+fn shoulder_buttons_cycle_filters() {
+    let mut s = state();
+    press(&mut s, &[Down, Right, Next]);
+    assert_eq!(s.library.active_filter, 1);
+    assert_eq!((s.zone, s.index), (Zone::Grid, 0));
+    press(&mut s, &[Next, Next]);
+    assert_eq!(s.library.active_filter, 0, "wraps around");
+    press(&mut s, &[Previous]);
+    assert_eq!(s.library.active_filter, 2);
+    press(&mut s, &[Filter]);
+    assert_eq!((s.zone, s.index), (Zone::Filters, 2));
+}
+
+#[test]
+fn confirm_opens_game_page_and_launches() {
+    let mut s = state();
+    press(&mut s, &[Confirm]);
+    assert_eq!(s.screen(), Screen::Game);
+    assert_eq!(s.page, Some(2));
+    let effects = press(&mut s, &[Confirm]);
+    assert_eq!(
+        effects,
+        vec![Effect::Launch(s.library.entries[2].game.id.clone())]
+    );
+    press(&mut s, &[Back]);
+    assert_eq!(s.screen(), Screen::Library);
+    assert_eq!(s.page, None);
+}
+
+#[test]
+fn running_game_page_asks_before_quitting() {
+    let mut s = state();
+    press(&mut s, &[Confirm]);
+    s.set_running(s.page_game().cloned());
+    assert!(s.navigation_paused());
+    press(&mut s, &[Confirm]);
+    assert_eq!(s.dialog.map(|d| d.kind), Some(super::Confirm::QuitGame));
+    assert!(!s.navigation_paused());
+    assert_eq!(press(&mut s, &[Confirm]), vec![], "cancel is focused first");
+    assert!(s.dialog.is_none());
+    press(&mut s, &[Confirm, Right]);
+    assert_eq!(press(&mut s, &[Confirm]), vec![Effect::QuitGame]);
+}
+
+#[test]
+fn other_running_game_blocks_launch() {
+    let mut s = state();
+    s.set_running(Some(s.library.entries[0].game.id.clone()));
+    press(&mut s, &[Confirm]);
+    assert_eq!(press(&mut s, &[Confirm]), vec![Effect::AnotherGameRunning]);
+}
+
+#[test]
+fn guide_menu_items_depend_on_running_game() {
+    let mut s = state();
+    press(&mut s, &[Guide]);
+    let menu = s.menu.clone().unwrap();
+    assert!(!menu.items.contains(&MenuItem::QuitGame));
+    press(&mut s, &[Guide]);
+    assert!(s.menu.is_none());
+    s.set_running(Some(s.library.entries[0].game.id.clone()));
+    press(&mut s, &[Menu]);
+    assert_eq!(s.menu.as_ref().unwrap().items[2], MenuItem::QuitGame);
+    s.set_running(None);
+    assert!(!s.menu.as_ref().unwrap().items.contains(&MenuItem::QuitGame));
+}
+
+#[test]
+fn menu_navigation_settings_and_library() {
+    let mut s = state();
+    press(&mut s, &[Confirm, Guide, Down, Confirm]);
+    assert_eq!(s.screen(), Screen::Settings);
+    assert!(s.menu.is_none());
+    press(&mut s, &[Back]);
+    assert_eq!(s.screen(), Screen::Game);
+    press(&mut s, &[Guide, Up, Up, Confirm]);
+    assert_eq!(s.screen(), Screen::Library);
+}
+
+#[test]
+fn power_actions_need_confirmation() {
+    let mut s = state();
+    press(&mut s, &[Guide, Down, Down, Down, Down, Down, Down]);
+    let menu = s.menu.clone().unwrap();
+    assert_eq!(menu.items[menu.index], MenuItem::PowerOff);
+    press(&mut s, &[Confirm]);
+    assert!(s.dialog.is_some());
+    press(&mut s, &[Back]);
+    assert!(s.dialog.is_none());
+    assert!(s.menu.is_some(), "cancel returns to the menu");
+    let effects = press(&mut s, &[Confirm, Right, Confirm]);
+    assert_eq!(effects, vec![Effect::Power(PowerAction::PowerOff)]);
+    assert!(s.menu.is_none());
+}
+
+#[test]
+fn exits_from_menu_and_emergency() {
+    let mut s = state();
+    assert_eq!(
+        press(&mut s, &[Guide, Down, Down, Confirm]),
+        vec![Effect::Exit]
+    );
+    let mut s = state();
+    press(&mut s, &[Guide, Down, Confirm, Guide]);
+    assert_eq!(press(&mut s, &[EmergencyExit]), vec![Effect::Exit]);
+}
+
+#[test]
+fn game_end_closes_quit_dialog() {
+    let mut s = state();
+    s.set_running(Some(s.library.entries[0].game.id.clone()));
+    press(&mut s, &[Guide, Down, Down, Confirm]);
+    assert!(s.dialog.is_some());
+    s.set_running(None);
+    assert!(s.dialog.is_none());
+}
+
+#[test]
+fn reload_keeps_page_and_clamps_focus() {
+    let mut s = state();
+    press(&mut s, &[Down, Down, Down]);
+    assert_eq!(s.index, 12);
+    let fewer = (0..4).map(|n| entry(SourceId::STEAM, n, false)).collect();
+    s.reload(Library::new(fewer));
+    assert_eq!((s.zone, s.index), (Zone::Grid, 3));
+
+    let mut s = state();
+    press(&mut s, &[Confirm]);
+    let id = s.page_game().cloned();
+    let entries = (0..14).map(|n| entry(SourceId::STEAM, n, true)).collect();
+    s.reload(Library::new(entries));
+    assert_eq!(s.page_game().cloned(), id);
+    s.reload(Library::new(Vec::new()));
+    assert_eq!(
+        s.screen(),
+        Screen::Library,
+        "page closed when its game disappears"
+    );
+}
+
+#[test]
+fn click_focuses_then_confirms() {
+    let mut s = state();
+    s.click(Zone::Grid, 5);
+    assert_eq!(s.screen(), Screen::Game);
+    assert_eq!(s.page, Some(5));
+}

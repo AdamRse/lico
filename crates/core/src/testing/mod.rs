@@ -2,10 +2,12 @@
 //! (enable feature `testing` in `[dev-dependencies]`). In-memory only, no I/O.
 //! Mocks record calls behind a `Mutex` so tests can assert on them.
 
+mod control;
 mod repos;
 mod sources;
 mod system;
 
+pub use control::{FakeGameControl, FakePower};
 pub use repos::MemoryRepos;
 pub use sources::{FakeLauncher, StaticMetadata, StaticSaveLocator, StaticScanner};
 pub use system::{FakeProcess, FakeSession, FixedClock, MemoryRemote, RecordingRunner, Transfer};

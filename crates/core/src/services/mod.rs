@@ -4,8 +4,10 @@
 //! blocking (callers use threads + channels).
 
 mod clock;
+mod games;
 mod launcher;
 mod metadata;
+mod power;
 mod process;
 mod registry;
 mod remote;
@@ -15,8 +17,10 @@ mod scanner;
 mod session;
 
 pub use clock::{Clock, SystemClock};
+pub use games::{GameControl, GameEvent};
 pub use launcher::Launcher;
 pub use metadata::{MetadataSource, fetch_metadata};
+pub use power::{PowerAction, PowerControl};
 pub use process::{ExitStatus, ProcessRunner, RunningProcess};
 pub use registry::{Registry, Sourced};
 pub use remote::{RemoteStorage, TransferReport};
