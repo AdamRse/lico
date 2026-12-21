@@ -1,0 +1,15 @@
+# Template: Mega Drive (RetroArch). The core must be installed in RetroArch
+# (Main menu > Online Updater > Core Downloader).
+name = "Mega Drive (RetroArch)"
+platform = "Mega Drive"
+extensions = ["md", "gen", "smd"]
+roms_dir = "~/Roms/megadrive"
+
+[command]
+program = "retroarch"
+flatpak = "org.libretro.RetroArch"
+args = ["--fullscreen", "-L", "{core}", "{rom}"]
+
+[vars]
+# Core name, found in RetroArch's cores folder.
+core = "genesis_plus_gx_libretro"

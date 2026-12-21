@@ -1,0 +1,15 @@
+# Template: PlayStation (RetroArch). The core must be installed in RetroArch
+# (Main menu > Online Updater > Core Downloader).
+name = "PlayStation (RetroArch)"
+platform = "PlayStation"
+extensions = ["cue", "chd", "m3u", "pbp"]
+roms_dir = "~/Roms/psx"
+
+[command]
+program = "retroarch"
+flatpak = "org.libretro.RetroArch"
+args = ["--fullscreen", "-L", "{core}", "{rom}"]
+
+[vars]
+# Core name, found in RetroArch's cores folder.
+core = "mednafen_psx_hw_libretro"

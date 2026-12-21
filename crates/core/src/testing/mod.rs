@@ -3,11 +3,13 @@
 //! Mocks record calls behind a `Mutex` so tests can assert on them.
 
 mod control;
+mod profiles;
 mod repos;
 mod sources;
 mod system;
 
 pub use control::{FakeGameControl, FakePower};
+pub use profiles::MemoryProfiles;
 pub use repos::MemoryRepos;
 pub use sources::{FakeLauncher, StaticMetadata, StaticSaveLocator, StaticScanner};
 pub use system::{

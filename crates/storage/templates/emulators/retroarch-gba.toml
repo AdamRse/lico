@@ -1,0 +1,15 @@
+# Template: Game Boy Advance (RetroArch). The core must be installed in RetroArch
+# (Main menu > Online Updater > Core Downloader).
+name = "Game Boy Advance (RetroArch)"
+platform = "Game Boy Advance"
+extensions = ["gba"]
+roms_dir = "~/Roms/gba"
+
+[command]
+program = "retroarch"
+flatpak = "org.libretro.RetroArch"
+args = ["--fullscreen", "-L", "{core}", "{rom}"]
+
+[vars]
+# Core name, found in RetroArch's cores folder.
+core = "mgba_libretro"

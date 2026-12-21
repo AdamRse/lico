@@ -1,0 +1,15 @@
+# Template: Super Nintendo (RetroArch). The core must be installed in RetroArch
+# (Main menu > Online Updater > Core Downloader).
+name = "Super Nintendo (RetroArch)"
+platform = "Super Nintendo"
+extensions = ["sfc", "smc"]
+roms_dir = "~/Roms/snes"
+
+[command]
+program = "retroarch"
+flatpak = "org.libretro.RetroArch"
+args = ["--fullscreen", "-L", "{core}", "{rom}"]
+
+[vars]
+# Core name, found in RetroArch's cores folder.
+core = "snes9x_libretro"

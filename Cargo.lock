@@ -2472,6 +2472,7 @@ name = "lico-core"
 version = "0.1.1"
 dependencies = [
  "lico-core",
+ "serde",
  "thiserror 2.0.21",
  "tracing",
 ]

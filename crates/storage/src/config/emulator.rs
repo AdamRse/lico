@@ -1,106 +1,122 @@
-//! Emulator profiles: one TOML file per emulator in the profiles directory (`<config>/emulators`).
-//! A profile = templated command (`{rom}`...), ROM extensions, ROM folder, save paths. Nothing hardcoded.
-//! A broken file is skipped and reported; an example (disabled) is written when the folder is created.
+//! Emulator profile files (`ProfileFiles`, the `EmulatorProfiles` store): one TOML file per
+//! profile in the profiles directory (`<config>/emulators`); the model is core's
+//! `EmulatorProfile`. A broken file is skipped and reported; an example (disabled) is written
+//! when the folder is created. Ready-made templates are shipped in `templates/emulators`.
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use lico_core::model::CommandTemplate;
-use serde::{Deserialize, Serialize};
+use lico_core::model::EmulatorProfile;
+use lico_core::services::{BrokenProfile, EmulatorProfiles, ProfileList};
+use lico_core::{CoreError, CoreResult};
 
 use super::ConfigIssue;
 use crate::fsutil;
-
-/// Placeholders always available in a profile command, filled per ROM by the launcher.
-pub const ROM_PLACEHOLDERS: [&str; 3] = ["rom", "rom_dir", "rom_name"];
 
 /// Example profile written in a new profiles folder (disabled).
 pub const EXAMPLE_PROFILE_TOML: &str = include_str!("example_emulator.toml");
 const EXAMPLE_FILE_NAME: &str = "retroarch-snes.toml";
 
-/// One emulator profile as written in its file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EmulatorProfile {
-    /// File name without `.toml`; set at load time, not written in the file.
-    #[serde(skip)]
-    pub id: String,
-    /// Name shown in the UI.
-    pub name: String,
-    #[serde(default = "enabled_default")]
-    pub enabled: bool,
-    /// ROM file extensions handled, without dot (`sfc`, `smc`).
-    pub extensions: Vec<String>,
-    /// Folder scanned for ROMs.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub roms_dir: Option<String>,
-    pub command: ProfileCommand,
-    /// Extra placeholders usable in the command (`core = "..."` gives `{core}`).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub vars: BTreeMap<String, String>,
-    /// Where the emulator writes saves (used by save management).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub save_paths: Vec<String>,
+/// `(id, text)` of a template file of `crates/storage/templates/emulators`.
+macro_rules! template {
+    ($id:literal) => {
+        (
+            $id,
+            include_str!(concat!("../../templates/emulators/", $id, ".toml")),
+        )
+    };
 }
 
-fn enabled_default() -> bool {
-    true
+/// Ready-made profiles offered by the desktop UI: (id, file text). Each sets both `program`
+/// and `flatpak`; the UI keeps the one installed on the PC.
+pub const TEMPLATES: [(&str, &str); 13] = [
+    template!("retroarch-nes"),
+    template!("retroarch-snes"),
+    template!("retroarch-gb"),
+    template!("retroarch-gba"),
+    template!("retroarch-megadrive"),
+    template!("retroarch-n64"),
+    template!("retroarch-psx"),
+    template!("duckstation"),
+    template!("pcsx2"),
+    template!("dolphin-gamecube"),
+    template!("dolphin-wii"),
+    template!("ppsspp"),
+    template!("melonds"),
+];
+
+/// The shipped templates, parsed (ids set).
+pub fn templates() -> Vec<EmulatorProfile> {
+    TEMPLATES
+        .iter()
+        .filter_map(|(id, text)| match parse_profile(text, id) {
+            Ok(p) => Some(p),
+            Err(err) => {
+                tracing::error!(id, err, "broken built-in template");
+                None
+            }
+        })
+        .collect()
 }
 
-/// `[command]` of a profile; mirrors core's `CommandTemplate`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ProfileCommand {
-    pub program: String,
-    #[serde(default)]
-    pub args: Vec<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub env: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub working_dir: Option<String>,
+/// Profiles stored as `<dir>/<id>.toml`.
+#[derive(Debug, Clone)]
+pub struct ProfileFiles {
+    pub dir: PathBuf,
 }
 
-impl EmulatorProfile {
-    /// The command as a core template (placeholders: `ROM_PLACEHOLDERS` + `vars`).
-    pub fn command_template(&self) -> CommandTemplate {
-        let c = &self.command;
-        CommandTemplate {
-            program: c.program.clone(),
-            args: c.args.clone(),
-            env: c.env.clone(),
-            working_dir: c.working_dir.clone(),
-        }
+impl EmulatorProfiles for ProfileFiles {
+    fn load(&self) -> CoreResult<ProfileList> {
+        let loaded = load_or_init_profiles(&self.dir);
+        let broken = loaded
+            .issues
+            .into_iter()
+            .map(|i| BrokenProfile {
+                file: i
+                    .file
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                message: i.message,
+            })
+            .collect();
+        Ok(ProfileList {
+            profiles: loaded.profiles,
+            broken,
+        })
     }
 
-    /// Checks name, extensions, vars and the command placeholders.
-    pub fn validate(&self) -> Result<(), String> {
-        if self.name.trim().is_empty() {
-            return Err("`name` must not be empty".into());
+    fn save(&self, profile: &EmulatorProfile) -> CoreResult<()> {
+        profile
+            .validate()
+            .map_err(|reason| CoreError::Unsupported {
+                game: profile.id.clone(),
+                reason,
+            })?;
+        let text = toml::to_string(profile)
+            .map_err(|e| CoreError::backend("cannot write the emulator profile", e))?;
+        fsutil::write_atomic(&self.file(&profile.id)?, text.as_bytes())
+            .map_err(|e| CoreError::backend("cannot save the emulator profile", e))
+    }
+
+    fn delete(&self, id: &str) -> CoreResult<()> {
+        match std::fs::remove_file(self.file(id)?) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(CoreError::backend("cannot delete the emulator profile", e)),
         }
-        if self.extensions.is_empty() {
-            return Err("`extensions` needs at least one extension".into());
+    }
+}
+
+impl ProfileFiles {
+    /// The file of profile `id`; ids are file stems, never paths.
+    fn file(&self, id: &str) -> CoreResult<PathBuf> {
+        if id.is_empty() || id.contains(['/', '\\']) || id.starts_with('.') {
+            return Err(CoreError::Unsupported {
+                game: id.to_owned(),
+                reason: "invalid profile id".into(),
+            });
         }
-        if let Some(bad) = self
-            .extensions
-            .iter()
-            .find(|e| e.is_empty() || e.starts_with('.') || e.contains(['/', ' ']))
-        {
-            return Err(format!("extension `{bad}` must look like `sfc` (no dot)"));
-        }
-        if let Some(clash) = self
-            .vars
-            .keys()
-            .find(|k| ROM_PLACEHOLDERS.contains(&k.as_str()))
-        {
-            return Err(format!(
-                "`vars.{clash}` is reserved, filled by lico for each ROM"
-            ));
-        }
-        let mut known: Vec<&str> = ROM_PLACEHOLDERS.to_vec();
-        known.extend(self.vars.keys().map(String::as_str));
-        self.command_template()
-            .validate(&known)
-            .map_err(|e| format!("`command`: {e}"))
+        Ok(self.dir.join(format!("{id}.toml")))
     }
 }
 
@@ -150,12 +166,18 @@ pub fn load_or_init_profiles(dir: &Path) -> LoadedProfiles {
 /// Loads and validates one profile file.
 pub fn load_profile(file: &Path) -> Result<EmulatorProfile, String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("cannot read the file: {e}"))?;
-    let mut profile: EmulatorProfile = toml::from_str(&text).map_err(|e| e.message().to_owned())?;
-    profile.validate()?;
-    profile.id = file
+    let id = file
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
+    parse_profile(&text, &id)
+}
+
+/// Parses and validates a profile text; `id` is set on the result.
+pub fn parse_profile(text: &str, id: &str) -> Result<EmulatorProfile, String> {
+    let mut profile: EmulatorProfile = toml::from_str(text).map_err(|e| e.message().to_owned())?;
+    profile.validate()?;
+    profile.id = id.to_owned();
     Ok(profile)
 }
 
@@ -178,56 +200,60 @@ fn log(loaded: LoadedProfiles) -> LoadedProfiles {
 mod tests {
     use super::*;
 
-    fn example() -> EmulatorProfile {
-        toml::from_str(EXAMPLE_PROFILE_TOML).unwrap()
-    }
-
     #[test]
     fn example_is_valid_and_disabled() {
-        let p = example();
-        assert!(p.validate().is_ok());
+        let p = parse_profile(EXAMPLE_PROFILE_TOML, "x").unwrap();
         assert!(!p.enabled);
         assert_eq!(p.extensions, vec!["sfc", "smc"]);
+        assert_eq!(p.platform, "Super Nintendo");
     }
 
     #[test]
-    fn template_renders_with_vars_and_rom() {
-        let p = example();
-        let mut vars = p.vars.clone();
-        vars.insert("rom".into(), "/roms/My Game.sfc".into());
-        let spec = p.command_template().render(&vars).unwrap();
-        assert_eq!(spec.program, "retroarch");
-        assert_eq!(
-            spec.args.last().map(String::as_str),
-            Some("/roms/My Game.sfc")
-        );
-    }
-
-    #[test]
-    fn validation_errors() {
-        let check = |edit: fn(&mut EmulatorProfile), needle: &str| {
-            let mut p = example();
-            edit(&mut p);
-            let err = p.validate().unwrap_err();
-            assert!(err.contains(needle), "{err}");
-        };
-        check(|p| p.name = " ".into(), "name");
-        check(|p| p.extensions.clear(), "extensions");
-        check(|p| p.extensions = vec![".sfc".into()], "no dot");
-        check(
-            |p| {
-                p.vars.insert("rom".into(), "x".into());
-            },
-            "reserved",
-        );
-        check(|p| p.command.args.push("{bios}".into()), "bios");
+    fn every_template_is_valid_with_both_install_kinds() {
+        let all = templates();
+        assert_eq!(all.len(), TEMPLATES.len());
+        for p in all {
+            assert!(p.enabled, "{}", p.id);
+            assert!(!p.command.program.is_empty(), "{}", p.id);
+            assert!(p.flatpak().is_some(), "{}", p.id);
+            assert!(
+                p.command.args.iter().any(|a| a.contains("{rom}")),
+                "{}",
+                p.id
+            );
+            assert!(!p.platform.is_empty() && p.roms_dir.is_some(), "{}", p.id);
+        }
     }
 
     #[test]
     fn enabled_defaults_to_true() {
-        let p: EmulatorProfile =
-            toml::from_str("name = \"X\"\nextensions = [\"iso\"]\n[command]\nprogram = \"x\"\n")
-                .unwrap();
+        let p = parse_profile(
+            "name = \"X\"\nextensions = [\"iso\"]\n[command]\nprogram = \"x\"\n",
+            "x",
+        )
+        .unwrap();
         assert!(p.enabled);
+    }
+
+    #[test]
+    fn saves_reloads_and_deletes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let files = ProfileFiles {
+            dir: tmp.path().to_path_buf(),
+        };
+        let mut p = templates().remove(1);
+        p.id = "my-snes".into();
+        p.command.env.insert("K".into(), "V".into());
+        p.save_paths.push("~/saves".into());
+        files.save(&p).unwrap();
+        let list = files.load().unwrap();
+        assert_eq!(list.get("my-snes"), Some(&p));
+        files.delete("my-snes").unwrap();
+        files.delete("my-snes").unwrap();
+        assert!(files.load().unwrap().get("my-snes").is_none());
+
+        assert!(files.delete("../x").is_err());
+        p.name.clear();
+        assert!(files.save(&p).is_err(), "invalid profiles are refused");
     }
 }

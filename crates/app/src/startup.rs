@@ -11,7 +11,8 @@ use lico_core::model::Mode;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
-use storage::config::{self, Config, EmulatorProfile, StartMode};
+use lico_core::model::EmulatorProfile;
+use storage::config::{self, Config, StartMode};
 use storage::{Database, Paths};
 
 use crate::cli;

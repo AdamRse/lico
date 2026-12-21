@@ -1,11 +1,14 @@
-# Example emulator profile (disabled). Copy this file to add an emulator: one file per emulator.
-# The file name (without .toml) is the profile id.
+# Example emulator profile (disabled). Copy this file to add an emulator: one file per emulator
+# and platform. The file name (without .toml) is the profile id. The desktop window
+# (Emulators section) creates and edits these files too, from ready-made templates.
 name = "Super Nintendo (RetroArch)"
+# Console of the ROMs: shown in the library and added as a label to its games.
+platform = "Super Nintendo"
 # Set to true to use this profile.
 enabled = false
 # ROM file extensions handled by this emulator, without the dot.
 extensions = ["sfc", "smc"]
-# Folder scanned for ROMs.
+# Folder scanned for ROMs (sub-folders included).
 roms_dir = "~/Roms/snes"
 # Where the emulator writes its saves.
 save_paths = ["~/.config/retroarch/saves"]
@@ -15,11 +18,14 @@ save_paths = ["~/.config/retroarch/saves"]
 # argument, even with spaces: no quotes needed.
 [command]
 program = "retroarch"
+# Installed with Flatpak instead? Give its app id: lico then runs `flatpak run <id> <args>`
+# (program is ignored) and lets the app read the ROM folder.
+# flatpak = "org.libretro.RetroArch"
 args = ["--fullscreen", "-L", "{core}", "{rom}"]
 
 # Your own placeholders, usable as {name} in the command.
 [vars]
-core = "/usr/lib/libretro/snes9x_libretro.so"
+core = "snes9x_libretro"
 
 # Optional environment variables for the emulator process:
 # [command.env]

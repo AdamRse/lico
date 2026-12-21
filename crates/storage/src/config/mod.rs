@@ -16,8 +16,8 @@ use serde::de::DeserializeOwned;
 
 pub use edit::{EditValue, edit_text, set_values};
 pub use emulator::{
-    EXAMPLE_PROFILE_TOML, EmulatorProfile, LoadedProfiles, ProfileCommand, ROM_PLACEHOLDERS,
-    load_or_init_profiles, load_profile,
+    EXAMPLE_PROFILE_TOML, LoadedProfiles, ProfileFiles, TEMPLATES, load_or_init_profiles,
+    load_profile, parse_profile, templates,
 };
 pub use input::{Bindings, Input};
 pub use load::{load_or_init, parse, save};

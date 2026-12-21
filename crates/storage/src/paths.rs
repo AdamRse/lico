@@ -88,14 +88,7 @@ impl Paths {
     }
 }
 
-/// Expands a leading `~` or `~/` to `home`; other paths are returned unchanged.
-pub fn expand_home(path: &str, home: Option<&Path>) -> PathBuf {
-    match (path.strip_prefix('~'), home) {
-        (Some(""), Some(home)) => home.to_path_buf(),
-        (Some(rest), Some(home)) if rest.starts_with('/') => home.join(&rest[1..]),
-        _ => PathBuf::from(path),
-    }
-}
+pub use lico_core::model::text::expand_home;
 
 #[cfg(test)]
 mod tests {

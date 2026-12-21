@@ -1,0 +1,15 @@
+# Template: Nintendo 64 (RetroArch). The core must be installed in RetroArch
+# (Main menu > Online Updater > Core Downloader).
+name = "Nintendo 64 (RetroArch)"
+platform = "Nintendo 64"
+extensions = ["n64", "z64", "v64"]
+roms_dir = "~/Roms/n64"
+
+[command]
+program = "retroarch"
+flatpak = "org.libretro.RetroArch"
+args = ["--fullscreen", "-L", "{core}", "{rom}"]
+
+[vars]
+# Core name, found in RetroArch's cores folder.
+core = "mupen64plus_next_libretro"

@@ -1,0 +1,10 @@
+# Template: GameCube (Dolphin).
+name = "GameCube (Dolphin)"
+platform = "GameCube"
+extensions = ["iso", "gcm", "rvz", "gcz", "ciso"]
+roms_dir = "~/Roms/gc"
+
+[command]
+program = "dolphin-emu"
+flatpak = "org.DolphinEmu.dolphin-emu"
+args = ["-b", "-e", "{rom}"]

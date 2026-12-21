@@ -1,0 +1,10 @@
+# Template: PSP (PPSSPP).
+name = "PSP (PPSSPP)"
+platform = "PSP"
+extensions = ["iso", "cso", "chd", "pbp"]
+roms_dir = "~/Roms/psp"
+
+[command]
+program = "PPSSPPSDL"
+flatpak = "org.ppsspp.PPSSPP"
+args = ["--fullscreen", "{rom}"]

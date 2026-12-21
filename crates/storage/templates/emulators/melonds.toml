@@ -1,0 +1,11 @@
+# Template: Nintendo DS (melonDS).
+# melonDS may need the DS BIOS and firmware files (Config > Emu settings).
+name = "Nintendo DS (melonDS)"
+platform = "Nintendo DS"
+extensions = ["nds"]
+roms_dir = "~/Roms/nds"
+
+[command]
+program = "melonDS"
+flatpak = "net.kuribo64.melonDS"
+args = ["--fullscreen", "{rom}"]

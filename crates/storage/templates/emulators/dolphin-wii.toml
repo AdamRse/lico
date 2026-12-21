@@ -1,0 +1,10 @@
+# Template: Wii (Dolphin).
+name = "Wii (Dolphin)"
+platform = "Wii"
+extensions = ["iso", "rvz", "wbfs", "wia", "gcz"]
+roms_dir = "~/Roms/wii"
+
+[command]
+program = "dolphin-emu"
+flatpak = "org.DolphinEmu.dolphin-emu"
+args = ["-b", "-e", "{rom}"]

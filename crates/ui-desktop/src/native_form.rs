@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use lico_core::model::{DetectedRunner, Game, GameId, NativeGame, RunnerKind, SourceId};
+use lico_core::model::{DetectedRunner, Game, GameId, NativeGame, RunnerKind, SourceId, text};
 
 /// One entry of the "Run with" choice.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -166,46 +166,11 @@ impl NativeForm {
 
 /// Readable, stable id from the title (`hollow-lantern`, then `hollow-lantern-2`...).
 pub fn new_id(title: &str, taken: &[GameId]) -> String {
-    let mut slug = String::new();
-    for c in title.chars().flat_map(char::to_lowercase) {
-        if let Some(plain) = fold_accent(c) {
-            slug.push_str(plain);
-        } else if c.is_ascii_alphanumeric() {
-            slug.push(c);
-        } else if !slug.ends_with('-') && !slug.is_empty() {
-            slug.push('-');
-        }
-    }
-    let slug = slug.trim_end_matches('-');
-    let base = if slug.is_empty() { "game" } else { slug };
-    let free = |id: &str| !taken.contains(&GameId::new(&SourceId::NATIVE, id));
-    if free(base) {
-        return base.to_owned();
-    }
-    (2..)
-        .map(|n| format!("{base}-{n}"))
-        .find(|id| free(id))
-        .unwrap_or_else(|| base.to_owned())
-}
-
-/// ASCII form of common accented Latin letters (French first).
-fn fold_accent(c: char) -> Option<&'static str> {
-    const TABLE: [(&str, &str); 10] = [
-        ("àâäáãå", "a"),
-        ("éèêë", "e"),
-        ("îïíì", "i"),
-        ("ôöóòõ", "o"),
-        ("ûüúù", "u"),
-        ("ç", "c"),
-        ("ñ", "n"),
-        ("ÿ", "y"),
-        ("œ", "oe"),
-        ("æ", "ae"),
-    ];
-    TABLE
-        .iter()
-        .find(|(chars, _)| chars.contains(c))
-        .map(|(_, plain)| *plain)
+    let slug = text::slug(title);
+    let base = if slug.is_empty() { "game" } else { &slug };
+    text::unique_id(base, |id| {
+        !taken.contains(&GameId::new(&SourceId::NATIVE, id))
+    })
 }
 
 #[cfg(test)]

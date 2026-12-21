@@ -1,0 +1,11 @@
+# Template: PlayStation (DuckStation).
+# The BIOS files go in DuckStation's bios folder (Settings > BIOS).
+name = "PlayStation (DuckStation)"
+platform = "PlayStation"
+extensions = ["cue", "chd", "m3u", "pbp"]
+roms_dir = "~/Roms/psx"
+
+[command]
+program = "duckstation-qt"
+flatpak = "org.duckstation.DuckStation"
+args = ["-batch", "-fullscreen", "--", "{rom}"]

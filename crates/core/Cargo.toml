@@ -12,6 +12,8 @@ publish = false
 testing = []
 
 [dependencies]
+# Derives only: emulator profiles are read from TOML by `storage` (D029).
+serde.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 

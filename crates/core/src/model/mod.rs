@@ -1,15 +1,19 @@
 //! Domain types: games and sources, labels, launch specs, play sessions, saves, metadata,
-//! store-less (native) game settings.
+//! store-less (native) game settings, emulator profiles and ROM scanning rules, text helpers.
 //! Plain data plus pure business rules; no I/O.
 
+pub mod emulator;
 mod game;
 mod label;
 mod launch;
 mod media;
 pub mod native;
 mod play;
+pub mod rom;
 mod save;
+pub mod text;
 
+pub use emulator::{EmulatorProfile, ProfileCommand, ROM_PLACEHOLDERS};
 pub use game::{Game, GameId, SourceId};
 pub use label::{Label, LabelKind, LabelSet, label_key};
 pub use launch::{CommandTemplate, LaunchSpec, TemplateVars};
