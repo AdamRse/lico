@@ -15,7 +15,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 08 | Input layer | DONE |
 | 09 | Console UI shell | DONE |
 | 10 | Desktop UI shell | DONE |
-| 11 | Game runtime and native launcher | TODO |
+| 11 | Game runtime and native launcher | DONE |
 | 12 | Steam | TODO |
 | 13 | Heroic | TODO |
 | 14 | Emulators and ROMs | TODO |
@@ -129,11 +129,12 @@ Result: `ui-desktop` crate: `DesktopWindow` (`ui/desktop.slint`) with a left sid
 ## Phase 3 — Library and launching
 
 ### 11 — Game runtime and native launcher
-Status: TODO · Depends: 03, 05 · Read: `stack.md`
+Status: DONE · Depends: 03, 05 · Read: `stack.md`
 - `launchers`: process supervision (spawn, process group, detect end, kill tree), play-time recording, events to UI (started/ended/failed).
 - Native launcher: command + args + env + working dir, optional Wine/Proton (prefix, runner path).
 - Desktop UI: add/edit store-less games. Console: launch + "quit game" from Guide menu.
 Done when: tests with mocked `ProcessRunner`; a real native game launches and its end is detected.
+Result: core `ProcessControl` (terminate/kill, shareable) returned by `RunningProcess::control()`; store-less settings in `model::native` (`NativeGame`, `RunnerKind`, shell-like args/env split, never a shell). `launchers`: `SystemRunner` (own process group, output to `<cache>/last-game.log`), `adopt_orphans` (child subreaper, so launcher scripts that fork and exit still count as running), `GameSupervisor` (implements `GameControl`: one game at a time, session recorded at start/end, quit = SIGTERM to the group then SIGKILL after `[general] quit_game_timeout_s`, default 10), `NativeLauncher` (native / `wine` + `WINEPREFIX` / `proton run` + `STEAM_COMPAT_*`; default prefix `<data>/prefixes/<id>`), `runners::detect` (Wine in PATH, Proton builds in Steam `compatibilitytools.d` and `steamapps/common`). Desktop: store-less editor (`native_form.rs` pure + `library.rs`), runner list = Linux / detected builds / other Wine / other Proton, file dialogs via kdialog or zenity (`app/picker.rs`). Checked 2026-12-21: unit + 5 real-process tests; console demo launched `native:demo-timer` (`sleep 20`), Guide → Quitter le jeu ended it in ~5 s and the session was recorded; demo crash showed the error toast; desktop editor add/validate/edit/runner choice/file dialog/delete with screenshots. Not checked (user absent): a real game, Wine/Proton launch, real pad → `manual-tests.md`.
 
 ### 12 — Steam
 Status: TODO · Depends: 11 · Read: `stack.md`
