@@ -1,11 +1,15 @@
-//! Repository traits: persistence of the library, play history, manual save paths and user artwork.
+//! Repository traits: persistence of the library, play history, smart filters and sort order,
+//! manual save paths and user artwork.
 //! Implemented by `storage` (SQLite); in-memory versions live in `testing`.
 //! Must not expose SQL or any storage detail: only domain types.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use crate::error::CoreResult;
-use crate::model::{Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats};
+use crate::model::{
+    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SmartFilter, SortOrder,
+};
 
 /// Stores the games of the library with their labels and attributes.
 pub trait GameRepository: Send + Sync {
@@ -27,6 +31,20 @@ pub trait PlayHistory: Send + Sync {
     fn sessions(&self, game: &GameId) -> CoreResult<Vec<PlaySession>>;
     /// Totals of a game (running sessions are counted but add no time).
     fn play_stats(&self, game: &GameId) -> CoreResult<PlayStats>;
+    /// Totals of every game played at least once, read at once (whole library views).
+    fn all_play_stats(&self) -> CoreResult<BTreeMap<GameId, PlayStats>>;
+}
+
+/// Stores how the user views the library: smart filters and the chosen sort order.
+pub trait FilterRepository: Send + Sync {
+    /// Smart filters, in display order.
+    fn smart_filters(&self) -> CoreResult<Vec<SmartFilter>>;
+    /// Replaces every smart filter (the list is small and edited as a whole).
+    fn set_smart_filters(&self, filters: &[SmartFilter]) -> CoreResult<()>;
+    /// Last sort order chosen in the console (default: by name).
+    fn sort_order(&self) -> CoreResult<SortOrder>;
+    /// Remembers the sort order.
+    fn set_sort_order(&self, order: SortOrder) -> CoreResult<()>;
 }
 
 /// Stores save paths defined by the user (they win over automatic locators).

@@ -4,6 +4,7 @@
 
 mod artwork;
 mod convert;
+mod filters;
 mod games;
 mod history;
 mod migrate;

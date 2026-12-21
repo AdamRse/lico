@@ -71,7 +71,11 @@ fn merge(old: &Game, found: Game) -> Game {
             .filter(|l| l.kind == LabelKind::Auto)
             .map(|l| l.name.as_str()),
     );
-    Game { labels, ..found }
+    Game {
+        labels,
+        added_at: old.added_at,
+        ..found
+    }
 }
 
 /// Scans every registered source and merges the results. A failing source is logged and

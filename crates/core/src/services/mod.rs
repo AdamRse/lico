@@ -5,6 +5,7 @@
 
 mod clock;
 mod games;
+mod labels;
 mod launcher;
 mod library;
 mod metadata;
@@ -20,6 +21,7 @@ mod session;
 
 pub use clock::{Clock, SystemClock};
 pub use games::{GameControl, GameEvent};
+pub use labels::{delete_label, rename_label, set_label};
 pub use launcher::Launcher;
 pub use library::{SyncReport, refresh_library, sync_source};
 pub use metadata::{MetadataSource, fetch_metadata};
@@ -28,7 +30,9 @@ pub use process::{ExitStatus, ProcessControl, ProcessRunner, RunningProcess};
 pub use profiles::{BrokenProfile, EmulatorProfiles, ProfileList};
 pub use registry::{Registry, Sourced};
 pub use remote::{RemoteStorage, TransferReport};
-pub use repository::{ArtworkRepository, GameRepository, PlayHistory, SaveRepository};
+pub use repository::{
+    ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository,
+};
 pub use saves::{SaveLocator, locate_saves};
 pub use scanner::LibraryScanner;
 pub use session::SessionBackend;

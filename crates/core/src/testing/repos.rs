@@ -1,4 +1,4 @@
-//! In-memory repositories: games, play history, manual saves, user artwork.
+//! In-memory repositories: games, play history, smart filters, manual saves, user artwork.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -6,8 +6,12 @@ use std::sync::Mutex;
 
 use super::lock;
 use crate::error::CoreResult;
-use crate::model::{Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats};
-use crate::services::{ArtworkRepository, GameRepository, PlayHistory, SaveRepository};
+use crate::model::{
+    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SmartFilter, SortOrder,
+};
+use crate::services::{
+    ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository,
+};
 
 /// All repositories in one in-memory store.
 #[derive(Debug, Default)]
@@ -16,11 +20,18 @@ pub struct MemoryRepos {
     pub sessions: Mutex<Vec<PlaySession>>,
     pub saves: Mutex<BTreeMap<GameId, Vec<PathBuf>>>,
     pub artwork: Mutex<BTreeMap<(GameId, ArtworkKind), Artwork>>,
+    pub filters: Mutex<Vec<SmartFilter>>,
+    pub sort: Mutex<SortOrder>,
 }
 
 impl GameRepository for MemoryRepos {
     fn upsert_game(&self, game: &Game) -> CoreResult<()> {
-        lock(&self.games).insert(game.id.clone(), game.clone());
+        let mut games = lock(&self.games);
+        // Like SQLite: the first insert time is kept.
+        let added_at = games.get(&game.id).and_then(|g| g.added_at);
+        let mut game = game.clone();
+        game.added_at = added_at.or(game.added_at);
+        games.insert(game.id.clone(), game);
         Ok(())
     }
 
@@ -55,6 +66,38 @@ impl PlayHistory for MemoryRepos {
 
     fn play_stats(&self, game: &GameId) -> CoreResult<PlayStats> {
         Ok(PlayStats::from_sessions(&self.sessions(game)?))
+    }
+
+    fn all_play_stats(&self) -> CoreResult<BTreeMap<GameId, PlayStats>> {
+        let all = lock(&self.sessions);
+        let mut by_game: BTreeMap<GameId, Vec<&PlaySession>> = BTreeMap::new();
+        for s in all.iter() {
+            by_game.entry(s.game.clone()).or_default().push(s);
+        }
+        Ok(by_game
+            .into_iter()
+            .map(|(id, list)| (id, PlayStats::from_sessions(list)))
+            .collect())
+    }
+}
+
+impl FilterRepository for MemoryRepos {
+    fn smart_filters(&self) -> CoreResult<Vec<SmartFilter>> {
+        Ok(lock(&self.filters).clone())
+    }
+
+    fn set_smart_filters(&self, filters: &[SmartFilter]) -> CoreResult<()> {
+        *lock(&self.filters) = filters.to_vec();
+        Ok(())
+    }
+
+    fn sort_order(&self) -> CoreResult<SortOrder> {
+        Ok(*lock(&self.sort))
+    }
+
+    fn set_sort_order(&self, order: SortOrder) -> CoreResult<()> {
+        *lock(&self.sort) = order;
+        Ok(())
     }
 }
 

@@ -4,9 +4,13 @@
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
-use lico_core::model::{Artwork, ArtworkKind, Game, LabelKind, PlaySession, SaveOrigin, SourceId};
+use lico_core::model::{
+    Artwork, ArtworkKind, Game, LabelKind, PlaySession, SaveOrigin, SmartFilter, SortOrder,
+    SourceId, Tag,
+};
 use lico_core::services::{
-    ArtworkRepository, GameRepository, MetadataSource, PlayHistory, SaveLocator, SaveRepository,
+    ArtworkRepository, FilterRepository, GameRepository, MetadataSource, PlayHistory, SaveLocator,
+    SaveRepository,
 };
 use storage::Database;
 use storage::db::SCHEMA_VERSION;
@@ -51,7 +55,14 @@ fn game_round_trip_keeps_labels_suppressions_and_attributes() {
     let game = portal();
     db.upsert_game(&game).unwrap();
     let back = db.game(&game.id).unwrap().unwrap();
-    assert_eq!(back, game);
+    assert!(back.added_at.is_some());
+    assert_eq!(
+        Game {
+            added_at: None,
+            ..back.clone()
+        },
+        game
+    );
     let kinds: Vec<_> = back
         .labels
         .iter()
@@ -83,7 +94,14 @@ fn upsert_replaces_and_games_are_sorted() {
     let all = db.games().unwrap();
     let titles: Vec<_> = all.iter().map(|g| g.title.as_str()).collect();
     assert_eq!(titles, vec!["alan wake", "Portal 2 (GOTY)"]);
-    assert_eq!(all[1], game);
+    let added = all[1].added_at;
+    assert_eq!(
+        all[1],
+        Game {
+            added_at: added,
+            ..game
+        }
+    );
 }
 
 #[test]
@@ -120,6 +138,47 @@ fn play_sessions_update_end_and_give_stats() {
     assert_eq!(stats.sessions, 2);
     assert_eq!(stats.total, Duration::from_secs(60));
     assert_eq!(stats.last_played, Some(at(500)));
+    let all = db.all_play_stats().unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[&game.id], stats);
+}
+
+#[test]
+fn added_time_is_kept_on_update() {
+    let db = db();
+    let mut game = portal();
+    db.upsert_game(&game).unwrap();
+    let first = db.game(&game.id).unwrap().unwrap().added_at;
+    std::thread::sleep(Duration::from_millis(5));
+    game.title = "Renamed".into();
+    db.upsert_game(&game).unwrap();
+    assert_eq!(db.game(&game.id).unwrap().unwrap().added_at, first);
+}
+
+#[test]
+fn smart_filters_and_sort_order_round_trip() {
+    let db = db();
+    assert!(db.smart_filters().unwrap().is_empty());
+    assert_eq!(db.sort_order().unwrap(), SortOrder::Name);
+    let filters = vec![
+        SmartFilter {
+            name: "Coop à finir".into(),
+            include: vec![Tag::label("Coop"), Tag::Source(SourceId::STEAM)],
+            exclude: vec![Tag::label("Terminé"), Tag::NeverPlayed],
+            sort: Some(SortOrder::LastPlayed),
+        },
+        SmartFilter {
+            name: "Récents".into(),
+            include: vec![Tag::RecentlyPlayed],
+            ..SmartFilter::default()
+        },
+    ];
+    db.set_smart_filters(&filters).unwrap();
+    assert_eq!(db.smart_filters().unwrap(), filters);
+    db.set_smart_filters(&filters[1..]).unwrap();
+    assert_eq!(db.smart_filters().unwrap(), filters[1..]);
+    db.set_sort_order(SortOrder::PlayTime).unwrap();
+    assert_eq!(db.sort_order().unwrap(), SortOrder::PlayTime);
 }
 
 #[test]

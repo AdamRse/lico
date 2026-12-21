@@ -23,12 +23,16 @@ pub struct General {
     pub quit_game_timeout_s: u64,
     /// Seconds a store (Steam) gets to start a game before lico reports a failure.
     pub game_start_timeout_s: u64,
+    /// Days a game counts as "recently played" (filters).
+    pub recently_played_days: u64,
 }
 
 /// Accepted range for `quit_game_timeout_s`.
 const QUIT_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 1..=120;
 /// Accepted range for `game_start_timeout_s`.
 const START_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 10..=900;
+/// Accepted range for `recently_played_days`.
+const RECENT_DAYS_RANGE: std::ops::RangeInclusive<u64> = 1..=365;
 
 impl Default for General {
     fn default() -> Self {
@@ -38,6 +42,7 @@ impl Default for General {
             start_mode: StartMode::Desktop,
             quit_game_timeout_s: 10,
             game_start_timeout_s: 120,
+            recently_played_days: 14,
         }
     }
 }
@@ -65,6 +70,13 @@ impl Section for General {
                 "`game_start_timeout_s` must be between {} and {}",
                 START_TIMEOUT_RANGE_S.start(),
                 START_TIMEOUT_RANGE_S.end()
+            ));
+        }
+        if !RECENT_DAYS_RANGE.contains(&self.recently_played_days) {
+            return Err(format!(
+                "`recently_played_days` must be between {} and {}",
+                RECENT_DAYS_RANGE.start(),
+                RECENT_DAYS_RANGE.end()
             ));
         }
         if lang_ok && region_ok {

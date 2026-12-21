@@ -11,7 +11,7 @@ use lico_core::services::GameRepository;
 use rusqlite::{Connection, Transaction, params};
 
 use super::Database;
-use super::convert::{db_err, label_kind_str};
+use super::convert::{db_err, from_millis, label_kind_str};
 
 impl GameRepository for Database {
     fn upsert_game(&self, game: &Game) -> CoreResult<()> {
@@ -103,7 +103,7 @@ fn load_games(conn: &Connection, only: Option<&GameId>) -> rusqlite::Result<Vec<
     let filter = only.map(GameId::as_str);
     let mut games: Vec<Game> = conn
         .prepare(
-            "SELECT id, source_id, external_id, title, installed, install_dir FROM games
+            "SELECT id, source_id, external_id, title, installed, install_dir, added_at FROM games
              WHERE ?1 IS NULL OR id = ?1 ORDER BY sort_title, id",
         )?
         .query_map([filter], |r| {
@@ -114,6 +114,7 @@ fn load_games(conn: &Connection, only: Option<&GameId>) -> rusqlite::Result<Vec<
             );
             game.installed = r.get(4)?;
             game.install_dir = r.get::<_, Option<String>>(5)?.map(PathBuf::from);
+            game.added_at = Some(from_millis(r.get(6)?));
             Ok(game)
         })?
         .collect::<rusqlite::Result<_>>()?;

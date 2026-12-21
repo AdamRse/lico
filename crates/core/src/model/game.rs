@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 use super::LabelSet;
 
@@ -87,6 +88,8 @@ pub struct Game {
     pub labels: LabelSet,
     /// Source-specific data the launcher needs (e.g. `runner`, `platform`, `emulator`).
     pub attributes: BTreeMap<String, String>,
+    /// When lico first stored the game (set by the repository, `None` before).
+    pub added_at: Option<SystemTime>,
 }
 
 impl Game {
@@ -102,6 +105,7 @@ impl Game {
             install_dir: None,
             labels: LabelSet::default(),
             attributes: BTreeMap::new(),
+            added_at: None,
         }
     }
 

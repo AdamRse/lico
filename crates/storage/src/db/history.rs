@@ -1,5 +1,8 @@
 //! `PlayHistory` on SQLite: play sessions keyed by `(game, started_at)`.
-//! Totals are computed by core's `PlayStats::from_sessions` so the rule lives in one place.
+//! Totals are computed by core's `PlayStats::from_sessions` so the rule lives in one place
+//! (the whole library's totals come from one query).
+
+use std::collections::BTreeMap;
 
 use lico_core::CoreResult;
 use lico_core::model::{GameId, PlaySession, PlayStats};
@@ -45,5 +48,39 @@ impl PlayHistory for Database {
 
     fn play_stats(&self, game: &GameId) -> CoreResult<PlayStats> {
         Ok(PlayStats::from_sessions(&self.sessions(game)?))
+    }
+
+    fn all_play_stats(&self) -> CoreResult<BTreeMap<GameId, PlayStats>> {
+        let conn = self.conn();
+        let read = || -> rusqlite::Result<BTreeMap<GameId, Vec<PlaySession>>> {
+            let mut stmt = conn.prepare(
+                "SELECT game_id, started_at, ended_at FROM play_sessions ORDER BY game_id",
+            )?;
+            let mut by_game: BTreeMap<GameId, Vec<PlaySession>> = BTreeMap::new();
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, Option<i64>>(2)?,
+                ))
+            })?;
+            for row in rows {
+                let (id, start, end) = row?;
+                let Some(game) = GameId::parse(&id) else {
+                    continue;
+                };
+                by_game.entry(game.clone()).or_default().push(PlaySession {
+                    game,
+                    started_at: from_millis(start),
+                    ended_at: end.map(from_millis),
+                });
+            }
+            Ok(by_game)
+        };
+        let sessions = read().map_err(db_err("cannot read play sessions"))?;
+        Ok(sessions
+            .into_iter()
+            .map(|(id, list)| (id, PlayStats::from_sessions(&list)))
+            .collect())
     }
 }

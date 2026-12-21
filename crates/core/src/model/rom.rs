@@ -1,7 +1,7 @@
 //! ROM games: how files found in the profiles' ROM folders become library games. One game per
 //! ROM file and platform (`emulator:<platform>/<path in the folder>`), even when several
-//! profiles can run it; titles are file names without `(…)`/`[…]` tags; the platform is an
-//! automatic label. Pure: the scanner (launchers) walks the folders.
+//! profiles can run it; titles are file names without `(…)`/`[…]` tags; the platform and those
+//! tags (region, revision…) are automatic labels. Pure: the scanner (launchers) walks the folders.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -53,6 +53,30 @@ pub fn clean_title(stem: &str) -> String {
     }
 }
 
+/// Labels taken from the `(…)` / `[…]` tags of a file name, comma lists split
+/// (`"Zelda (USA, Europe) (Rev 1) [!]"` → `USA`, `Europe`, `Rev 1`). Tags without letters or
+/// digits (`[!]`) are skipped.
+pub fn file_tags(stem: &str) -> Vec<String> {
+    let mut tags = Vec::new();
+    let mut current: Option<String> = None;
+    for c in stem.chars() {
+        match (c, current.as_mut()) {
+            ('(' | '[', None) => current = Some(String::new()),
+            (')' | ']', Some(_)) => {
+                let tag = current.take().unwrap_or_default();
+                tags.extend(
+                    tag.split(',')
+                        .map(|t| t.split_whitespace().collect::<Vec<_>>().join(" "))
+                        .filter(|t| t.chars().any(char::is_alphanumeric)),
+                );
+            }
+            (_, Some(tag)) => tag.push(c),
+            (_, None) => {}
+        }
+    }
+    tags
+}
+
 /// Files listed in a `.m3u` playlist (multi-disc games), resolved from the playlist's folder.
 pub fn m3u_entries(text: &str, dir: &Path) -> Vec<PathBuf> {
     text.lines()
@@ -94,7 +118,10 @@ pub fn rom_games(profiles: &[EmulatorProfile], found: &[FoundRom]) -> Vec<Game> 
             .unwrap_or_default();
         let mut game = Game::new(SourceId::EMULATOR, &external_id, clean_title(&stem));
         game.install_dir = rom.path.parent().map(Path::to_path_buf);
-        game.labels.set_auto([profile.platform_name()]);
+        let tags = file_tags(&stem);
+        game.labels.set_auto(
+            std::iter::once(profile.platform_name()).chain(tags.iter().map(String::as_str)),
+        );
         let attrs = [
             (attr::ROM, rom.path.to_string_lossy().into_owned()),
             (attr::ROM_FILE, file_name),
@@ -191,6 +218,16 @@ mod tests {
     }
 
     #[test]
+    fn file_tags_become_labels() {
+        assert_eq!(
+            file_tags("Zelda (USA, Europe) (Rev 1) [!] [ b ]"),
+            ["USA", "Europe", "Rev 1", "b"]
+        );
+        assert_eq!(file_tags("Tobu Tobu Girl"), Vec::<String>::new());
+        assert_eq!(file_tags("Unclosed (tag"), Vec::<String>::new());
+    }
+
+    #[test]
     fn m3u_lists_files_next_to_it() {
         let text = "#EXTM3U\nGame (Disc 1).cue\n\n  Game (Disc 2).cue \n";
         assert_eq!(
@@ -223,7 +260,7 @@ mod tests {
         assert_eq!(ps.attribute(attr::ROM_FILE), Some("Crash (Europe).cue"));
         assert_eq!(ps.attribute(attr::PLATFORM), Some("PlayStation"));
         assert_eq!(emulators_of(ps), ["duckstation", "retroarch-psx"]);
-        assert!(ps.labels.contains("PlayStation"));
+        assert!(ps.labels.contains("PlayStation") && ps.labels.contains("Europe"));
         assert_eq!(ps.install_dir, Some(PathBuf::from("/roms")));
         assert_eq!(games[1].id.as_str(), "emulator:saturn/Crash (Europe).cue");
     }
