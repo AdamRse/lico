@@ -27,6 +27,8 @@ pub struct Startup {
     pub emulators: Vec<EmulatorProfile>,
     pub database: Arc<Database>,
     pub mode: Mode,
+    /// Demo run: fake games in memory, the stores are not scanned.
+    pub demo: bool,
     /// Input and remote-command events for the UI.
     pub events: Receiver<InputEvent>,
     /// Gamepad/keyboard mapping; started in console mode only.
@@ -70,6 +72,7 @@ pub fn load(cli_mode: Option<cli::Mode>, demo: bool) -> Result<Option<Startup>> 
         emulators,
         database: Arc::new(database),
         mode,
+        demo,
         events,
         input,
         ipc,

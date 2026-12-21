@@ -36,9 +36,11 @@ fn main() -> Result<()> {
         tracing::info!("lico is already running: asked it to come to the front");
         return Ok(());
     };
+    let scanners = games::scanners(&startup);
+    games::refresh(&startup, &scanners);
     match startup.mode {
         Mode::Console => run_console(startup, cli.windowed),
-        Mode::Desktop => run_desktop(startup),
+        Mode::Desktop => run_desktop(startup, scanners),
     }
 }
 
@@ -67,9 +69,13 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
     Ok(())
 }
 
-fn run_desktop(startup: startup::Startup) -> Result<()> {
+fn run_desktop(
+    startup: startup::Startup,
+    scanners: lico_core::services::Registry<dyn lico_core::services::LibraryScanner>,
+) -> Result<()> {
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
+        scanners: Arc::new(scanners),
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
         }),

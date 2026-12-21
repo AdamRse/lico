@@ -6,6 +6,7 @@
 mod clock;
 mod games;
 mod launcher;
+mod library;
 mod metadata;
 mod power;
 mod process;
@@ -19,6 +20,7 @@ mod session;
 pub use clock::{Clock, SystemClock};
 pub use games::{GameControl, GameEvent};
 pub use launcher::Launcher;
+pub use library::{SyncReport, refresh_library, sync_source};
 pub use metadata::{MetadataSource, fetch_metadata};
 pub use power::{PowerAction, PowerControl};
 pub use process::{ExitStatus, ProcessControl, ProcessRunner, RunningProcess};

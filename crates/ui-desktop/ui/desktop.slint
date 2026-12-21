@@ -41,6 +41,8 @@ export component DesktopWindow inherits Window {
     in property <string> editor-status-detail;
     in-out property <bool> confirm-delete;
     callback add-game();
+    callback refresh-library();
+    in property <bool> library-refresh-failed;
     callback edit-game(int);
     callback runner-changed(int);
     callback browse(int);
@@ -102,7 +104,9 @@ export component DesktopWindow inherits Window {
                     status: root.editor-status;
                     status-detail: root.editor-status-detail;
                     confirm-delete <=> root.confirm-delete;
+                    refresh-failed: root.library-refresh-failed;
                     add => { root.add-game(); }
+                    refresh => { root.refresh-library(); }
                     edit(i) => { root.edit-game(i); }
                     runner-changed(i) => { root.runner-changed(i); }
                     browse(i) => { root.browse(i); }

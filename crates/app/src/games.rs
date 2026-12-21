@@ -1,5 +1,6 @@
-//! Game launching wiring: launcher registry (native for now), real process runner, game
-//! supervisor, and the Steam folders used by Proton and runner detection.
+//! Game wiring: library scanners of the enabled stores (refresh at start), launcher registry,
+//! real process runner, game supervisor, and the Steam folders used by Steam, Proton and
+//! runner detection.
 //! Must not hold business logic: it only assembles `launchers`.
 
 use std::path::PathBuf;
@@ -8,9 +9,11 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use anyhow::Result;
-use launchers::{GameSupervisor, NativeLauncher, SystemRunner, runners};
+use launchers::{GameSupervisor, NativeLauncher, SteamScanner, SystemRunner, runners};
 use lico_core::model::SourceId;
-use lico_core::services::{GameEvent, Launcher, Registry, SystemClock};
+use lico_core::services::{
+    GameEvent, Launcher, LibraryScanner, Registry, SystemClock, refresh_library,
+};
 
 use crate::startup::Startup;
 
@@ -27,6 +30,28 @@ pub fn steam_roots(startup: &Startup) -> Vec<PathBuf> {
         roots.extend(runners::default_steam_roots(home));
     }
     roots
+}
+
+/// Scanners of the enabled stores; none in demo mode (the demo library is fake).
+pub fn scanners(startup: &Startup) -> Registry<dyn LibraryScanner> {
+    let mut registry: Registry<dyn LibraryScanner> = Registry::new();
+    if startup.demo {
+        return registry;
+    }
+    let enabled = |source: &SourceId| startup.config.source(source.as_str()).enabled;
+    if enabled(&SourceId::STEAM) {
+        let steam = SteamScanner {
+            roots: steam_roots(startup),
+        };
+        // Invariant: the registry is empty, a first registration cannot clash.
+        let _ = registry.register(Arc::new(steam));
+    }
+    registry
+}
+
+/// Rescans the stores so the UI starts with an up-to-date library (failures are logged).
+pub fn refresh(startup: &Startup, scanners: &Registry<dyn LibraryScanner>) {
+    refresh_library(scanners, startup.database.as_ref());
 }
 
 /// The supervisor launching games for the console.

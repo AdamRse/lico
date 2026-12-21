@@ -8,7 +8,7 @@ use std::sync::mpsc::Receiver;
 
 use input::{InputEvent, RemoteCommand};
 use lico_core::model::DetectedRunner;
-use lico_core::services::GameRepository;
+use lico_core::services::{GameRepository, LibraryScanner, Registry};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::generated::DesktopWindow;
@@ -18,6 +18,8 @@ use crate::settings::{BUTTONS, ComboForm, FormError, SettingsStore};
 /// Services the desktop window needs.
 pub struct DesktopServices {
     pub games: Arc<dyn GameRepository>,
+    /// Scanners of the enabled stores ("Refresh" button).
+    pub scanners: Arc<Registry<dyn LibraryScanner>>,
     pub settings: Rc<dyn SettingsStore>,
     pub picker: Arc<dyn FilePicker>,
     /// Wine/Proton builds found on the PC (store-less game editor).
@@ -51,6 +53,7 @@ pub fn run(
     let services = Rc::new(services);
     let library = Library::new(
         Arc::clone(&services.games),
+        Arc::clone(&services.scanners),
         Arc::clone(&services.picker),
         &services.runners,
     );

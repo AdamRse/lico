@@ -1,4 +1,5 @@
-//! Library section glue: game list, and the store-less game editor (fields <-> `NativeForm`,
+//! Library section glue: game list (installed games), "Refresh" (rescan of the stores through
+//! `refresh_library`), and the store-less game editor (fields <-> `NativeForm`,
 //! save/delete through `GameRepository`, file dialogs run in a thread so the window stays
 //! responsive). Rules live in `native_form.rs`.
 
@@ -8,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId};
-use lico_core::services::GameRepository;
+use lico_core::services::{GameRepository, LibraryScanner, Registry, refresh_library};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::generated::{DesktopWindow, GameRow, Labels};
@@ -28,6 +29,7 @@ pub trait FilePicker: Send + Sync {
 /// Editor state kept on the UI thread.
 pub struct Library {
     games: Arc<dyn GameRepository>,
+    scanners: Arc<Registry<dyn LibraryScanner>>,
     picker: Arc<dyn FilePicker>,
     choices: Vec<RunnerChoice>,
     list: Vec<Game>,
@@ -38,11 +40,13 @@ pub struct Library {
 impl Library {
     pub fn new(
         games: Arc<dyn GameRepository>,
+        scanners: Arc<Registry<dyn LibraryScanner>>,
         picker: Arc<dyn FilePicker>,
         runners: &[DetectedRunner],
     ) -> Self {
         Self {
             games,
+            scanners,
             picker,
             choices: runner_choices(runners),
             list: Vec::new(),
@@ -64,6 +68,7 @@ impl Library {
             }
         };
         ui.on_add_game(on(Library::add));
+        ui.on_refresh_library(on(Library::rescan));
         ui.on_save_game(on(Library::save));
         ui.on_cancel_edit(on(Library::cancel));
         ui.on_delete_game(on(Library::delete));
@@ -107,6 +112,8 @@ impl Library {
             tracing::error!(%err, "cannot read the library");
             Vec::new()
         });
+        // Uninstalled store games stay in the database (play time, labels) but are not shown.
+        self.list.retain(|g| g.installed);
         let rows: Vec<GameRow> = self
             .list
             .iter()
@@ -118,6 +125,13 @@ impl Library {
             .collect();
         ui.set_games(ModelRc::from(Rc::new(VecModel::from(rows))));
         ui.set_editing(self.editing.is_some());
+    }
+
+    /// Rescans the stores (a few small files: fast enough for the UI thread) and shows the result.
+    fn rescan(&mut self, ui: &DesktopWindow) {
+        let results = refresh_library(&self.scanners, self.games.as_ref());
+        ui.set_library_refresh_failed(results.iter().any(|(_, r)| r.is_err()));
+        self.refresh(ui);
     }
 
     fn add(&mut self, ui: &DesktopWindow) {
