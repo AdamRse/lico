@@ -14,3 +14,9 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 ## Step 13 — Heroic
 1. **Guide over a running game** (with step 19): 2026-12-21 the Guide button had no visible effect while IXION or Spelunky was shown. Run lico with `--log-level debug`, press Guide during a game: `Guide pressed` in the log means the menu opened hidden (step 19), no line means the press never reached lico.
 2. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.
+
+## Step 14 — Emulators
+1. **RetroArch freeze at start**: 2026-12-21 RetroArch (Flatpak, NVIDIA 620, Wayland) froze once at start from lico and once when the agent started it directly; the next launch from lico worked. If it happens again: add `--verbose` to the profile's arguments, read `~/.cache/lico/last-game.log`; try RetroArch's Vulkan video driver. Not a lico bug unless it only happens through lico.
+2. **Quit an emulator with the Guide button** (with step 19): Guide → *Quitter le jeu* closes RetroArch (agent checked the Flatpak quit path without UI).
+3. **Look of the Emulators section**: the user reviews the template list and the editor (mouse and keyboard).
+

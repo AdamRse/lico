@@ -18,7 +18,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 11 | Game runtime and native launcher | DONE |
 | 12 | Steam | DONE |
 | 13 | Heroic | DONE |
-| 14 | Emulators and ROMs | TODO |
+| 14 | Emulators and ROMs | DONE |
 | 15 | Labels, sorting and filters | TODO |
 | 16 | Artwork and metadata | TODO |
 | 17 | Session abstraction and fallback mode | TODO |
@@ -30,6 +30,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 23 | NAS sync features | TODO |
 | 24 | Packaging complete | TODO |
 | 25 | Resource audit and 1.0 | TODO |
+| 26 | Emulator updates (after 1.0) | TODO |
 
 ---
 
@@ -152,11 +153,12 @@ Done when: fixture tests; manual launch of one Epic and one GOG game.
 Result: `launchers::heroic` (D027): `HeroicScanner`/`HeroicLauncher` per `Store` (sources `epic`, `gog`, `amazon`; config `[sources.heroic]`), `settings::GameSettings` (GamesConfig over defaults), pure `launch::launch_spec`, Epic offline retry; fixtures in `crates/launchers/tests/fixtures/heroic`. `launchers::scope` (D028): every game started by `SystemRunner` runs in a systemd user scope (also fixes store-less Wine/Proton games). UI: Epic/GOG/Amazon filters. Checked 2026-12-21 with the user: Alba (Epic) and IXION (GOG, Proton) start without Heroic, end detected, play time recorded; Alba starts with the network off (offline retry); Spelunky (Steam) followed and closed, no second launch (step 12 check done). Agent: quit via the supervisor's control closed Alba/IXION and a store-less Proton game (`Ixion.exe`) in < 0.5 s. Desperados (GOG, Linux) crashes at start, also without lico (missing 32-bit GL libraries likely); lico just records a short session. Guide had no visible effect while a game was shown → step 19 (`manual-tests.md`). Amazon: fixtures only (the user has no Amazon game installed).
 
 ### 14 — Emulators and ROMs
-Status: TODO · Depends: 11 · Read: `stack.md`
+Status: DONE · Depends: 11 · Read: `stack.md`
 - Emulator profiles in TOML (`~/.config/lico/emulators/*.toml`): command template (`{rom}`, `{core}`, …), platforms, ROM extensions, save paths. Example profiles shipped as docs/templates, none hardcoded.
 - ROM folder scanning per platform, ROM → game entries, platform auto-labels.
 - Desktop UI: manage profiles and ROM folders.
 Done when: templating and scan tests; manual launch of a ROM.
+Result: core `model::emulator` (`EmulatorProfile` with `platform` and `command.flatpak`, `launch_spec`, `Installed`, `for_install`), `model::rom` (clean titles, `.m3u`, one game per ROM and platform listing every able profile, D029), `model::text` (`slug`, `unique_id`, `expand_home`), trait `EmulatorProfiles` (+ `MemoryProfiles`). `storage::config::ProfileFiles` + 13 templates in `crates/storage/templates/emulators` (RetroArch NES/SNES/GB/GBA/Mega Drive/N64/PS1, DuckStation, PCSX2, Dolphin GC/Wii, PPSSPP, melonDS). `launchers::emulator`: `EmulatorScanner` (depth 4, hidden skipped), `EmulatorLauncher` (profile read at each launch, Flatpak gets `--filesystem=<ROM folder>`), `detect_install`. `scope::ScopeWatch` follows a game that moves into its own scope (`flatpak run`, D030). Desktop *Émulateurs* section (`emulators.rs`, `emulator_form.rs`, `emulators.slint`, global `EmulatorPage`): template picker with install state, editor, ROM counts, *Chercher les ROM*. Checked 2026-12-21 with the user: RetroArch Flatpak (user install) + Tobu Tobu Girl (GB homebrew): template showed *Installé (Flatpak)*, saved, `1 ROM`; console launch ran the game, end detected, 52 s recorded. Agent: real Flatpak app followed to its end and closed by `terminate` in < 5 ms. RetroArch froze once on start (also when started without lico; NVIDIA Wayland EGL in the crash trace) → `manual-tests.md`.
 
 ### 15 — Labels, sorting and filters
 Status: TODO · Depends: 09, 12 · Read: `vision.md`, `design.md`
@@ -164,6 +166,7 @@ Status: TODO · Depends: 09, 12 · Read: `vision.md`, `design.md`
 - Sort orders (name, last played, play time, added) with DB indexes.
 - Console: filter/sort UI (ask the user for UX). Desktop: label management.
 Done when: rule engine tests; filters usable by pad.
+Note (user wish, 2026-12-21, step 14): ROM games get the same labels as store games plus ROM labels: full file name (attribute `rom_file`), console (`platform`, already an auto label), emulators able to run it (`emulators`). File names are never changed. Also offer a per-game emulator choice (attribute `emulator`, already read by the launcher).
 
 ### 16 — Artwork and metadata
 Status: TODO · Depends: 05, 12 · Read: `stack.md`
@@ -232,3 +235,11 @@ Status: TODO · Depends: all · Read: `vision.md`
 - Measure idle CPU (target ~0 %), RAM, startup time; fix regressions; document numbers in `decisions.md`.
 - French user README (install, usage, troubleshooting, emergency exit). Release `1.0.0` via `scripts/release.sh`.
 Done when: targets met and release published.
+
+## Later
+
+### 26 — Emulator updates (after 1.0)
+Status: TODO · Depends: 14 · Read: `vision.md`, `decisions.md` (D029)
+- User wish (2026-12-21): keep recent / in-development emulators up to date from lico where possible (Flatpak: `flatpak update <id>`; AppImages and others: research), else show how to update by hand; some emulators update themselves.
+- More templates as emulators appear (one file in `crates/storage/templates/emulators`).
+Done when: decided with the user (form), update path tested on one Flatpak emulator.

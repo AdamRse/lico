@@ -38,7 +38,7 @@ gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Ent
 ## Launchers (`Launcher` trait, one impl per source)
 - Steam: `steam -silent steam://rungameid/<id>`, store never shown.
 - Heroic: direct launch via legendary / gogdl / nile, Heroic not opened. Each game runs in a systemd user scope (D028).
-- Emulators: TOML profiles with templated command (`{rom}`, `{core}`…); no emulator hardcoded.
+- Emulators: TOML profiles (one emulator + one platform) with templated command (`{rom}`, `{core}`…), run directly or through Flatpak; shipped templates are data, no emulator hardcoded (D029).
 - Native / store-less: command + environment, optional Wine/Proton.
 
 ## Saves
