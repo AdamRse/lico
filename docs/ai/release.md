@@ -11,6 +11,7 @@
 
 ## Packages
 - `.deb` (cargo-deb): binary, app menu entry `packaging/lico.desktop` (desktop mode + "console mode" action), Wayland session file, required system config. Installing over an existing version upgrades in place; never touches user data/config (SQLite migrations run at next start).
-- `.tar.gz` (`lico`, `install.sh`, `lico.desktop`, README, LICENSE) + `packaging/install.sh` for other distros: installs/upgrades in place (atomic binary swap, menu entry with the full binary path), `--uninstall`, prefix `/usr/local` as root else `~/.local`, `--prefix DIR` to force.
+- `.tar.gz` (`lico`, `install.sh`, `lico.desktop`, `session/`, README, LICENSE) + `packaging/install.sh` for other distros: installs/upgrades in place (atomic binary swap, menu entry with the full binary path), `--uninstall`, prefix `/usr/local` as root else `~/.local`, `--prefix DIR` to force. As root it also installs the dedicated session (`packaging/session/`: session file, `<prefix>/lib/lico/lico-session{,-helper}`, polkit policy, autostart cleanup; paths rewritten for the prefix).
+- `.deb` dependencies: `$auto` + `curl` (artwork); recommends `gamescope`, `pkexec | policykit-1` (dedicated session).
 - Build both locally: `scripts/package.sh` (needs `cargo install cargo-deb`) → `dist/`.
 - No Flatpak.

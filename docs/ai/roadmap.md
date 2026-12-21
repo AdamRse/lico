@@ -22,7 +22,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 15 | Labels, sorting and filters | DONE |
 | 16 | Artwork and metadata | DONE |
 | 17 | Session abstraction and fallback mode | DONE |
-| 18 | SDDM dedicated session | TODO |
+| 18 | SDDM dedicated session | DONE |
 | 19 | Mode switching UX | TODO |
 | 20 | Save location | TODO |
 | 21 | Save versioning | TODO |
@@ -185,11 +185,12 @@ Done when: backend selection tests; fallback mode usable manually.
 Result: rule (D035): `SessionBackend::switch_to` prepares the other mode, then the caller quits lico. `session::env` (`Environment`, `detect` through `Probe`: `XDG_*`, `loginctl show-session`, `display-manager.service` link; `in_lico_session` = desktop `lico`), `session::fallback` (`FallbackBackend`: console = `lico --mode console --replace` started detached, desktop = nothing), `session::select` (`Preference` from `[general] switch_mode`; dedicated backend if available, else fallback with a warning). App `modes.rs` picks the backend at start; leaving console always calls `switch_to(Desktop)`; desktop window ends with `DesktopExit::Console` on IPC `console` (`lico --action console`, or a second `lico --mode console`) and switches. `--replace` waits ≤ 5 s for the running lico to free the socket. Checked 2026-12-21 by the agent: environment detected here as wayland/kde/sddm (no dedicated backend yet → fallback); desktop → `lico --action console` and → second `lico --mode console` both closed the window and opened console mode; `--action exit-console` ended it.
 
 ### 18 — SDDM dedicated session
-Status: TODO · Depends: 17 · Read: `stack.md`
+Status: DONE · Depends: 17 · Read: `stack.md`
 - Wayland session file `lico.desktop` + launcher script (`gamescope` + `lico --mode console`), installed by packaging.
 - Switch to console: research the most robust mechanism (SDDM autologin one-shot, `loginctl terminate-session`…), ask the user, log in `decisions.md`. Return to Plasma on quit.
 - Safety: if the lico session crashes or fails to start, user lands back on Plasma/login screen; emergency exit always works.
 Done when: manual test documented (switch, return, crash recovery). Requires user tests on the real machine.
+Result: mechanism chosen without the user (asked for no stop), D036: one-shot SDDM autologin drop-in `/etc/sddm.conf.d/zz-lico.conf` written by `packaging/session/lico-session-helper` (root via `pkexec`, polkit action `org.lico.session.switch`, `allow_active=yes`; actions `console`, `desktop SESSION`, `restore`), then `loginctl terminate-session`. Session `lico.desktop` (Wayland, `DesktopNames=lico`) runs `lico-session`: `restore` first (crash = no loop), `gamescope $GAMESCOPE_ARGS -- lico --mode console` (default `-e -f`, overridable in `~/.config/lico/session.env`, log `~/.local/state/lico/session.log`), then `desktop <return-session>` whatever ended gamescope; autostart `lico-session-restore.desktop` removes the drop-in once back on Plasma. `session::sddm::SddmBackend` (availability: SDDM + installed files + pkexec/gamescope/loginctl; console mode = inside the `lico` session; remembers `DESKTOP_SESSION` in `<data>/return-session`; undoes the autologin if the logout fails). App: `--mode console` from the desktop session switches through the dedicated session; `--windowed`/`--demo` always use the fallback (never log out). Packaged in the `.deb` (recommends gamescope, pkexec) and by `install.sh` as root. Checked 2026-12-21 by the agent: helper on temporary dirs (writes/removes, refuses unknown sessions and non-pkexec calls), the real session script with nested gamescope and a stub pkexec: lico console shown inside gamescope, `restore` at start, `desktop plasma` after `--action exit-console` and after `kill -9` of lico; `install.sh` user install skips the session. Not checked (logs the user out): the real switch, return and crash recovery → `manual-tests.md`.
 
 ### 19 — Mode switching UX
 Status: TODO · Depends: 18, 10 · Read: `design.md`, `vision.md`
