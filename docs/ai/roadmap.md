@@ -14,7 +14,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 07 | UI kit (Nocturne theme, i18n) | DONE |
 | 08 | Input layer | DONE |
 | 09 | Console UI shell | DONE |
-| 10 | Desktop UI shell | TODO |
+| 10 | Desktop UI shell | DONE |
 | 11 | Game runtime and native launcher | TODO |
 | 12 | Steam | TODO |
 | 13 | Heroic | TODO |
@@ -119,11 +119,12 @@ Done when: navigable by pad and keyboard in windowed mode and in nested gamescop
 Result: `ui-console` crate: `library` (entries + play stats, source filters, recent row ≤ 6, monogram) and `state` (screen stack, focus zones filters/recents/grid of 6 columns, Guide menu, confirm dialogs → `Effect`s) are pure and unit-tested; `view` pushes state to Slint (`ui/console.slint` + library/game-page/menu/settings/texts); `shell::run` forwards input and `GameEvent`s to the UI thread (channel + `invoke_pump`, no polling) and applies effects through core traits `GameControl` (launch/quit, events) and `PowerControl` (`session::SystemdPower`, `systemctl`). Layout chosen by the user: grid + filter chips + "recently played" row that scrolls away, full game page, left Guide panel (library, settings, quit game, back to desktop, sleep/restart/shut down with confirmation). "Back to desktop" and the emergency exit quit lico for now (real switch: step 19). `lico --demo` = in-memory DB with fake games (two native demo games really run `sleep 20` / `false`). Checked 2026-12-21 with screenshots: keyboard (ydotool) in windowed mode, and virtual pad walk `cargo run -p input --example fake_pad -- console` in `gamescope -W 1600 -H 900 -- target/debug/lico --mode console --demo` (navigation, page, menu via Start, settings, filters, Select+Start exit). Real pad and Guide inside gamescope: see `manual-tests.md`.
 
 ### 10 — Desktop UI shell
-Status: TODO · Depends: 05, 07 · Read: `design.md`, `vision.md`
+Status: DONE · Depends: 05, 07 · Read: `design.md`, `vision.md`
 - Small resizable window (`lico --mode desktop`), sections: Library/labels, Emulators, Saves, NAS, Settings (placeholders filled by later steps).
 - `.desktop` launcher entry for the desktop app.
 - User request (step 08): settings must let the user edit the gamepad emergency exit (buttons + hold time, `[input]` keys) and show `SlintAttribution`.
 Done when: window opens, sections navigable with mouse and keyboard.
+Result: `ui-desktop` crate: `DesktopWindow` (`ui/desktop.slint`) with a left sidebar (user choice; Up/Down + click) and sections Library (read-only game list, store-less editing in step 11), Emulators/Saves/NAS (placeholders), Settings (gamepad emergency combo: on/off + up to 3 buttons + hold 1–10 s, keyboard shortcut shown, About + `SlintAttribution`). Pure form logic in `settings.rs` (≥ 2 different buttons); saving goes through the `SettingsStore` trait, implemented in `app/src/settings.rs` with `storage::config::set_values` (toml_edit, comments kept, invalid values refused). ui-kit gained `Sources.name` (shared source labels) and focusable themed fields `CheckBox`/`TextField`/`Choice`/`ActionButton` (std widgets avoided: they take the system accent color). Menu entry `packaging/lico.desktop` (+ "console mode" action) shipped by the .deb and `install.sh`. Checked 2026-12-21 with screenshots: keyboard (Tab, arrows, Enter) through sidebar and settings, invalid combo refused, valid one saved to a temporary `XDG_CONFIG_HOME` with comments intact.
 
 ## Phase 3 — Library and launching
 

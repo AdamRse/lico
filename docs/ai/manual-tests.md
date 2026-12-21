@@ -10,3 +10,8 @@ outcome in the step's `Result:` line, then deletes the entry. Newest last.
 3. **Fullscreen**: `cargo run -p app -- --mode console --demo` (no `--windowed`) on the TV/monitor: fills the screen, texts readable from the couch, focus halo visible. Leave with Ctrl+Alt+Esc (if KDE catches it, use View+Menu 3 s or `lico --action exit-console` from another terminal).
 4. **Power entries** (Guide menu): Veille puts the PC to sleep and it wakes normally; Redémarrer/Éteindre work without a password prompt (cancel first to check the dialog defaults to « Annuler »).
 5. **Look and feel**: the user reviews the layout (grid, recent row scrolling away, game page, menu) and asks for changes if needed.
+
+## Step 10 — Desktop window
+1. **Look and mouse**: `cargo run -p app -- --mode desktop --demo`; click each sidebar entry, resize the window (min 720×480), scroll the library. The user reviews the look.
+2. **Emergency exit from settings**: in *Paramètres*, pick LB + RB, 2 s, *Enregistrer* (real config this time). Then `cargo run -p app -- --windowed --mode console --demo` and hold LB+RB 2 s with the real pad: lico leaves console mode. Put back View + Menu, 3 s afterwards.
+3. **Menu entry**: after installing a package (`scripts/package.sh`, then the .deb or `install.sh`), "lico" appears in the KDE application menu (Games) and opens the desktop window; right-click → "Lancer le mode console" opens console mode.
