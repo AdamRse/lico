@@ -33,3 +33,12 @@ pub trait GameControl: Send + Sync {
     /// The game currently running, if any.
     fn running(&self) -> Option<GameId>;
 }
+
+/// Work done around a game session (save versions). Implementations log their failures: a hook
+/// never stops a game from starting.
+pub trait GameHooks: Send + Sync {
+    /// Right before the game starts (blocks the launch while it runs).
+    fn before_launch(&self, game: &Game);
+    /// After the game ended, in the thread that watched it.
+    fn after_end(&self, game: &Game);
+}

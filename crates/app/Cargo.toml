@@ -18,6 +18,7 @@ input = { path = "../input" }
 launchers = { path = "../launchers" }
 lico-core = { path = "../core" }
 metadata = { path = "../metadata" }
+saves = { path = "../saves" }
 session = { path = "../session" }
 storage = { path = "../storage" }
 tracing.workspace = true

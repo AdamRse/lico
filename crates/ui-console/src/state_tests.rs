@@ -3,7 +3,7 @@
 use std::time::{Duration, SystemTime};
 
 use input::NavAction::{self, *};
-use lico_core::model::{Game, PlayStats, SortOrder, SourceId, Tag};
+use lico_core::model::{Game, GameId, PlayStats, SaveVersion, SortOrder, SourceId, Tag};
 use lico_core::services::PowerAction;
 
 use super::*;
@@ -337,4 +337,60 @@ fn settings_toggle_the_switch_method() {
     state.handle(NavAction::Back);
     assert_eq!(state.screen(), Screen::Library);
     assert!(state.click_setting().is_empty());
+}
+
+fn version(id: i64, game: &GameId) -> SaveVersion {
+    SaveVersion {
+        id,
+        game: game.clone(),
+        created_at: SystemTime::UNIX_EPOCH,
+        reason: lico_core::model::VersionReason::AfterGame,
+        file: format!("{id}.tar.gz"),
+        size: 10,
+        fingerprint: String::new(),
+        locations: Vec::new(),
+    }
+}
+
+#[test]
+fn versions_panel_restores_after_confirmation() {
+    let mut s = state();
+    press(&mut s, &[NavAction::Confirm]);
+    let id = s.page_game().cloned().unwrap();
+    assert_eq!(
+        press(&mut s, &[Options]),
+        vec![Effect::OpenVersions(id.clone())]
+    );
+    s.show_versions(vec![version(7, &id), version(3, &id)]);
+    assert_eq!(s.panel.unwrap().kind, PanelKind::SaveVersions);
+    assert_eq!(
+        s.panel_items(),
+        [PanelItem::Version(0), PanelItem::Version(1)]
+    );
+    // Cancel is focused first: confirming it restores nothing.
+    assert!(press(&mut s, &[Down, NavAction::Confirm, NavAction::Confirm]).is_empty());
+    assert!(s.dialog.is_none());
+    press(&mut s, &[NavAction::Confirm]);
+    assert_eq!(s.dialog.unwrap().kind, super::Confirm::Restore(1));
+    assert_eq!(
+        press(&mut s, &[Right, NavAction::Confirm]),
+        vec![Effect::Restore {
+            game: id,
+            version: 3
+        }]
+    );
+    assert!(s.panel.is_none() && s.dialog.is_none());
+    assert_eq!(s.screen(), Screen::Game);
+}
+
+#[test]
+fn versions_panel_opens_only_on_game_page() {
+    let mut s = state();
+    s.show_versions(Vec::new());
+    assert!(s.panel.is_none());
+    press(&mut s, &[NavAction::Confirm]);
+    s.show_versions(Vec::new());
+    assert!(s.panel_items().is_empty());
+    press(&mut s, &[Back]);
+    assert!(s.panel.is_none());
 }

@@ -6,6 +6,7 @@ mod edit;
 mod emulator;
 mod input;
 mod load;
+mod saves;
 mod sections;
 
 use std::fmt;
@@ -21,6 +22,7 @@ pub use emulator::{
 };
 pub use input::{Bindings, Input};
 pub use load::{load_or_init, parse, save};
+pub use saves::{MANIFEST_URL, Saves};
 pub use sections::{
     Emulators, General, MetadataKeys, Nas, SourceConfig, Sources, StartMode, SwitchMode,
     default_sources,
@@ -42,6 +44,7 @@ pub struct Config {
     pub emulators: Emulators,
     pub nas: Nas,
     pub metadata: MetadataKeys,
+    pub saves: Saves,
 }
 
 impl Default for Config {
@@ -54,6 +57,7 @@ impl Default for Config {
             emulators: Emulators::default(),
             nas: Nas::default(),
             metadata: MetadataKeys::default(),
+            saves: Saves::default(),
         }
     }
 }

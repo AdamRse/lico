@@ -23,6 +23,13 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 # Safe wrappers for process groups, signals, the child subreaper, pidfd waits and inotify (cgroup
 # events); already in the tree via Slint.
 rustix = { version = "1", default-features = false, features = ["std", "process", "event", "fs"] }
+# Save versions: tar archives compressed with gzip (pure Rust miniz_oxide backend); both already
+# in the tree through Slint's build.
+flate2 = "1"
+tar = { version = "0.4", default-features = false }
+# Streaming YAML events for the Ludusavi manifest (17 MB): ~20 MB peak instead of ~375 MB with a
+# DOM/serde parser; pure Rust, no dependencies.
+saphyr-parser = "0.4"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 # Heroic's settings and game lists are JSON (D027).

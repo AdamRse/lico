@@ -1,4 +1,5 @@
-//! In-memory repositories: games, play history, smart filters, manual saves, user artwork.
+//! In-memory repositories: games, play history, smart filters, manual saves and manifest rules,
+//! user artwork.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -7,10 +8,11 @@ use std::sync::Mutex;
 use super::lock;
 use crate::error::CoreResult;
 use crate::model::{
-    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SmartFilter, SortOrder,
+    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SaveRule, SaveVersion, SmartFilter,
+    SortOrder,
 };
 use crate::services::{
-    ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository,
+    ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository, SaveVersions,
 };
 
 /// All repositories in one in-memory store.
@@ -19,6 +21,10 @@ pub struct MemoryRepos {
     pub games: Mutex<BTreeMap<GameId, Game>>,
     pub sessions: Mutex<Vec<PlaySession>>,
     pub saves: Mutex<BTreeMap<GameId, Vec<PathBuf>>>,
+    /// Manifest rules per game, with the manifest version.
+    pub rules: Mutex<BTreeMap<GameId, (String, Vec<SaveRule>)>>,
+    /// Save versions, in insertion order.
+    pub versions: Mutex<Vec<SaveVersion>>,
     pub artwork: Mutex<BTreeMap<(GameId, ArtworkKind), Artwork>>,
     /// Artwork found online, per game.
     pub fetched: Mutex<BTreeMap<GameId, Vec<Artwork>>>,
@@ -110,6 +116,56 @@ impl SaveRepository for MemoryRepos {
 
     fn set_manual_saves(&self, game: &GameId, paths: &[PathBuf]) -> CoreResult<()> {
         lock(&self.saves).insert(game.clone(), paths.to_vec());
+        Ok(())
+    }
+
+    fn manifest_rules(&self, game: &GameId) -> CoreResult<Vec<SaveRule>> {
+        Ok(lock(&self.rules)
+            .get(game)
+            .map(|(_, r)| r.clone())
+            .unwrap_or_default())
+    }
+
+    fn set_manifest_rules(
+        &self,
+        game: &GameId,
+        version: &str,
+        rules: &[SaveRule],
+    ) -> CoreResult<()> {
+        lock(&self.rules).insert(game.clone(), (version.to_owned(), rules.to_vec()));
+        Ok(())
+    }
+
+    fn manifest_versions(&self) -> CoreResult<BTreeMap<GameId, String>> {
+        Ok(lock(&self.rules)
+            .iter()
+            .map(|(g, (v, _))| (g.clone(), v.clone()))
+            .collect())
+    }
+}
+
+impl SaveVersions for MemoryRepos {
+    fn add_version(&self, version: &SaveVersion) -> CoreResult<i64> {
+        let mut all = lock(&self.versions);
+        let id = all.iter().map(|v| v.id).max().unwrap_or(0) + 1;
+        let mut version = version.clone();
+        version.id = id;
+        all.push(version);
+        Ok(id)
+    }
+
+    fn versions(&self, game: &GameId) -> CoreResult<Vec<SaveVersion>> {
+        let mut found: Vec<SaveVersion> = lock(&self.versions)
+            .iter()
+            .filter(|v| v.game == *game)
+            .cloned()
+            .collect();
+        found.sort_by(|a, b| b.created_at.cmp(&a.created_at).then(b.id.cmp(&a.id)));
+        Ok(found)
+    }
+
+    fn delete_version(&self, id: i64) -> CoreResult<()> {
+        lock(&self.versions).retain(|v| v.id != id);
         Ok(())
     }
 }

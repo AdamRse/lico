@@ -10,6 +10,7 @@ mod history;
 mod migrate;
 mod saves;
 mod settings;
+mod versions;
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};

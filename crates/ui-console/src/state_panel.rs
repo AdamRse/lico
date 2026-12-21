@@ -1,10 +1,11 @@
 //! Side panel part of the console state machine: lines of the "sort and filter" panel and of
-//! the game labels panel, their ticks, and the actions on them (sort, tick a tag, set a label).
+//! the game labels and save versions panels, their ticks, and the actions on them (sort, tick a
+//! tag, set a label, restore a version).
 
 use input::NavAction;
 use lico_core::model::{SortOrder, Tag};
 
-use super::{Effect, PanelItem, PanelKind, State};
+use super::{Confirm, Dialog, Effect, PanelItem, PanelKind, State};
 
 impl State {
     /// Lines of the open panel (empty when none).
@@ -21,6 +22,9 @@ impl State {
                 .iter()
                 .map(|l| PanelItem::Tag(l.tag()))
                 .collect(),
+            Some(PanelKind::SaveVersions) => {
+                (0..self.versions.len()).map(PanelItem::Version).collect()
+            }
             None => Vec::new(),
         }
     }
@@ -34,6 +38,7 @@ impl State {
                 .and_then(|i| self.library.entries.get(i))
                 .is_some_and(|e| e.game.labels.contains(key)),
             (_, PanelItem::Tag(tag)) => self.library.selected.contains(tag),
+            (_, PanelItem::Version(_)) => false,
         }
     }
 
@@ -84,6 +89,12 @@ impl State {
                         let name = label.name.clone();
                         return vec![Effect::SetLabel { game, name, on }];
                     }
+                }
+                (_, Some(PanelItem::Version(i))) => {
+                    self.dialog = Some(Dialog {
+                        kind: Confirm::Restore(*i),
+                        confirm_focused: false,
+                    });
                 }
                 _ => {}
             },

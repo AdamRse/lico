@@ -1,5 +1,5 @@
 //! Repository traits: persistence of the library, play history, smart filters and sort order,
-//! manual save paths and user artwork.
+//! manual save paths, manifest save rules, save versions and user artwork.
 //! Implemented by `storage` (SQLite); in-memory versions live in `testing`.
 //! Must not expose SQL or any storage detail: only domain types.
 
@@ -8,7 +8,8 @@ use std::path::PathBuf;
 
 use crate::error::CoreResult;
 use crate::model::{
-    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SmartFilter, SortOrder,
+    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SaveRule, SaveVersion, SmartFilter,
+    SortOrder,
 };
 
 /// Stores the games of the library with their labels and attributes.
@@ -53,6 +54,27 @@ pub trait SaveRepository: Send + Sync {
     fn manual_saves(&self, game: &GameId) -> CoreResult<Vec<PathBuf>>;
     /// Replaces the user-defined save paths of a game (empty = back to automatic).
     fn set_manual_saves(&self, game: &GameId, paths: &[PathBuf]) -> CoreResult<()>;
+    /// Manifest rules matched for a game (empty when the manifest does not know it).
+    fn manifest_rules(&self, game: &GameId) -> CoreResult<Vec<SaveRule>>;
+    /// Stores the rules matched for a game with the manifest version they come from.
+    fn set_manifest_rules(
+        &self,
+        game: &GameId,
+        version: &str,
+        rules: &[SaveRule],
+    ) -> CoreResult<()>;
+    /// Manifest version each game was matched against (games never matched are absent).
+    fn manifest_versions(&self) -> CoreResult<BTreeMap<GameId, String>>;
+}
+
+/// Stores the list of save versions (the archives themselves are files, see `saves`).
+pub trait SaveVersions: Send + Sync {
+    /// Stores a new version; returns its id.
+    fn add_version(&self, version: &SaveVersion) -> CoreResult<i64>;
+    /// Versions of a game, newest first.
+    fn versions(&self, game: &GameId) -> CoreResult<Vec<SaveVersion>>;
+    /// Forgets a version (its archive is removed by the caller).
+    fn delete_version(&self, id: i64) -> CoreResult<()>;
 }
 
 /// Stores artwork chosen by the user (always first in the metadata chain) and artwork found by

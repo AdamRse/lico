@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use lico_core::model::{
-    Artwork, ArtworkKind, Game, LabelKind, PlaySession, SaveOrigin, SmartFilter, SortOrder,
-    SourceId, Tag,
+    Artwork, ArtworkKind, Game, LabelKind, PlaySession, SaveOrigin, SaveRule, SaveVersion,
+    SmartFilter, SortOrder, SourceId, Tag, VersionReason,
 };
 use lico_core::services::{
     ArtworkRepository, FilterRepository, GameRepository, MetadataSource, PlayHistory, SaveLocator,
-    SaveRepository,
+    SaveRepository, SaveVersions,
 };
 use storage::Database;
 use storage::db::SCHEMA_VERSION;
@@ -201,6 +201,56 @@ fn manual_saves_keep_order_and_feed_the_locator() {
     assert!(located.iter().all(|l| l.origin == SaveOrigin::Manual));
     db.set_manual_saves(&game.id, &[]).unwrap();
     assert!(db.locate(&game).unwrap().is_empty());
+}
+
+#[test]
+fn manifest_rules_are_replaced_and_versioned() {
+    let db = db();
+    let game = portal();
+    db.upsert_game(&game).unwrap();
+    assert!(db.manifest_rules(&game.id).unwrap().is_empty());
+    assert!(db.manifest_versions().unwrap().is_empty());
+    let rule = SaveRule::from_line("<base>/save\tsave\twindows/steam").unwrap();
+    db.set_manifest_rules(&game.id, "v1", std::slice::from_ref(&rule))
+        .unwrap();
+    assert_eq!(db.manifest_rules(&game.id).unwrap(), vec![rule]);
+    // Not in the manifest: remembered with no rules.
+    db.set_manifest_rules(&game.id, "v2", &[]).unwrap();
+    assert!(db.manifest_rules(&game.id).unwrap().is_empty());
+    assert_eq!(db.manifest_versions().unwrap()[&game.id], "v2");
+}
+
+#[test]
+fn save_versions_newest_first_and_deleted() {
+    let db = db();
+    let game = portal();
+    db.upsert_game(&game).unwrap();
+    let version = |secs, reason| SaveVersion {
+        id: 0,
+        game: game.id.clone(),
+        created_at: at(secs),
+        reason,
+        file: format!("{secs}.tar.gz"),
+        size: 42,
+        fingerprint: "f".into(),
+        locations: vec![PathBuf::from("/a"), PathBuf::from("/b c")],
+    };
+    let old = db
+        .add_version(&version(10, VersionReason::BeforeGame))
+        .unwrap();
+    let new = db
+        .add_version(&version(20, VersionReason::AfterGame))
+        .unwrap();
+    let all = db.versions(&game.id).unwrap();
+    assert_eq!(all.iter().map(|v| v.id).collect::<Vec<_>>(), [new, old]);
+    assert_eq!(all[0].reason, VersionReason::AfterGame);
+    assert_eq!(
+        all[0].locations,
+        version(20, VersionReason::AfterGame).locations
+    );
+    assert_eq!(all[0].created_at, at(20));
+    db.delete_version(old).unwrap();
+    assert_eq!(db.versions(&game.id).unwrap().len(), 1);
 }
 
 #[test]

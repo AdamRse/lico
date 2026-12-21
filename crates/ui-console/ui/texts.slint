@@ -68,9 +68,10 @@ export global Texts {
         @tr("{n} day ago" | "{n} days ago" % days)
     }
 
-    // Dialog codes: 0 quit game, 1 sleep, 2 restart, 3 shut down.
+    // Dialog codes: 0 quit game, 1 sleep, 2 restart, 3 shut down, 4 restore a save version.
     public pure function dialog-title(kind: int) -> string {
         if kind == 0 { return @tr("Quit the game?"); }
+        if kind == 4 { return @tr("Restore this save version?"); }
         if kind == 1 { return @tr("Put the PC to sleep?"); }
         if kind == 2 { return @tr("Restart the PC?"); }
         @tr("Shut down the PC?")
@@ -79,6 +80,7 @@ export global Texts {
     public pure function dialog-message(kind: int) -> string {
         if kind == 0 { return @tr("The game is asked to close; unsaved progress may be lost."); }
         if kind == 1 { return @tr("The game in progress stays open."); }
+        if kind == 4 { return @tr("The current saves are kept as a new version first, so you can go back."); }
         @tr("Open games and applications will be closed.")
     }
 
@@ -86,15 +88,42 @@ export global Texts {
         if kind == 0 { return @tr("Quit"); }
         if kind == 1 { return @tr("Sleep"); }
         if kind == 2 { return @tr("Restart"); }
+        if kind == 4 { return @tr("Restore"); }
         @tr("Shut down")
     }
 
-    // Toast codes: 1 another game runs, 2 launch failed, 3 power action failed, 4 game crashed.
+    // Save version reason codes: 0 before playing, 1 after playing, 2 before a restore, 3 manual.
+    public pure function version-reason(code: int) -> string {
+        if code == 0 { return @tr("Before playing"); }
+        if code == 1 { return @tr("After playing"); }
+        if code == 2 { return @tr("Before a restore"); }
+        @tr("Made by hand")
+    }
+
+    // Size from KiB.
+    public pure function size(kb: int) -> string {
+        if kb < 1024 { return @tr("{} KB", kb); }
+        @tr("{} MB", round(kb * 10 / 1024) / 10)
+    }
+
+    // How long ago, from minutes.
+    public pure function age(minutes: int) -> string {
+        if minutes < 1 { return @tr("Just now"); }
+        if minutes < 60 { return @tr("{n} minute ago" | "{n} minutes ago" % minutes); }
+        if minutes < 1440 { return @tr("{n} hour ago" | "{n} hours ago" % floor(minutes / 60)); }
+        @tr("{n} day ago" | "{n} days ago" % floor(minutes / 1440))
+    }
+
+    // Toast codes: 1 another game runs, 2 launch failed, 3 power action failed, 4 game crashed,
+    // 5 save restored, 6 saves action failed, 7 cannot restore while the game runs.
     public pure function toast(kind: int, detail: string) -> string {
         if kind == 1 { return @tr("Another game is already running. Quit it from the menu first."); }
         if kind == 2 { return @tr("The game could not be started: {}", detail); }
         if kind == 3 { return @tr("The action failed: {}", detail); }
         if kind == 4 { return @tr("The game stopped with an error (code {}).", detail); }
+        if kind == 5 { return @tr("Saves restored."); }
+        if kind == 6 { return @tr("Saves: {}", detail); }
+        if kind == 7 { return @tr("Quit the game before restoring its saves."); }
         detail
     }
 }

@@ -56,6 +56,7 @@ pub fn parse(text: &str, file: &Path) -> LoadedConfig {
             "emulators" => cfg.emulators = section(value, file, issues),
             "nas" => cfg.nas = section(value, file, issues),
             "metadata" => cfg.metadata = section(value, file, issues),
+            "saves" => cfg.saves = section(value, file, issues),
             _ => issues.push(issue(file, Some(&key), "unknown section, ignored".into())),
         }
     }

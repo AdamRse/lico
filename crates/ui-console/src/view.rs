@@ -9,7 +9,7 @@ use lico_core::services::PowerAction;
 use slint::{Model, ModelRc, SharedString, VecModel};
 
 use lico_core::model::rom::attr;
-use lico_core::model::{SortOrder, Tag};
+use lico_core::model::{SortOrder, Tag, VersionReason};
 
 use crate::art::{self, ArtStore};
 use crate::generated::{ChipItem, ConsoleWindow, GameItem, PageInfo, PanelLine, TagItem};
@@ -36,7 +36,7 @@ pub fn render(
     ui.set_dedicated_session(state.dedicated_session);
     ui.set_active_filter(index(state.library.active_filter));
     ui.set_sort_code(sort_code(state.library.sort));
-    render_panel(ui, state);
+    render_panel(ui, state, now);
     ui.set_zone(match state.zone {
         Zone::Filters => 0,
         Zone::Recents => 1,
@@ -66,6 +66,7 @@ pub fn render(
             Confirm::Power(PowerAction::Suspend) => 1,
             Confirm::Power(PowerAction::Reboot) => 2,
             Confirm::Power(PowerAction::PowerOff) => 3,
+            Confirm::Restore(_) => 4,
         });
         ui.set_dialog_confirm_focused(dialog.confirm_focused);
     }
@@ -148,7 +149,7 @@ fn render_art(ui: &ConsoleWindow, state: &State, art: &ArtStore) {
 }
 
 /// Lines of the open panel.
-fn render_panel(ui: &ConsoleWindow, state: &State) {
+fn render_panel(ui: &ConsoleWindow, state: &State, now: SystemTime) {
     ui.set_panel_open(state.panel.is_some());
     let Some(panel) = state.panel else {
         return;
@@ -156,6 +157,7 @@ fn render_panel(ui: &ConsoleWindow, state: &State) {
     ui.set_panel_kind(match panel.kind {
         PanelKind::Filters => 0,
         PanelKind::GameLabels => 1,
+        PanelKind::SaveVersions => 2,
     });
     let lines: Vec<PanelLine> = state
         .panel_items()
@@ -168,6 +170,8 @@ fn render_panel(ui: &ConsoleWindow, state: &State) {
                     code: sort_code(*order),
                     text: SharedString::new(),
                     checked,
+                    age: 0,
+                    size_kb: 0,
                 },
                 PanelItem::Tag(tag) => {
                     let (code, text) = tag_code(tag, &state.library);
@@ -176,6 +180,26 @@ fn render_panel(ui: &ConsoleWindow, state: &State) {
                         code,
                         text: text.into(),
                         checked,
+                        age: 0,
+                        size_kb: 0,
+                    }
+                }
+                PanelItem::Version(i) => {
+                    let Some(version) = state.versions.get(*i) else {
+                        return PanelLine::default();
+                    };
+                    let minutes = now
+                        .duration_since(version.created_at)
+                        .unwrap_or(Duration::ZERO)
+                        .as_secs()
+                        / 60;
+                    PanelLine {
+                        kind: 2,
+                        code: reason_code(version.reason),
+                        text: SharedString::new(),
+                        size_kb: size_kb(version.size),
+                        checked,
+                        age: i32::try_from(minutes).unwrap_or(i32::MAX),
                     }
                 }
             }
@@ -183,6 +207,21 @@ fn render_panel(ui: &ConsoleWindow, state: &State) {
         .collect();
     ui.set_panel_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
     ui.set_panel_index(index(panel.index));
+}
+
+/// Code understood by `Texts.version-reason`.
+fn reason_code(reason: VersionReason) -> i32 {
+    match reason {
+        VersionReason::BeforeGame => 0,
+        VersionReason::AfterGame => 1,
+        VersionReason::BeforeRestore => 2,
+        VersionReason::Manual => 3,
+    }
+}
+
+/// Archive size in KiB, rounded up (shown by `Texts.size`).
+pub fn size_kb(bytes: u64) -> i32 {
+    i32::try_from(bytes.div_ceil(1024)).unwrap_or(i32::MAX)
 }
 
 /// Code understood by `Texts.sort-name`.
@@ -295,5 +334,12 @@ mod tests {
         let earlier = now - Duration::from_secs(86_400 + 5);
         assert_eq!(days_since(Some(earlier), now), 1);
         assert_eq!(days_since(Some(now + Duration::from_secs(9)), now), 0);
+    }
+
+    #[test]
+    fn sizes_round_up_to_kib() {
+        assert_eq!(size_kb(0), 0);
+        assert_eq!(size_kb(1), 1);
+        assert_eq!(size_kb(2048), 2);
     }
 }

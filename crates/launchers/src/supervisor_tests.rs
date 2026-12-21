@@ -136,3 +136,30 @@ fn stuck_game_is_killed_after_grace() {
     assert_eq!(s.supervisor.running(), None);
     s.supervisor.quit().unwrap();
 }
+
+/// Records hook calls on a channel.
+struct Hooks(std::sync::Mutex<mpsc::Sender<String>>);
+
+impl lico_core::services::GameHooks for Hooks {
+    fn before_launch(&self, game: &Game) {
+        let _ = self.0.lock().unwrap().send(format!("before {}", game.id));
+    }
+
+    fn after_end(&self, game: &Game) {
+        let _ = self.0.lock().unwrap().send(format!("after {}", game.id));
+    }
+}
+
+#[test]
+fn hooks_run_before_launch_and_after_end() {
+    let s = setup(RecordingRunner::blocking(), WAIT);
+    let (tx, calls) = mpsc::channel();
+    s.supervisor
+        .set_hooks(Arc::new(Hooks(std::sync::Mutex::new(tx))));
+    s.supervisor.launch(&game()).unwrap();
+    assert_eq!(calls.recv_timeout(WAIT).unwrap(), "before native:g");
+    // Before the launch: the game was not started yet when the hook ran.
+    assert_eq!(s.runner.spawned().len(), 1);
+    s.runner.control(0).unwrap().finish(0);
+    assert_eq!(calls.recv_timeout(WAIT).unwrap(), "after native:g");
+}

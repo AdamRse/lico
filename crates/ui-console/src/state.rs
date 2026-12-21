@@ -4,7 +4,7 @@
 //! and `Effect`s for the shell. Pure logic (no Slint, no I/O) so every path is unit-tested.
 
 use input::NavAction;
-use lico_core::model::{GameId, SortOrder, Tag};
+use lico_core::model::{GameId, SaveVersion, SortOrder, Tag};
 use lico_core::services::PowerAction;
 
 use crate::library::Library;
@@ -45,6 +45,8 @@ pub enum MenuItem {
 pub enum Confirm {
     QuitGame,
     Power(PowerAction),
+    /// Restore the save version at this index of `State::versions`.
+    Restore(usize),
 }
 
 /// Open confirmation dialog; `confirm_focused` false = cancel button focused (safe default).
@@ -61,6 +63,8 @@ pub enum PanelKind {
     Filters,
     /// Game page: labels of the game, to tick or untick.
     GameLabels,
+    /// Game page: save versions of the game, to restore one.
+    SaveVersions,
 }
 
 /// Open side panel; `index` = focused line.
@@ -75,6 +79,8 @@ pub struct Panel {
 pub enum PanelItem {
     Sort(SortOrder),
     Tag(Tag),
+    /// Index in `State::versions`.
+    Version(usize),
 }
 
 /// Open global menu.
@@ -96,6 +102,13 @@ pub enum Effect {
     AnotherGameRunning,
     /// The user picked a sort order: remember it.
     SaveSort(SortOrder),
+    /// List the save versions of this game (then `show_versions`).
+    OpenVersions(GameId),
+    /// Restore a save version of a game.
+    Restore {
+        game: GameId,
+        version: i64,
+    },
     /// The user changed the switch method in console settings (`true` = dedicated session).
     SetSwitchMode(bool),
     /// Add (`on`) or remove a label on a game, then reload the library.
@@ -122,6 +135,8 @@ pub struct State {
     pub running: Option<GameId>,
     /// Settings screen: console mode uses the dedicated session (else on top of the desktop).
     pub dedicated_session: bool,
+    /// Save versions of the game page's game, newest first (versions panel).
+    pub versions: Vec<SaveVersion>,
 }
 
 impl State {
@@ -138,6 +153,7 @@ impl State {
             dialog: None,
             running: None,
             dedicated_session: true,
+            versions: Vec::new(),
         };
         state.zone = state.default_zone();
         state
@@ -265,10 +281,20 @@ impl State {
                 self.dialog = None;
                 if dialog.confirm_focused {
                     self.menu = None;
-                    return vec![match dialog.kind {
-                        Confirm::QuitGame => Effect::QuitGame,
-                        Confirm::Power(p) => Effect::Power(p),
-                    }];
+                    return match dialog.kind {
+                        Confirm::QuitGame => vec![Effect::QuitGame],
+                        Confirm::Power(p) => vec![Effect::Power(p)],
+                        Confirm::Restore(i) => {
+                            self.panel = None;
+                            match (self.page_game().cloned(), self.versions.get(i)) {
+                                (Some(game), Some(v)) => vec![Effect::Restore {
+                                    game,
+                                    version: v.id,
+                                }],
+                                _ => Vec::new(),
+                            }
+                        }
+                    };
                 }
             }
             _ => {}
@@ -344,8 +370,25 @@ impl State {
         self.handle(NavAction::Confirm)
     }
 
+    /// Opens the save versions panel with `versions` (newest first) for the game page.
+    pub fn show_versions(&mut self, versions: Vec<SaveVersion>) {
+        if self.screen() != Screen::Game {
+            return;
+        }
+        self.versions = versions;
+        self.panel = Some(Panel {
+            kind: PanelKind::SaveVersions,
+            index: 0,
+        });
+    }
+
     fn handle_page(&mut self, action: NavAction) -> Vec<Effect> {
         match action {
+            NavAction::Options => {
+                if let Some(id) = self.page_game().cloned() {
+                    return vec![Effect::OpenVersions(id)];
+                }
+            }
             NavAction::Filter => {
                 self.panel = Some(Panel {
                     kind: PanelKind::GameLabels,

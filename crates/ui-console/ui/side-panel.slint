@@ -1,16 +1,20 @@
-// Side panel sliding in from the right over a dark scrim (Y): "Sort and filter" on the
-// library (sort orders as radio lines, then tags as check lines), or the labels of the game
-// shown. Lines and focus come from Rust; the list scrolls to keep the focused line visible.
+// Side panel sliding in from the right over a dark scrim: "Sort and filter" on the library
+// (Y: sort orders as radio lines, then tags as check lines), the labels of the game shown (Y)
+// or its save versions (X). Lines and focus come from Rust; the list scrolls to keep the focused line visible.
 
 import { Theme, TitleText, MutedText, BodyText, FocusFrame, HintBar } from "@lico-ui";
 import { Texts } from "texts.slint";
 
 export struct PanelLine {
-    // 0 sort order (`code` = order), 1 tag (`code`: 0 label `text`, 1 never played, 2 recently played).
+    // 0 sort order (`code` = order), 1 tag (`code`: 0 label `text`, 1 never played, 2 recently
+    // played), 2 save version (`code` = reason as in `Texts.version-reason`, `age` in minutes,
+    // `size-kb` archive size).
     kind: int,
     code: int,
     text: string,
     checked: bool,
+    age: int,
+    size-kb: int,
 }
 
 // Radio dot or check box drawn with shapes (the embedded fonts have no such glyphs).
@@ -44,14 +48,14 @@ component Mark inherits Rectangle {
 
 export component SidePanel inherits Rectangle {
     in property <bool> open;
-    // 0 sort and filter, 1 labels of the game.
+    // 0 sort and filter, 1 labels of the game, 2 save versions of the game.
     in property <int> kind;
     in property <[PanelLine]> lines;
     in property <int> index;
     callback line-clicked(int);
     callback close-clicked();
 
-    private property <length> line-h: Theme.control-height;
+    private property <length> line-h: root.kind == 2 ? Theme.control-height * 1.6 : Theme.control-height;
     private property <length> gap: Theme.space-2;
     // Room for a section title above the first sort line and the first tag line.
     private property <length> section-h: Theme.size-body * 2;
@@ -85,7 +89,7 @@ export component SidePanel inherits Rectangle {
         title := TitleText {
             x: Theme.space-7;
             y: Theme.space-7;
-            text: root.kind == 0 ? @tr("Sort and filter") : @tr("Labels");
+            text: root.kind == 0 ? @tr("Sort and filter") : root.kind == 1 ? @tr("Labels") : @tr("Save versions");
         }
 
         list := Rectangle {
@@ -131,7 +135,7 @@ export component SidePanel inherits Rectangle {
                         padding-right: Theme.space-5;
                         spacing: Theme.space-4;
 
-                        VerticalLayout {
+                        if line.kind != 2: VerticalLayout {
                             alignment: center;
                             Mark {
                                 radio: line.kind == 0;
@@ -139,7 +143,20 @@ export component SidePanel inherits Rectangle {
                             }
                         }
 
-                        Text {
+                        if line.kind == 2: VerticalLayout {
+                            alignment: center;
+                            BodyText {
+                                text: Texts.age(line.age);
+                                font-weight: Theme.weight-medium;
+                                overflow: elide;
+                            }
+                            MutedText {
+                                text: Texts.version-reason(line.code) + "  ·  " + Texts.size(line.size-kb);
+                                overflow: elide;
+                            }
+                        }
+
+                        if line.kind != 2: Text {
                             text: line.kind == 0 ? Texts.sort-name(line.code) : Texts.tag-name(line.code, line.text);
                             font-family: Theme.font-body;
                             font-weight: Theme.weight-medium;
@@ -154,6 +171,13 @@ export component SidePanel inherits Rectangle {
                         clicked => { root.line-clicked(i); }
                     }
                 }
+            }
+
+            if root.kind == 2 && root.lines.length == 0: BodyText {
+                width: parent.width;
+                text: @tr("No save versions yet. lico makes one before and after each game, when it knows where the saves are.");
+                color: Theme.text-muted;
+                wrap: word-wrap;
             }
 
             if root.kind == 1 && root.lines.length == 0: BodyText {
@@ -174,8 +198,13 @@ export component SidePanel inherits Rectangle {
                     { glyph: "X", label: @tr("Clear filters") },
                     { glyph: "B", label: @tr("Close") },
                 ]
-                : [
+                : root.kind == 1
+                ? [
                     { glyph: "A", label: @tr("Add or remove") },
+                    { glyph: "B", label: @tr("Close") },
+                ]
+                : [
+                    { glyph: "A", label: @tr("Restore") },
                     { glyph: "B", label: @tr("Close") },
                 ];
         }

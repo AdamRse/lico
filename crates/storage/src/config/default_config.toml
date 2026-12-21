@@ -101,3 +101,15 @@ retry_days = 30
 # steamgriddb_api_key = ""
 # igdb_client_id = ""
 # igdb_client_secret = ""
+
+[saves]
+# Where lico learns where games keep their saves (Ludusavi manifest), and how often it is
+# downloaded again (days, 1 to 365).
+# manifest_url = "https://raw.githubusercontent.com/mtkennerly/ludusavi-manifest/master/data/manifest.yaml"
+manifest_update_days = 7
+# Save versions kept per game (1 to 100); a version is made before and after each game session.
+keep_versions = 10
+# Saves bigger than this (MB) are not versioned automatically.
+max_version_mb = 500
+# Folder of the save versions. Default: save-versions/ in lico's data folder.
+# versions_dir = "~/lico-saves"

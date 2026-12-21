@@ -1,15 +1,17 @@
 //! `GameSupervisor` (implements `GameControl`): launches one game at a time through the
 //! launcher of its source, records the play session (start, then end), reports `GameEvent`s
-//! and quits a game gently (terminate) then by force after `quit_grace`.
+//! and quits a game gently (terminate) then by force after `quit_grace`. Optional `GameHooks`
+//! run before the launch and after the end (save versions).
 //! One waiting thread per running game, blocked on `wait` (no polling).
 
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
 use lico_core::model::{Game, GameId, PlaySession};
 use lico_core::services::{
-    Clock, GameControl, GameEvent, Launcher, PlayHistory, ProcessControl, Registry, RunningProcess,
+    Clock, GameControl, GameEvent, GameHooks, Launcher, PlayHistory, ProcessControl, Registry,
+    RunningProcess,
 };
 use lico_core::{CoreError, CoreResult};
 
@@ -28,6 +30,7 @@ struct Inner {
     events: Sender<GameEvent>,
     quit_grace: Duration,
     running: Mutex<Option<Running>>,
+    hooks: OnceLock<Arc<dyn GameHooks>>,
 }
 
 impl Inner {
@@ -70,7 +73,15 @@ impl GameSupervisor {
                 events,
                 quit_grace,
                 running: Mutex::new(None),
+                hooks: OnceLock::new(),
             }),
+        }
+    }
+
+    /// Runs `hooks` around every game session (set once; later calls are ignored).
+    pub fn set_hooks(&self, hooks: Arc<dyn GameHooks>) {
+        if self.inner.hooks.set(hooks).is_err() {
+            tracing::warn!("game hooks already set");
         }
     }
 }
@@ -85,6 +96,9 @@ impl GameControl for GameSupervisor {
             ));
         }
         let launcher = self.inner.launchers.get(&game.source)?;
+        if let Some(hooks) = self.inner.hooks.get() {
+            hooks.before_launch(game);
+        }
         let process = launcher.launch(game)?;
         let session = PlaySession::start(game.id.clone(), self.inner.clock.now());
         self.inner.record(&session);
@@ -98,9 +112,15 @@ impl GameControl for GameSupervisor {
         tracing::info!(game = %game.id, "game started");
         self.inner.send(GameEvent::Started(game.id.clone()));
         let inner = Arc::clone(&self.inner);
+        let played = game.clone();
         let spawned = std::thread::Builder::new()
             .name("lico-game".into())
-            .spawn(move || watch(&inner, process, session, ended_tx));
+            .spawn(move || {
+                watch(&inner, process, session, ended_tx);
+                if let Some(hooks) = inner.hooks.get() {
+                    hooks.after_end(&played);
+                }
+            });
         if let Err(err) = spawned {
             self.inner.running().take();
             return Err(CoreError::backend("cannot watch the game", err));

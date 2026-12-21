@@ -9,6 +9,7 @@ mod instance;
 mod logging;
 mod modes;
 mod picker;
+mod saves;
 mod settings;
 mod startup;
 
@@ -50,6 +51,7 @@ fn main() -> Result<()> {
     }
     let scanners = games::scanners(&startup);
     games::refresh(&startup, &scanners);
+    saves::start_manifest_update(&startup);
     match startup.mode {
         Mode::Console => {
             run_console(startup, cli.windowed, modes::stacking(&sessions.env))?;
@@ -83,6 +85,11 @@ fn run_console(
         .context("gamepad input is not started in console mode")?;
     let (game_sender, game_events) = mpsc::channel();
     let control = games::supervisor(&startup, game_sender)?;
+    let save_service = Arc::new(saves::service(&startup));
+    // Versions before and after each game (not in demo: its games are not real).
+    if !startup.demo {
+        control.set_hooks(save_service.clone());
+    }
     let (art_sender, art_events) = mpsc::channel();
     // Kept alive while the UI runs; dropping it ends the metadata thread.
     let _art = art::start(&startup, art_sender);
@@ -97,6 +104,7 @@ fn run_console(
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
         }),
+        saves: save_service,
     };
     let options = ui_console::ConsoleOptions {
         windowed,

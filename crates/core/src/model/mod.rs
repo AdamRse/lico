@@ -13,6 +13,8 @@ pub mod native;
 mod play;
 pub mod rom;
 mod save;
+mod save_rule;
+mod save_version;
 mod tag;
 pub mod text;
 
@@ -25,4 +27,6 @@ pub use media::{Artwork, ArtworkKind, GameArt, Metadata, apply_metadata};
 pub use native::{DetectedRunner, NativeGame, RunnerKind, join_args, parse_env, split_args};
 pub use play::{Mode, PlaySession, PlayStats};
 pub use save::{SaveLocation, SaveOrigin, resolve_save_locations};
+pub use save_rule::{GamePlaces, RuleOs, RuleWhen, SaveRule, WinePrefix};
+pub use save_version::{SaveVersion, SnapshotKind, VersionReason, to_prune};
 pub use tag::{LabelUse, Tag, TagContext, has_tag, label_uses};

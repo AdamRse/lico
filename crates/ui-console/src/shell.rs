@@ -12,7 +12,7 @@ use input::{InputEvent, InputService, Modifiers, RemoteCommand};
 use lico_core::model::{GameArt, GameId, TagContext};
 use lico_core::services::{
     Clock, FilterRepository, GameControl, GameEvent, GameRepository, PlayHistory, PowerControl,
-    WindowStacking, set_label,
+    SaveManager, WindowStacking, set_label,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
@@ -42,6 +42,8 @@ pub struct ConsoleServices {
     /// Compositor help to put the window over a game (KWin); `None` = hide/show the window.
     pub stacking: Option<Arc<dyn WindowStacking>>,
     pub settings: Rc<dyn ConsoleSettings>,
+    /// Save versions shown and restored from the game page.
+    pub saves: Arc<dyn SaveManager>,
 }
 
 /// Settings the console can change (implemented by the app on `config.toml`).
@@ -391,6 +393,11 @@ impl Shell {
                         tracing::warn!(%err, "cannot remember the sort order");
                     }
                 }
+                Effect::OpenVersions(game) => match self.services.saves.versions(&game) {
+                    Ok(versions) => self.state.show_versions(versions),
+                    Err(err) => self.toast(6, &err.to_string()),
+                },
+                Effect::Restore { game, version } => self.restore(&game, version),
                 Effect::SetLabel { game, name, on } => {
                     match set_label(self.services.games.as_ref(), &game, &name, on) {
                         Ok(_) => tracing::info!(%game, name, on, "label changed"),
@@ -413,6 +420,35 @@ impl Shell {
         match self.services.control.launch(&game) {
             Ok(()) => self.state.set_running(Some(game.id)),
             Err(err) => self.toast(2, &err.to_string()),
+        }
+    }
+
+    /// Puts a save version back, unless the game is running (it would overwrite it).
+    fn restore(&mut self, id: &GameId, version: i64) {
+        if self.state.running.as_ref() == Some(id) {
+            self.toast(7, "");
+            return;
+        }
+        let (Some(entry), Some(version)) = (
+            self.state.library.position(id),
+            self.state
+                .versions
+                .iter()
+                .find(|v| v.id == version)
+                .cloned(),
+        ) else {
+            return;
+        };
+        let game = self.state.library.entries[entry].game.clone();
+        match self.services.saves.restore(&game, &version) {
+            Ok(()) => {
+                tracing::info!(game = %game.id, version = version.id, "save version restored");
+                self.toast(5, "");
+            }
+            Err(err) => {
+                tracing::warn!(game = %game.id, %err, "restore failed");
+                self.toast(6, &err.to_string());
+            }
         }
     }
 

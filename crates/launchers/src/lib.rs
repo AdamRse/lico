@@ -5,6 +5,7 @@
 pub mod emulator;
 pub mod heroic;
 pub mod native;
+pub mod places;
 pub mod process;
 pub mod runners;
 pub mod scope;
@@ -14,6 +15,7 @@ pub mod supervisor;
 pub use emulator::{EmulatorLauncher, EmulatorScanner};
 pub use heroic::{HeroicLauncher, HeroicScanner};
 pub use native::NativeLauncher;
+pub use places::StorePlaces;
 pub use process::{SystemRunner, adopt_orphans};
 pub use scope::Scopes;
 pub use steam::{SteamLauncher, SteamScanner};

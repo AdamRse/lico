@@ -148,7 +148,7 @@ export component ConsoleWindow inherits Window {
         title: Texts.dialog-title(root.dialog-kind);
         message: Texts.dialog-message(root.dialog-kind);
         confirm-text: Texts.dialog-confirm(root.dialog-kind);
-        destructive: root.dialog-kind != 1;
+        destructive: root.dialog-kind != 1 && root.dialog-kind != 4;
         focused-button: root.dialog-confirm-focused ? 1 : 0;
         confirmed => { root.dialog-clicked(true); }
         cancelled => { root.dialog-clicked(false); }
@@ -161,7 +161,7 @@ export component ConsoleWindow inherits Window {
         height: self.preferred-height;
         shown: root.toast-shown;
         visible: self.opacity > 0.01;
-        kind: root.toast-kind == 1 ? ToastKind.warning : ToastKind.danger;
+        kind: root.toast-kind == 5 ? ToastKind.success : root.toast-kind == 1 || root.toast-kind == 7 ? ToastKind.warning : ToastKind.danger;
         text: Texts.toast(root.toast-kind, root.toast-detail);
     }
 }
