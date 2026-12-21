@@ -12,4 +12,4 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 4. **Look of the editor**: the user reviews the form (mouse and keyboard) and the wording of the runner choices.
 
 ## Step 12 — Steam
-1. **Steam game from the console (after the fix)**: `cargo run -p app -- --windowed --mode console`, launch Spelunky (or any Steam game): lico shows it running the whole time (not "ended" after a few seconds), Guide → *Quitter le jeu* closes it, and it does not start a second time.
+1. **Steam game from the console (after the fix)**: `cargo run -p app -- --windowed --mode console`, launch Spelunky (or any Steam game): lico shows it running the whole time (not "ended" after a few seconds), Guide → *Quitter le jeu* (Alt+Tab to the lico window if the game covers it, see step 19) closes it, and it does not start a second time.
