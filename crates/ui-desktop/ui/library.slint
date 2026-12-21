@@ -1,0 +1,36 @@
+// Library section: the games lico knows (title + source). Store-less games are added and
+// edited here (step 11); labels come with step 15.
+
+import { Sources, Theme, TitleText, BodyText, MutedText, Panel } from "@lico-ui";
+
+export struct GameRow {
+    title: string,
+    source: string,
+}
+
+export component LibrarySection inherits VerticalLayout {
+    in property <[GameRow]> games;
+
+    spacing: Theme.space-5;
+    alignment: start;
+
+    TitleText { text: @tr("Library ({})", root.games.length); }
+
+    Panel {
+        if root.games.length == 0: MutedText {
+            text: @tr("No games yet.");
+        }
+        for game in root.games: HorizontalLayout {
+            spacing: Theme.space-4;
+            BodyText {
+                text: game.title;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            MutedText {
+                text: Sources.name(game.source);
+                vertical-alignment: center;
+            }
+        }
+    }
+}

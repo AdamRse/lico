@@ -25,7 +25,7 @@ msgid "Sessions"
 msgstr "Sessions"
 
 #: crates/ui-console/ui/game-page.slint:82
-#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
+#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:16
 msgid "Quit game"
 msgstr "Quitter le jeu"
 
@@ -89,7 +89,7 @@ msgstr "Choisir"
 msgid "Close"
 msgstr "Fermer"
 
-#: crates/ui-console/ui/settings.slint:14 crates/ui-console/ui/texts.slint:25
+#: crates/ui-console/ui/settings.slint:14 crates/ui-console/ui/texts.slint:15
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -109,115 +109,115 @@ msgstr ""
 "Pour l'instant, les réglages se font dans la fenêtre bureau de lico. "
 "D'autres options arriveront ici."
 
-#: crates/ui-console/ui/texts.slint:14
+#: crates/ui-kit/ui/sources.slint:6
 msgid "All"
 msgstr "Tous"
 
-#: crates/ui-console/ui/texts.slint:17
+#: crates/ui-kit/ui/sources.slint:9
 msgid "Retro"
 msgstr "Rétro"
 
-#: crates/ui-console/ui/texts.slint:18
+#: crates/ui-kit/ui/sources.slint:10
 msgid "Store-less"
 msgstr "Sans boutique"
 
-#: crates/ui-console/ui/texts.slint:24
+#: crates/ui-console/ui/texts.slint:14
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-console/ui/texts.slint:27
+#: crates/ui-console/ui/texts.slint:17
 msgid "Back to desktop"
 msgstr "Revenir au bureau"
 
-#: crates/ui-console/ui/texts.slint:28 crates/ui-console/ui/texts.slint:63
+#: crates/ui-console/ui/texts.slint:18 crates/ui-console/ui/texts.slint:53
 msgid "Sleep"
 msgstr "Veille"
 
-#: crates/ui-console/ui/texts.slint:29 crates/ui-console/ui/texts.slint:64
+#: crates/ui-console/ui/texts.slint:19 crates/ui-console/ui/texts.slint:54
 msgid "Restart"
 msgstr "Redémarrer"
 
-#: crates/ui-console/ui/texts.slint:30 crates/ui-console/ui/texts.slint:65
+#: crates/ui-console/ui/texts.slint:20 crates/ui-console/ui/texts.slint:55
 msgid "Shut down"
 msgstr "Éteindre"
 
-#: crates/ui-console/ui/texts.slint:34
+#: crates/ui-console/ui/texts.slint:24
 msgid "Less than a minute"
 msgstr "Moins d'une minute"
 
-#: crates/ui-console/ui/texts.slint:35
+#: crates/ui-console/ui/texts.slint:25
 msgid "{} min"
 msgstr "{} min"
 
-#: crates/ui-console/ui/texts.slint:36
+#: crates/ui-console/ui/texts.slint:26
 msgid "{} h {} min"
 msgstr "{} h {} min"
 
-#: crates/ui-console/ui/texts.slint:41
+#: crates/ui-console/ui/texts.slint:31
 msgid "Never"
 msgstr "Jamais"
 
-#: crates/ui-console/ui/texts.slint:42
+#: crates/ui-console/ui/texts.slint:32
 msgid "Today"
 msgstr "Aujourd'hui"
 
-#: crates/ui-console/ui/texts.slint:43
+#: crates/ui-console/ui/texts.slint:33
 msgid "Yesterday"
 msgstr "Hier"
 
-#: crates/ui-console/ui/texts.slint:44
+#: crates/ui-console/ui/texts.slint:34
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "Il y a {n} jour"
 msgstr[1] "Il y a {n} jours"
 
-#: crates/ui-console/ui/texts.slint:49
+#: crates/ui-console/ui/texts.slint:39
 msgid "Quit the game?"
 msgstr "Quitter le jeu ?"
 
-#: crates/ui-console/ui/texts.slint:50
+#: crates/ui-console/ui/texts.slint:40
 msgid "Put the PC to sleep?"
 msgstr "Mettre le PC en veille ?"
 
-#: crates/ui-console/ui/texts.slint:51
+#: crates/ui-console/ui/texts.slint:41
 msgid "Restart the PC?"
 msgstr "Redémarrer le PC ?"
 
-#: crates/ui-console/ui/texts.slint:52
+#: crates/ui-console/ui/texts.slint:42
 msgid "Shut down the PC?"
 msgstr "Éteindre le PC ?"
 
-#: crates/ui-console/ui/texts.slint:56
+#: crates/ui-console/ui/texts.slint:46
 msgid "The game is asked to close; unsaved progress may be lost."
 msgstr ""
 "lico demande au jeu de se fermer ; la progression non sauvegardée peut être "
 "perdue."
 
-#: crates/ui-console/ui/texts.slint:57
+#: crates/ui-console/ui/texts.slint:47
 msgid "The game in progress stays open."
 msgstr "Le jeu en cours reste ouvert."
 
-#: crates/ui-console/ui/texts.slint:58
+#: crates/ui-console/ui/texts.slint:48
 msgid "Open games and applications will be closed."
 msgstr "Les jeux et applications ouverts seront fermés."
 
-#: crates/ui-console/ui/texts.slint:62
+#: crates/ui-console/ui/texts.slint:52
 msgid "Quit"
 msgstr "Quitter"
 
-#: crates/ui-console/ui/texts.slint:70
+#: crates/ui-console/ui/texts.slint:60
 msgid "Another game is already running. Quit it from the menu first."
 msgstr "Un autre jeu est déjà lancé. Quitte-le d'abord depuis le menu."
 
-#: crates/ui-console/ui/texts.slint:71
+#: crates/ui-console/ui/texts.slint:61
 msgid "The game could not be started: {}"
 msgstr "Le jeu n'a pas pu démarrer : {}"
 
-#: crates/ui-console/ui/texts.slint:72
+#: crates/ui-console/ui/texts.slint:62
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-console/ui/texts.slint:73
+#: crates/ui-console/ui/texts.slint:63
 msgid "The game stopped with an error (code {})."
 msgstr "Le jeu s'est arrêté sur une erreur (code {})."
 

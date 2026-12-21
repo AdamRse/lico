@@ -1,0 +1,113 @@
+// Settings section: gamepad emergency exit (buttons + hold time), keyboard shortcut (read
+// only), and About with the "Made with Slint" attribution required by the license (D004).
+
+import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, Choice, ActionButton } from "@lico-ui";
+
+export component SettingsSection inherits VerticalLayout {
+    // Button names shown in the combo boxes (index 0 = none).
+    in property <[string]> button-names;
+    in-out property <bool> combo-enabled;
+    in-out property <int> button-1;
+    in-out property <int> button-2;
+    in-out property <int> button-3;
+    in-out property <int> hold-seconds;
+    in property <string> keyboard-shortcut;
+    in property <string> version;
+    // 0 nothing, 1 saved, 2 need two different buttons, 3 save failed (see status-detail).
+    in property <int> status;
+    in property <string> status-detail;
+    callback save();
+
+    spacing: Theme.space-5;
+    alignment: start;
+
+    TitleText { text: @tr("Settings"); }
+
+    Panel {
+        title: @tr("Emergency exit");
+
+        MutedText {
+            text: @tr("Leaves console mode at once, even when a game is stuck. Changes apply the next time console mode starts.");
+            wrap: word-wrap;
+        }
+
+        BodyText { text: @tr("Keyboard: {}", root.keyboard-shortcut); }
+
+        CheckBox {
+            text: @tr("Gamepad: hold these buttons together");
+            checked <=> root.combo-enabled;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            alignment: start;
+
+            Choice {
+                enabled: root.combo-enabled;
+                options: root.button-names;
+                index <=> root.button-1;
+                width: 150px;
+            }
+            BodyText { text: "+"; vertical-alignment: center; }
+            Choice {
+                enabled: root.combo-enabled;
+                options: root.button-names;
+                index <=> root.button-2;
+                width: 150px;
+            }
+            BodyText { text: "+"; vertical-alignment: center; }
+            Choice {
+                enabled: root.combo-enabled;
+                options: root.button-names;
+                index <=> root.button-3;
+                width: 150px;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            alignment: start;
+
+            BodyText {
+                text: @tr("Hold for (seconds)");
+                vertical-alignment: center;
+            }
+            Choice {
+                enabled: root.combo-enabled;
+                options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+                index: root.hold-seconds - 1;
+                changed(i) => { root.hold-seconds = i + 1; }
+                width: 120px;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            alignment: start;
+
+            ActionButton {
+                text: @tr("Save");
+                clicked => { root.save(); }
+            }
+
+            if root.status != 0: Text {
+                vertical-alignment: center;
+                font-size: Theme.size-body;
+                color: root.status == 1 ? Theme.success : Theme.danger;
+                text: root.status == 1 ? @tr("Saved.")
+                    : root.status == 2 ? @tr("Choose at least two different buttons.")
+                    : @tr("Could not save: {}", root.status-detail);
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    Panel {
+        title: @tr("About");
+        BodyText { text: @tr("lico version {}", root.version); }
+        HorizontalLayout {
+            alignment: start;
+            SlintAttribution { }
+        }
+    }
+}

@@ -21,10 +21,6 @@ use crate::instance::{self, Instance};
 /// Everything loaded before the UI starts.
 #[derive(Debug)]
 pub struct Startup {
-    #[expect(
-        dead_code,
-        reason = "used by the desktop UI and launchers (steps 10-11)"
-    )]
     pub paths: Paths,
     pub config: Config,
     #[expect(dead_code, reason = "used by the emulator launcher (step 14)")]

@@ -1,0 +1,134 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: lico 0.1.1\n"
+"POT-Creation-Date: 2026-12-21 00:32+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: crates/ui-desktop/ui/desktop.slint:51
+msgid "Library"
+msgstr "Bibliothèque"
+
+#: crates/ui-desktop/ui/desktop.slint:52 crates/ui-desktop/ui/desktop.slint:68
+msgid "Emulators"
+msgstr "Émulateurs"
+
+#: crates/ui-desktop/ui/desktop.slint:53 crates/ui-desktop/ui/desktop.slint:72
+msgid "Saves"
+msgstr "Sauvegardes"
+
+#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/desktop.slint:76
+msgid "NAS"
+msgstr "NAS"
+
+#: crates/ui-desktop/ui/desktop.slint:55
+#: crates/ui-desktop/ui/desktop.slint:55
+msgid "Settings"
+msgstr "Paramètres"
+
+#: crates/ui-desktop/ui/desktop.slint:69
+msgid ""
+"Set up your emulators and the folders of your ROMs; lico then lists the "
+"games in console mode."
+msgstr ""
+"Configure tes émulateurs et les dossiers de tes ROM ; lico affichera "
+"ensuite les jeux en mode console."
+
+#: crates/ui-desktop/ui/desktop.slint:73
+msgid "Find, version and restore the saves of your games."
+msgstr "Retrouver, versionner et restaurer les sauvegardes de tes jeux."
+
+#: crates/ui-desktop/ui/desktop.slint:77
+msgid ""
+"Copy saves, store-less games, emulators and ROMs to your NAS and keep them "
+"in sync."
+msgstr ""
+"Copier sauvegardes, jeux sans boutique, émulateurs et ROM sur ton NAS et "
+"les garder synchronisés."
+
+#: crates/ui-desktop/ui/library.slint:17
+msgid "Library ({})"
+msgstr "Bibliothèque ({})"
+
+#: crates/ui-desktop/ui/library.slint:21
+msgid "No games yet."
+msgstr "Aucun jeu pour l'instant."
+
+#: crates/ui-desktop/ui/placeholder.slint:20
+msgid "This section arrives in a later version of lico."
+msgstr "Cette section arrive dans une prochaine version de lico."
+
+#: crates/ui-desktop/ui/settings.slint:27
+msgid "Emergency exit"
+msgstr "Sortie d'urgence"
+
+#: crates/ui-desktop/ui/settings.slint:30
+msgid ""
+"Leaves console mode at once, even when a game is stuck. Changes apply the "
+"next time console mode starts."
+msgstr ""
+"Quitte tout de suite le mode console, même si un jeu est bloqué. Les "
+"changements s'appliquent au prochain démarrage du mode console."
+
+#: crates/ui-desktop/ui/settings.slint:34
+msgid "Keyboard: {}"
+msgstr "Clavier : {}"
+
+#: crates/ui-desktop/ui/settings.slint:37
+msgid "Gamepad: hold these buttons together"
+msgstr "Manette : maintenir ces boutons ensemble"
+
+#: crates/ui-desktop/ui/settings.slint:72
+msgid "Hold for (seconds)"
+msgstr "Durée d'appui (secondes)"
+
+#: crates/ui-desktop/ui/settings.slint:89
+msgid "Save"
+msgstr "Enregistrer"
+
+#: crates/ui-desktop/ui/settings.slint:97
+msgid "Saved."
+msgstr "Enregistré."
+
+#: crates/ui-desktop/ui/settings.slint:98
+msgid "Choose at least two different buttons."
+msgstr "Choisis au moins deux boutons différents."
+
+#: crates/ui-desktop/ui/settings.slint:99
+msgid "Could not save: {}"
+msgstr "Impossible d'enregistrer : {}"
+
+#: crates/ui-desktop/ui/settings.slint:106
+msgid "About"
+msgstr "À propos"
+
+#: crates/ui-desktop/ui/settings.slint:107
+msgid "lico version {}"
+msgstr "lico version {}"
+
+#: crates/ui-kit/ui/dialog.slint:12
+msgid "Confirm"
+msgstr "Confirmer"
+
+#: crates/ui-kit/ui/dialog.slint:13
+msgid "Cancel"
+msgstr "Annuler"
+
+#: crates/ui-kit/ui/sources.slint:6
+msgid "All"
+msgstr "Tous"
+
+#: crates/ui-kit/ui/sources.slint:9
+msgid "Retro"
+msgstr "Rétro"
+
+#: crates/ui-kit/ui/sources.slint:10
+msgid "Store-less"
+msgstr "Sans boutique"

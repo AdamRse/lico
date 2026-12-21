@@ -1,0 +1,13 @@
+// Display names of game sources, shared by both UIs. Unknown ids are shown as they are.
+
+export global Sources {
+    // Source id ("" = all games) to label.
+    public pure function name(id: string) -> string {
+        if id == "" { return @tr("All"); }
+        if id == "steam" { return "Steam"; }
+        if id == "heroic" { return "Heroic"; }
+        if id == "emulator" { return @tr("Retro"); }
+        if id == "native" { return @tr("Store-less"); }
+        id
+    }
+}

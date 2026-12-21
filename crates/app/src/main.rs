@@ -5,9 +5,11 @@ mod cli;
 mod demo;
 mod instance;
 mod logging;
+mod settings;
 mod startup;
 mod stub;
 
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc;
 
@@ -35,10 +37,7 @@ fn main() -> Result<()> {
     };
     match startup.mode {
         Mode::Console => run_console(startup, cli.windowed),
-        Mode::Desktop => {
-            tracing::warn!("desktop UI comes with step 10");
-            Ok(())
-        }
+        Mode::Desktop => run_desktop(startup),
     }
 }
 
@@ -61,6 +60,22 @@ fn run_console(startup: startup::Startup, windowed: bool) -> Result<()> {
     };
     ui_console::run(services, options, input, startup.events, game_events)?;
     // Keep the IPC socket until the UI is gone.
+    drop(startup.ipc);
+    Ok(())
+}
+
+fn run_desktop(startup: startup::Startup) -> Result<()> {
+    let services = ui_desktop::DesktopServices {
+        games: startup.database.clone(),
+        settings: Rc::new(settings::ConfigSettings {
+            file: startup.paths.config_file(),
+        }),
+    };
+    let options = ui_desktop::DesktopOptions {
+        language: startup.config.general.language.clone(),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+    };
+    ui_desktop::run(services, options, startup.events)?;
     drop(startup.ipc);
     Ok(())
 }

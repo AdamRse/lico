@@ -45,7 +45,7 @@ msgstr "Réglages"
 msgid "Delete"
 msgstr "Supprimer"
 
-#: crates/ui-kit/examples/gallery.slint:111
+#: crates/ui-kit/examples/gallery.slint:111 crates/ui-kit/ui/sources.slint:6
 msgid "All"
 msgstr "Tous"
 
@@ -125,3 +125,11 @@ msgstr "Sauvegarde supprimée"
 #: crates/ui-kit/ui/dialog.slint:13
 msgid "Cancel"
 msgstr "Annuler"
+
+#: crates/ui-kit/ui/sources.slint:9
+msgid "Retro"
+msgstr "Rétro"
+
+#: crates/ui-kit/ui/sources.slint:10
+msgid "Store-less"
+msgstr "Sans boutique"

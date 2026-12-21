@@ -1,0 +1,83 @@
+// Sidebar of the desktop window: one entry per section, mouse and keyboard (Up/Down, Tab).
+
+import { Theme } from "@lico-ui";
+
+export struct SectionItem {
+    label: string,
+    hint: string,
+}
+
+export component Sidebar inherits Rectangle {
+    in property <[SectionItem]> items;
+    in-out property <int> current;
+
+    background: Theme.surface;
+
+    VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-1;
+        alignment: start;
+
+        Text {
+            text: "lico";
+            font-family: Theme.font-title;
+            font-weight: Theme.weight-hero;
+            font-size: Theme.size-hero;
+            color: Theme.text;
+            height: self.preferred-height + Theme.space-5;
+        }
+
+        keys := FocusScope {
+            height: list.preferred-height;
+            key-pressed(event) => {
+                if event.text == Key.UpArrow {
+                    root.current = max(0, root.current - 1);
+                    return accept;
+                }
+                if event.text == Key.DownArrow {
+                    root.current = min(root.items.length - 1, root.current + 1);
+                    return accept;
+                }
+                reject
+            }
+
+            list := VerticalLayout {
+                spacing: Theme.space-1;
+
+                for item[i] in root.items: Rectangle {
+                    height: Theme.control-height;
+                    border-radius: Theme.radius-button;
+                    background: i == root.current ? Theme.surface-2 : touch.has-hover ? Theme.line : Theme.transparent;
+                    border-width: keys.has-focus && i == root.current ? Theme.outline-width : 0px;
+                    border-color: Theme.accent;
+
+                    // Active marker.
+                    Rectangle {
+                        x: 0;
+                        width: 3px;
+                        height: parent.height * 0.6;
+                        border-radius: 1.5px;
+                        background: i == root.current ? Theme.accent : Theme.transparent;
+                    }
+
+                    Text {
+                        x: Theme.space-4;
+                        text: item.label;
+                        font-family: Theme.font-body;
+                        font-weight: i == root.current ? Theme.weight-bold : Theme.weight-medium;
+                        font-size: Theme.size-body;
+                        color: i == root.current ? Theme.text : Theme.text-muted;
+                        vertical-alignment: center;
+                    }
+
+                    touch := TouchArea {
+                        clicked => {
+                            root.current = i;
+                            keys.focus();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

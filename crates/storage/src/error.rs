@@ -28,6 +28,9 @@ pub enum StorageError {
         "the database uses schema version {found}, this lico only knows up to {supported}: update lico"
     )]
     NewerSchema { found: u32, supported: u32 },
+    /// A settings change was refused (the file is unreadable as TOML or the new value is invalid).
+    #[error("cannot change the settings: {0}")]
+    InvalidEdit(String),
     /// The config could not be serialized (should not happen with valid data).
     #[error("cannot serialize the config: {0}")]
     Serialize(#[from] toml::ser::Error),

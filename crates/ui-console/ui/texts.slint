@@ -1,4 +1,4 @@
-// Translated labels computed from codes sent by Rust (sources, menu items, play stats):
+// Translated labels computed from codes sent by Rust (menu items, play stats, dialogs):
 // every user-facing string stays in .slint files so gettext extraction finds it.
 
 export struct GameItem {
@@ -9,16 +9,6 @@ export struct GameItem {
 }
 
 export global Texts {
-    // Source id ("" = all games) to chip/badge label.
-    public pure function source-name(id: string) -> string {
-        if id == "" { return @tr("All"); }
-        if id == "steam" { return "Steam"; }
-        if id == "heroic" { return "Heroic"; }
-        if id == "emulator" { return @tr("Retro"); }
-        if id == "native" { return @tr("Store-less"); }
-        id
-    }
-
     // Menu item codes: 0 library, 1 settings, 2 quit game, 3 desktop, 4 sleep, 5 restart, 6 shut down.
     public pure function menu-label(item: int) -> string {
         if item == 0 { return @tr("Library"); }

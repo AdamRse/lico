@@ -1,0 +1,278 @@
+// Form fields with native keyboard focus (Tab), for the desktop UI: CheckBox, TextField,
+// Choice (pick one value with arrows) and ActionButton (Button focusable with Tab).
+// Std widgets are not used because every Slint style tints them with the system accent
+// color (e.g. KDE's), and the charter allows only the cyan accent.
+
+import { Theme } from "theme.slint";
+import { Button, ButtonKind } from "button.slint";
+
+// Accent outline shown around a field that has keyboard focus.
+component FocusRing inherits Rectangle {
+    in property <bool> shown;
+    border-radius: Theme.radius-button;
+    border-width: self.shown ? Theme.outline-width : 0px;
+    border-color: Theme.accent;
+}
+
+export component CheckBox {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in-out property <bool> checked;
+    callback toggled(bool);
+
+    min-height: Theme.control-height;
+    accessible-role: checkbox;
+    accessible-checked: root.checked;
+    accessible-label: root.text;
+    opacity: root.enabled ? 1 : 0.5;
+
+    function toggle() {
+        if root.enabled {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.toggle();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+            box := Rectangle {
+                width: Theme.size-body * 1.3;
+                height: self.width;
+                border-radius: Theme.radius-button / 2;
+                background: root.checked ? Theme.accent : Theme.surface-2;
+                border-width: keys.has-focus ? Theme.outline-width : 0px;
+                border-color: Theme.accent-2;
+                animate background { duration: Theme.duration-press; easing: Theme.easing-out; }
+
+                if root.checked: Path {
+                    width: parent.width * 0.6;
+                    height: parent.height * 0.6;
+                    viewbox-width: 10;
+                    viewbox-height: 10;
+                    commands: "M 1 5 L 4 8 L 9 2";
+                    stroke: Theme.on-accent;
+                    stroke-width: 2px;
+                    fill: Theme.transparent;
+                }
+            }
+        }
+
+        Text {
+            text: root.text;
+            font-size: Theme.size-body;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            keys.focus();
+            root.toggle();
+        }
+    }
+}
+
+export component TextField {
+    in property <string> placeholder;
+    in property <bool> enabled: true;
+    in-out property <string> text;
+    callback edited(string);
+
+    min-height: Theme.control-height;
+    min-width: 8 * Theme.size-body;
+    horizontal-stretch: 1;
+    accessible-role: text-input;
+    accessible-value: root.text;
+    accessible-placeholder-text: root.placeholder;
+    opacity: root.enabled ? 1 : 0.5;
+
+    Rectangle {
+        background: Theme.surface-2;
+        border-radius: Theme.radius-button;
+    }
+
+    FocusRing { shown: input.has-focus; }
+
+    if root.text == "": Text {
+        x: Theme.space-3;
+        width: parent.width - 2 * Theme.space-3;
+        text: root.placeholder;
+        font-size: Theme.size-body;
+        color: Theme.text-muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    input := TextInput {
+        x: Theme.space-3;
+        width: parent.width - 2 * Theme.space-3;
+        height: parent.height;
+        enabled: root.enabled;
+        text <=> root.text;
+        font-size: Theme.size-body;
+        color: Theme.text;
+        selection-background-color: Theme.accent-2;
+        selection-foreground-color: Theme.text;
+        vertical-alignment: center;
+        single-line: true;
+        edited => { root.edited(self.text); }
+    }
+}
+
+// Picks one of `options` with the arrow buttons, Left/Right keys or a click on the value.
+export component Choice {
+    in property <[string]> options;
+    in property <bool> enabled: true;
+    in-out property <int> index;
+    callback changed(int);
+
+    min-height: Theme.control-height;
+    min-width: 10 * Theme.size-body;
+    accessible-role: combobox;
+    accessible-value: root.options[root.index];
+    opacity: root.enabled ? 1 : 0.5;
+
+    function step(delta: int) {
+        if root.enabled && root.options.length > 0 {
+            root.index = mod(root.index + delta + root.options.length, root.options.length);
+            root.changed(root.index);
+        }
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                root.step(-1);
+                return accept;
+            }
+            if event.text == Key.RightArrow || event.text == Key.DownArrow || event.text == " " {
+                root.step(1);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Rectangle {
+        background: Theme.surface-2;
+        border-radius: Theme.radius-button;
+    }
+
+    FocusRing { shown: keys.has-focus; }
+
+    HorizontalLayout {
+        padding-left: Theme.space-1;
+        padding-right: Theme.space-1;
+
+        Rectangle {
+            width: Theme.control-height;
+            Path {
+                width: parent.width * 0.3;
+                height: parent.height * 0.3;
+                viewbox-width: 10;
+                viewbox-height: 10;
+                commands: "M 7 1 L 3 5 L 7 9";
+                stroke: prev.has-hover ? Theme.text : Theme.text-muted;
+                stroke-width: 2px;
+                fill: Theme.transparent;
+            }
+            prev := TouchArea {
+                enabled: root.enabled;
+                clicked => {
+                    keys.focus();
+                    root.step(-1);
+                }
+            }
+        }
+
+        Text {
+            text: root.options[root.index];
+            font-size: Theme.size-body;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            TouchArea {
+                enabled: root.enabled;
+                clicked => {
+                    keys.focus();
+                    root.step(1);
+                }
+            }
+        }
+
+        Rectangle {
+            width: Theme.control-height;
+            Path {
+                width: parent.width * 0.3;
+                height: parent.height * 0.3;
+                viewbox-width: 10;
+                viewbox-height: 10;
+                commands: "M 3 1 L 7 5 L 3 9";
+                stroke: next.has-hover ? Theme.text : Theme.text-muted;
+                stroke-width: 2px;
+                fill: Theme.transparent;
+            }
+            next := TouchArea {
+                enabled: root.enabled;
+                clicked => {
+                    keys.focus();
+                    root.step(1);
+                }
+            }
+        }
+    }
+}
+
+// Button that takes keyboard focus with Tab and activates with Enter/Space.
+export component ActionButton {
+    in property <string> text;
+    in property <ButtonKind> kind: ButtonKind.primary;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    min-height: Theme.control-height;
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Button {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        kind: root.kind;
+        enabled: root.enabled;
+        focused: keys.has-focus;
+        clicked => {
+            keys.focus();
+            root.clicked();
+        }
+    }
+}

@@ -21,6 +21,10 @@ storage = { path = "../storage" }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 ui-console = { path = "../ui-console" }
+ui-desktop = { path = "../ui-desktop" }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true
@@ -38,4 +42,5 @@ depends = "$auto"
 assets = [
     ["target/release/lico", "usr/bin/", "755"],
     ["../../README.md", "usr/share/doc/lico/README.md", "644"],
+    ["../../packaging/lico.desktop", "usr/share/applications/lico.desktop", "644"],
 ]

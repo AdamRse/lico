@@ -1,0 +1,95 @@
+// Desktop window: sidebar (library, emulators, saves, NAS, settings) and the current section.
+// Mouse and keyboard (Tab between widgets, Up/Down in the sidebar). Desktop size set of the theme.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "@lico-ui";
+import { Sidebar, SectionItem } from "sidebar.slint";
+import { Placeholder } from "placeholder.slint";
+import { SettingsSection } from "settings.slint";
+import { LibrarySection, GameRow } from "library.slint";
+
+export { GameRow }
+
+export component DesktopWindow inherits Window {
+    title: "lico";
+    preferred-width: 1000px;
+    preferred-height: 680px;
+    min-width: 720px;
+    min-height: 480px;
+    background: Theme.background;
+    default-font-family: Theme.font-body;
+
+    in-out property <int> section: 0;
+    in property <string> version;
+
+    // Library.
+    in property <[GameRow]> games;
+
+    // Settings (see SettingsSection).
+    in property <[string]> button-names;
+    in-out property <bool> combo-enabled;
+    in-out property <int> button-1;
+    in-out property <int> button-2;
+    in-out property <int> button-3;
+    in-out property <int> hold-seconds;
+    in property <string> keyboard-shortcut;
+    in property <int> settings-status;
+    in property <string> settings-status-detail;
+    callback save-settings();
+    // Wakes Rust up to process queued events (called from other threads via the event loop).
+    callback pump();
+
+    init => {
+        Theme.console = false;
+    }
+
+    HorizontalLayout {
+        Sidebar {
+            width: 220px;
+            current <=> root.section;
+            items: [
+                { label: @tr("Library") },
+                { label: @tr("Emulators") },
+                { label: @tr("Saves") },
+                { label: @tr("NAS") },
+                { label: @tr("Settings") },
+            ];
+        }
+
+        ScrollView {
+            content := VerticalLayout {
+                padding: Theme.space-6;
+                alignment: start;
+
+                if root.section == 0: LibrarySection {
+                    games: root.games;
+                }
+                if root.section == 1: Placeholder {
+                    title: @tr("Emulators");
+                    description: @tr("Set up your emulators and the folders of your ROMs; lico then lists the games in console mode.");
+                }
+                if root.section == 2: Placeholder {
+                    title: @tr("Saves");
+                    description: @tr("Find, version and restore the saves of your games.");
+                }
+                if root.section == 3: Placeholder {
+                    title: @tr("NAS");
+                    description: @tr("Copy saves, store-less games, emulators and ROMs to your NAS and keep them in sync.");
+                }
+                if root.section == 4: SettingsSection {
+                    button-names: root.button-names;
+                    combo-enabled <=> root.combo-enabled;
+                    button-1 <=> root.button-1;
+                    button-2 <=> root.button-2;
+                    button-3 <=> root.button-3;
+                    hold-seconds <=> root.hold-seconds;
+                    keyboard-shortcut: root.keyboard-shortcut;
+                    version: root.version;
+                    status: root.settings-status;
+                    status-detail: root.settings-status-detail;
+                    save => { root.save-settings(); }
+                }
+            }
+        }
+    }
+}

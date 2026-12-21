@@ -23,6 +23,8 @@ serde = { version = "1", features = ["derive"] }
 tempfile = "3"
 thiserror = "2"
 toml = "1"
+# Format-preserving TOML editing: settings changed from the UI keep the user's comments.
+toml_edit = { version = "0.25", default-features = false, features = ["parse", "display"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "ansi", "std"] }
 

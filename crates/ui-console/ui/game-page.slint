@@ -1,7 +1,7 @@
 // Game page: big card, title, source, play time, last session and the main action
 // (Play, or Quit game when this game runs). Data comes from Rust as a `PageInfo`.
 
-import { Theme, HeroText, BodyText, MutedText, Button, ButtonKind, GameCard, HintBar } from "@lico-ui";
+import { Sources, Theme, HeroText, BodyText, MutedText, Button, ButtonKind, GameCard, HintBar } from "@lico-ui";
 import { Texts } from "texts.slint";
 
 export struct PageInfo {
@@ -33,7 +33,7 @@ export component GamePage inherits Rectangle {
             GameCard {
                 width: Theme.card-width * 1.8;
                 title: "";
-                source: Texts.source-name(root.info.source);
+                source: Sources.name(root.info.source);
                 monogram: root.info.monogram;
                 artwork: root.info.artwork;
                 focused: false;
@@ -45,7 +45,7 @@ export component GamePage inherits Rectangle {
             spacing: Theme.space-5;
 
             MutedText {
-                text: Texts.source-name(root.info.source);
+                text: Sources.name(root.info.source);
                 font-size: Theme.size-body;
             }
 

@@ -2,8 +2,8 @@
 // focus goes down the grid), then the game grid (6 per line). Focus comes from Rust:
 // `zone` 0 = filters, 1 = recent row, 2 = grid; `focus-index` = index in that zone.
 
-import { Theme, TitleText, MutedText, BodyText, Chip, GameCard, HintBar } from "@lico-ui";
-import { GameItem, Texts } from "texts.slint";
+import { Sources, Theme, TitleText, MutedText, BodyText, Chip, GameCard, HintBar } from "@lico-ui";
+import { GameItem } from "texts.slint";
 
 export component LibraryScreen inherits Rectangle {
     in property <[string]> filters;
@@ -47,7 +47,7 @@ export component LibraryScreen inherits Rectangle {
             alignment: start;
 
             for id[i] in root.filters: Chip {
-                text: Texts.source-name(id);
+                text: Sources.name(id);
                 active: i == root.active-filter;
                 focused: root.zone == 0 && root.focus-index == i;
                 clicked => { root.clicked(0, i); }
@@ -88,7 +88,7 @@ export component LibraryScreen inherits Rectangle {
                 y: root.label-h;
                 width: root.card-w;
                 title: game.title;
-                source: Texts.source-name(game.source);
+                source: Sources.name(game.source);
                 monogram: game.monogram;
                 artwork: game.artwork;
                 focused: root.zone == 1 && root.focus-index == i;
@@ -109,7 +109,7 @@ export component LibraryScreen inherits Rectangle {
                 y: root.recents-h + root.label-h + floor(i / root.columns) * root.row-h;
                 width: root.card-w;
                 title: game.title;
-                source: Texts.source-name(game.source);
+                source: Sources.name(game.source);
                 monogram: game.monogram;
                 artwork: game.artwork;
                 focused: root.zone == 2 && root.focus-index == i;

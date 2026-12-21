@@ -158,9 +158,11 @@ dependencies = [
  "lico-core",
  "session",
  "storage",
+ "tempfile",
  "tracing",
  "tracing-subscriber",
  "ui-console",
+ "ui-desktop",
 ]
 
 [[package]]
@@ -4248,6 +4250,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "toml",
+ "toml_edit",
  "tracing",
 ]
 
@@ -4694,6 +4697,15 @@ dependencies = [
 [[package]]
 name = "ui-desktop"
 version = "0.1.1"
+dependencies = [
+ "input 0.1.1",
+ "lico-core",
+ "slint",
+ "slint-build",
+ "thiserror 2.0.21",
+ "tracing",
+ "ui-kit",
+]
 
 [[package]]
 name = "ui-kit"
