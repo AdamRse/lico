@@ -1,6 +1,7 @@
 //! Binary `lico`: entry point. Parses the CLI, initialises logging and wires services together.
 //! Must not contain business logic: it only assembles crates.
 
+mod art;
 mod cli;
 mod demo;
 mod games;
@@ -51,6 +52,9 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
         .context("gamepad input is not started in console mode")?;
     let (game_sender, game_events) = mpsc::channel();
     let control = games::supervisor(&startup, game_sender)?;
+    let (art_sender, art_events) = mpsc::channel();
+    // Kept alive while the UI runs; dropping it ends the metadata thread.
+    let _art = art::start(&startup, art_sender);
     let services = ui_console::ConsoleServices {
         games: startup.database.clone(),
         history: startup.database.clone(),
@@ -67,7 +71,14 @@ fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
             startup.config.general.recently_played_days * 86_400,
         ),
     };
-    ui_console::run(services, options, input, startup.events, game_events)?;
+    ui_console::run(
+        services,
+        options,
+        input,
+        startup.events,
+        game_events,
+        art_events,
+    )?;
     // Keep the IPC socket until the UI is gone.
     drop(startup.ipc);
     Ok(())

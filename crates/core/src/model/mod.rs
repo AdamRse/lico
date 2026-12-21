@@ -21,7 +21,7 @@ pub use filter::{SmartFilter, SortOrder};
 pub use game::{Game, GameId, SourceId};
 pub use label::{Label, LabelKind, LabelSet, label_key};
 pub use launch::{CommandTemplate, LaunchSpec, TemplateVars};
-pub use media::{Artwork, ArtworkKind, Metadata, apply_metadata};
+pub use media::{Artwork, ArtworkKind, GameArt, Metadata, apply_metadata};
 pub use native::{DetectedRunner, NativeGame, RunnerKind, join_args, parse_env, split_args};
 pub use play::{Mode, PlaySession, PlayStats};
 pub use save::{SaveLocation, SaveOrigin, resolve_save_locations};

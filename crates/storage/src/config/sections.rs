@@ -211,10 +211,13 @@ impl Section for Nas {
     }
 }
 
-/// `[metadata]`: API keys of online metadata sources (never stored in the repo).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// `[metadata]`: API keys of online metadata sources (never stored in the repo) and how often
+/// a game is looked up again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MetadataKeys {
+    /// Days before a game already looked up online is asked again.
+    pub retry_days: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steamgriddb_api_key: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -223,10 +226,38 @@ pub struct MetadataKeys {
     pub igdb_client_secret: Option<String>,
 }
 
+impl Default for MetadataKeys {
+    fn default() -> Self {
+        Self {
+            retry_days: 30,
+            steamgriddb_api_key: None,
+            igdb_client_id: None,
+            igdb_client_secret: None,
+        }
+    }
+}
+
+/// Accepted range for `retry_days`.
+const RETRY_DAYS_RANGE: std::ops::RangeInclusive<u64> = 1..=3650;
+
+impl MetadataKeys {
+    /// A key, if set and not blank.
+    pub fn key(value: &Option<String>) -> Option<&str> {
+        value.as_deref().map(str::trim).filter(|s| !s.is_empty())
+    }
+}
+
 impl Section for MetadataKeys {
     const NAME: &'static str = "metadata";
 
     fn validate(&self) -> Result<(), String> {
+        if !RETRY_DAYS_RANGE.contains(&self.retry_days) {
+            return Err(format!(
+                "`retry_days` must be between {} and {}",
+                RETRY_DAYS_RANGE.start(),
+                RETRY_DAYS_RANGE.end()
+            ));
+        }
         let set = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.trim().is_empty());
         if set(&self.igdb_client_id) != set(&self.igdb_client_secret) {
             return Err("IGDB needs both `igdb_client_id` and `igdb_client_secret`".into());

@@ -157,6 +157,7 @@ dependencies = [
  "input 0.1.1",
  "launchers",
  "lico-core",
+ "metadata",
  "session",
  "storage",
  "tempfile",

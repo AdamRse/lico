@@ -9,13 +9,14 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use input::{InputEvent, InputService, Modifiers, RemoteCommand};
-use lico_core::model::{GameId, TagContext};
+use lico_core::model::{GameArt, GameId, TagContext};
 use lico_core::services::{
     Clock, FilterRepository, GameControl, GameEvent, GameRepository, PlayHistory, PowerControl,
     set_label,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
+use crate::art::ArtStore;
 use crate::generated::ConsoleWindow;
 use crate::library::{Entry, Library, Views};
 use crate::state::{Effect, State, Zone};
@@ -58,6 +59,7 @@ pub enum ConsoleError {
 enum UiEvent {
     Input(InputEvent),
     Game(GameEvent),
+    Art(Vec<GameArt>),
 }
 
 /// Runs the console UI until the user leaves console mode.
@@ -67,6 +69,7 @@ pub fn run(
     input: InputService,
     input_events: Receiver<InputEvent>,
     game_events: Receiver<GameEvent>,
+    art_events: Receiver<Vec<GameArt>>,
 ) -> Result<(), ConsoleError> {
     let ui = ConsoleWindow::new()?;
     if let Err(err) = ui_kit::select_language(&options.language) {
@@ -77,7 +80,8 @@ pub fn run(
 
     let (sender, receiver) = mpsc::channel();
     forward(&ui, input_events, sender.clone(), UiEvent::Input);
-    forward(&ui, game_events, sender, UiEvent::Game);
+    forward(&ui, game_events, sender.clone(), UiEvent::Game);
+    forward(&ui, art_events, sender, UiEvent::Art);
 
     let library = Library::with_views(
         load_entries(&services),
@@ -91,6 +95,7 @@ pub fn run(
         input,
         events: receiver,
         toast_timer: Timer::default(),
+        art: ArtStore::default(),
     }));
     shell.borrow().render(true);
     connect_callbacks(&ui, &shell);
@@ -202,17 +207,49 @@ struct Shell {
     input: InputService,
     events: Receiver<UiEvent>,
     toast_timer: Timer,
+    art: ArtStore,
 }
 
 impl Shell {
     /// Processes every queued event.
     fn drain(&mut self) {
+        // Artwork batches are merged: one render for everything queued.
+        let (mut art, mut rebuild, mut reload) = (false, false, false);
         while let Ok(event) = self.events.try_recv() {
             match event {
                 UiEvent::Input(event) => self.on_input(event),
                 UiEvent::Game(event) => self.on_game(event),
+                UiEvent::Art(batch) => {
+                    art = true;
+                    for found in batch {
+                        reload |= found.game_changed;
+                        rebuild |= self.art.update(found);
+                    }
+                }
             }
         }
+        if reload {
+            self.reload();
+        } else if art {
+            // New covers only fill empty cards; replaced ones need fresh models.
+            self.render(rebuild || self.recents_lack_art());
+        }
+    }
+
+    /// Whether a recent game has a cover file not shown yet (recents are not windowed).
+    fn recents_lack_art(&self) -> bool {
+        let Some(ui) = self.ui.upgrade() else {
+            return false;
+        };
+        let lib = &self.state.library;
+        let shown = ui.get_recents();
+        lib.recents.iter().enumerate().any(|(row, i)| {
+            use slint::Model;
+            let empty = shown
+                .row_data(row)
+                .is_some_and(|item| item.artwork.size().width == 0);
+            empty && self.art.has_cover(&lib.entries[*i].game.id)
+        })
     }
 
     fn nav(&mut self, action: input::NavAction) {
@@ -353,7 +390,13 @@ impl Shell {
 
     fn render(&self, library_changed: bool) {
         if let Some(ui) = self.ui.upgrade() {
-            view::render(&ui, &self.state, library_changed, self.services.clock.now());
+            view::render(
+                &ui,
+                &self.state,
+                &self.art,
+                library_changed,
+                self.services.clock.now(),
+            );
         }
         self.input
             .set_navigation_paused(self.state.navigation_paused());

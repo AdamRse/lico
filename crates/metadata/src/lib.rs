@@ -19,7 +19,7 @@ pub use cache::{DisplaySizes, ImageCache};
 pub use heroic::HeroicCache;
 pub use http::{CurlHttp, Http};
 pub use igdb::Igdb;
-pub use resolver::{GameArt, OnlineSource, Provides, Resolver};
+pub use resolver::{OnlineSource, Provides, Resolver};
 pub use steam_cache::SteamCache;
 pub use steamgriddb::SteamGridDb;
 pub use worker::{ArtSink, MetadataWorker};

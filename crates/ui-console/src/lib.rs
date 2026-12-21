@@ -3,6 +3,7 @@
 //! `library` and `state` are pure logic; `view` and `shell` bind them to the Slint window.
 //! Must not do I/O itself; talks to services through core traits.
 
+mod art;
 pub mod library;
 mod shell;
 pub mod state;

@@ -4,12 +4,11 @@
 //! per `retry_after` per game. Online results are saved (artwork URLs, genres, description).
 //! Must not touch the UI; called from the metadata worker thread.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use lico_core::model::media::{self, fetched_recently};
-use lico_core::model::{ArtworkKind, Game, GameId, Metadata, apply_metadata};
+use lico_core::model::{ArtworkKind, Game, GameArt, Metadata, apply_metadata};
 use lico_core::services::{
     ArtworkRepository, Clock, GameRepository, MetadataSource, fetch_metadata, fetch_metadata_report,
 };
@@ -19,16 +18,6 @@ use crate::cache::{ImageCache, is_remote};
 
 /// Artwork kinds the UIs show.
 pub const SHOWN: [ArtworkKind; 2] = [ArtworkKind::Cover, ArtworkKind::Hero];
-
-/// Display-ready artwork of a game (cached, resized files).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GameArt {
-    pub game: GameId,
-    pub cover: Option<PathBuf>,
-    pub hero: Option<PathBuf>,
-    /// Genres/description were saved on the game: the UI should reload it.
-    pub game_changed: bool,
-}
 
 /// What an online source can bring.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

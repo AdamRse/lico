@@ -41,7 +41,7 @@ pub fn steam_roots(startup: &Startup) -> Vec<PathBuf> {
 const HEROIC: &str = "heroic";
 
 /// Heroic folders to look at: `[sources.heroic] path` first, then the native and Flatpak ones.
-fn heroic_dirs(startup: &Startup) -> Vec<PathBuf> {
+pub fn heroic_dirs(startup: &Startup) -> Vec<PathBuf> {
     let custom = startup
         .config
         .source(HEROIC)

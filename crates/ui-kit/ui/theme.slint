@@ -39,6 +39,9 @@ export global Theme {
     out property <brush> background: @linear-gradient(160deg, bg 0%, bg-2 100%);
     out property <brush> accent-gradient: @linear-gradient(135deg, accent 0%, accent-2 100%);
     out property <brush> card-title-gradient: @linear-gradient(0deg, shade-strong 0%, transparent 100%);
+    // Game page background artwork: dimmed, then faded into the window background at the bottom.
+    out property <float> hero-opacity: 0.45;
+    out property <brush> hero-fade: @linear-gradient(180deg, transparent 0%, bg 100%);
 
     // Fonts.
     out property <string> font-title: "Sora";

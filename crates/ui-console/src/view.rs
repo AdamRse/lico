@@ -6,20 +6,28 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 
 use lico_core::services::PowerAction;
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString, VecModel};
 
 use lico_core::model::rom::attr;
 use lico_core::model::{SortOrder, Tag};
 
+use crate::art::{self, ArtStore};
 use crate::generated::{ChipItem, ConsoleWindow, GameItem, PageInfo, PanelLine, TagItem};
 use crate::library::{Entry, Filter, Library, monogram};
 use crate::state::{Confirm, MenuItem, PanelItem, PanelKind, Screen, State, Zone};
 
 /// Re-renders the window from `state`; `library_changed` rebuilds the card models.
-pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: SystemTime) {
+pub fn render(
+    ui: &ConsoleWindow,
+    state: &State,
+    art: &ArtStore,
+    library_changed: bool,
+    now: SystemTime,
+) {
     if library_changed {
-        render_library(ui, &state.library);
+        render_library(ui, &state.library, art);
     }
+    render_art(ui, state, art);
     ui.set_screen(match state.screen() {
         Screen::Library => 0,
         Screen::Game => 1,
@@ -42,7 +50,7 @@ pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: Sys
         .unwrap_or_default();
     ui.set_running_title(running.into());
     if let Some(entry) = state.page.and_then(|i| state.library.entries.get(i)) {
-        ui.set_page(page_info(entry, state, now));
+        ui.set_page(page_info(entry, state, art, now));
     }
     ui.set_menu_open(state.menu.is_some());
     if let Some(menu) = &state.menu {
@@ -62,7 +70,7 @@ pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: Sys
     }
 }
 
-fn render_library(ui: &ConsoleWindow, library: &Library) {
+fn render_library(ui: &ConsoleWindow, library: &Library, art: &ArtStore) {
     let chip = |source: &str, name: &str| ChipItem {
         source: source.into(),
         name: name.into(),
@@ -89,15 +97,53 @@ fn render_library(ui: &ConsoleWindow, library: &Library) {
         })
         .collect();
     ui.set_ticked(ModelRc::from(Rc::new(VecModel::from(ticked))));
-    let items = |indexes: &[usize]| {
-        let items: Vec<GameItem> = indexes
-            .iter()
-            .map(|i| game_item(&library.entries[*i]))
-            .collect();
-        ModelRc::from(Rc::new(VecModel::from(items)))
-    };
-    ui.set_recents(items(&library.recents));
-    ui.set_games(items(&library.visible));
+    // Recent games are few: their covers are always decoded. Grid covers: see `render_art`.
+    let recents: Vec<GameItem> = library
+        .recents
+        .iter()
+        .map(|i| {
+            game_item(
+                &library.entries[*i],
+                art.cover(&library.entries[*i].game.id),
+            )
+        })
+        .collect();
+    ui.set_recents(ModelRc::from(Rc::new(VecModel::from(recents))));
+    let games: Vec<GameItem> = library
+        .visible
+        .iter()
+        .map(|i| game_item(&library.entries[*i], slint::Image::default()))
+        .collect();
+    ui.set_games(ModelRc::from(Rc::new(VecModel::from(games))));
+}
+
+/// Decodes the covers of grid cards near the focus and drops those far from it.
+fn render_art(ui: &ConsoleWindow, state: &State, art: &ArtStore) {
+    let library = &state.library;
+    let games = ui.get_games();
+    let near = art::window(state, games.row_count());
+    // Kept a little wider than decoded, so moving back and forth does not decode again.
+    let keep = near.start.saturating_sub(2 * crate::state::GRID_COLUMNS)
+        ..near.end + 2 * crate::state::GRID_COLUMNS;
+    for row in 0..games.row_count() {
+        let (Some(mut item), Some(entry)) = (
+            games.row_data(row),
+            library
+                .visible
+                .get(row)
+                .and_then(|i| library.entries.get(*i)),
+        ) else {
+            continue;
+        };
+        let shown = item.artwork.size().width > 0;
+        if near.contains(&row) && !shown && art.has_cover(&entry.game.id) {
+            item.artwork = art.cover(&entry.game.id);
+            games.set_row_data(row, item);
+        } else if !keep.contains(&row) && shown {
+            item.artwork = slint::Image::default();
+            games.set_row_data(row, item);
+        }
+    }
 }
 
 /// Lines of the open panel.
@@ -165,23 +211,28 @@ fn tag_code<'a>(tag: &'a Tag, library: &'a Library) -> (i32, &'a str) {
     }
 }
 
-fn game_item(entry: &Entry) -> GameItem {
+fn game_item(entry: &Entry, artwork: slint::Image) -> GameItem {
     GameItem {
         title: entry.game.title.as_str().into(),
         source: entry.game.source.as_str().into(),
         monogram: monogram(&entry.game.title).into(),
-        // Artwork arrives with step 16 (image cache at display size).
-        artwork: slint::Image::default(),
+        artwork,
     }
 }
 
-fn page_info(entry: &Entry, state: &State, now: SystemTime) -> PageInfo {
+fn page_info(entry: &Entry, state: &State, art: &ArtStore, now: SystemTime) -> PageInfo {
     let running = state.running.as_ref();
     PageInfo {
         title: entry.game.title.as_str().into(),
         source: entry.game.source.as_str().into(),
         monogram: monogram(&entry.game.title).into(),
-        artwork: slint::Image::default(),
+        artwork: art.cover(&entry.game.id),
+        hero: art.hero(&entry.game.id),
+        description: entry
+            .game
+            .attribute(lico_core::model::media::attr::DESCRIPTION)
+            .unwrap_or_default()
+            .into(),
         sessions: i32::try_from(entry.stats.sessions).unwrap_or(i32::MAX),
         minutes: i32::try_from(entry.stats.total.as_secs() / 60).unwrap_or(i32::MAX),
         days: days_since(entry.stats.last_played, now),

@@ -1,5 +1,6 @@
-// Game page: big card, title, source, play time, last session, ROM file, labels and the main action
-// (Play, or Quit game when this game runs). Data comes from Rust as a `PageInfo`.
+// Game page: wide artwork in the background, big card, title, source, play time, last session,
+// ROM file, labels, description and the main action (Play, or Quit game when this game runs).
+// Data comes from Rust as a `PageInfo`.
 
 import { Sources, Theme, HeroText, BodyText, MutedText, Button, ButtonKind, GameCard, HintBar } from "@lico-ui";
 import { Texts } from "texts.slint";
@@ -9,6 +10,10 @@ export struct PageInfo {
     source: string,
     monogram: string,
     artwork: image,
+    // Wide background artwork (empty = none).
+    hero: image,
+    // Short description from online sources ("" = none).
+    description: string,
     sessions: int,
     minutes: int,
     // Days since last played; negative = never.
@@ -24,6 +29,32 @@ export struct PageInfo {
 export component GamePage inherits Rectangle {
     in property <PageInfo> info;
     callback play-clicked();
+
+    // Plain `bg` behind the artwork: its fade ends on `bg`, so no seam with the window gradient.
+    if root.info.hero.width > 0: Rectangle {
+        background: Theme.bg;
+    }
+
+    if root.info.hero.width > 0: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height * 0.6;
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.info.hero;
+            image-fit: cover;
+            opacity: Theme.hero-opacity;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: Theme.hero-fade;
+        }
+    }
 
     HorizontalLayout {
         padding: Theme.space-7 * 2;
@@ -81,6 +112,14 @@ export component GamePage inherits Rectangle {
             if root.info.file != "": VerticalLayout {
                 MutedText { text: @tr("File"); }
                 BodyText { text: root.info.file; wrap: word-wrap; }
+            }
+
+            if root.info.description != "": BodyText {
+                text: root.info.description;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+                max-height: Theme.size-body * 4.5;
+                overflow: elide;
             }
 
             VerticalLayout {

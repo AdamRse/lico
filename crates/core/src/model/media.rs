@@ -86,6 +86,16 @@ pub struct Artwork {
     pub location: String,
 }
 
+/// Display-ready artwork of a game (cached, resized local files), sent to the UIs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GameArt {
+    pub game: super::GameId,
+    pub cover: Option<std::path::PathBuf>,
+    pub hero: Option<std::path::PathBuf>,
+    /// Genres/description were saved on the game: the UI should reload it.
+    pub game_changed: bool,
+}
+
 /// Metadata of a game; every field is optional because sources are partial.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Metadata {

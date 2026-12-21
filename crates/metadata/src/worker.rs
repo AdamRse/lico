@@ -6,10 +6,10 @@
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use lico_core::model::{Game, GameId};
+use lico_core::model::{Game, GameArt, GameId};
 use tracing::{info, warn};
 
-use crate::resolver::{GameArt, Resolver};
+use crate::resolver::Resolver;
 
 /// Receives the artwork found (in batches).
 pub type ArtSink = Box<dyn Fn(Vec<GameArt>) + Send>;
