@@ -5,13 +5,13 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "@lico-ui";
 import { Sidebar, SectionItem } from "sidebar.slint";
 import { Placeholder } from "placeholder.slint";
-import { SettingsSection } from "settings.slint";
+import { SettingsSection, SettingsPage } from "settings.slint";
 import { LibrarySection, GameRow, Labels } from "library.slint";
 import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulators.slint";
 import { LabelsSection, LabelPage, LabelRow, FilterRow, TagEdit, TagText } from "labels.slint";
 import { GameSheet, SheetLabel } from "game-sheet.slint";
 
-export { GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
+export { SettingsPage, GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
     TagEdit, TagText, GameSheet, SheetLabel }
 
 export component DesktopWindow inherits Window {

@@ -12,43 +12,44 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-console/ui/game-page.slint:66 crates/ui-console/ui/texts.slint:29
+#: crates/ui-console/ui/game-page.slint:97 crates/ui-console/ui/texts.slint:29
 msgid "Play time"
 msgstr "Temps de jeu"
 
-#: crates/ui-console/ui/game-page.slint:71 crates/ui-console/ui/texts.slint:28
+#: crates/ui-console/ui/game-page.slint:102
+#: crates/ui-console/ui/game-page.slint:102
 msgid "Last played"
 msgstr "Dernière partie"
 
-#: crates/ui-console/ui/game-page.slint:76
+#: crates/ui-console/ui/game-page.slint:107
 msgid "Sessions"
 msgstr "Sessions"
 
-#: crates/ui-console/ui/game-page.slint:100
-#: crates/ui-console/ui/game-page.slint:100 crates/ui-console/ui/texts.slint:50
+#: crates/ui-console/ui/game-page.slint:139
+#: crates/ui-console/ui/game-page.slint:139 crates/ui-console/ui/texts.slint:50
 msgid "Quit game"
 msgstr "Quitter le jeu"
 
-#: crates/ui-console/ui/game-page.slint:100
-#: crates/ui-console/ui/game-page.slint:100
+#: crates/ui-console/ui/game-page.slint:139
+#: crates/ui-console/ui/game-page.slint:139
 msgid "Play"
 msgstr "Jouer"
 
-#: crates/ui-console/ui/game-page.slint:108
+#: crates/ui-console/ui/game-page.slint:147
 msgid "The game is running. Press the Xbox button to open the menu."
 msgstr "Le jeu est lancé. Appuie sur le bouton Xbox pour ouvrir le menu."
 
-#: crates/ui-console/ui/game-page.slint:109
+#: crates/ui-console/ui/game-page.slint:148
 msgid "Another game is running."
 msgstr "Un autre jeu est en cours."
 
-#: crates/ui-console/ui/game-page.slint:120
-#: crates/ui-console/ui/game-page.slint:120
+#: crates/ui-console/ui/game-page.slint:159
+#: crates/ui-console/ui/game-page.slint:159
 msgid "Back"
 msgstr "Retour"
 
-#: crates/ui-console/ui/game-page.slint:121
-#: crates/ui-console/ui/game-page.slint:121
+#: crates/ui-console/ui/game-page.slint:160
+#: crates/ui-console/ui/game-page.slint:160
 msgid "Menu"
 msgstr "Menu"
 
@@ -231,17 +232,17 @@ msgstr "Confirmer"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:113
 msgid "File"
 msgstr "Fichier"
 
-#: crates/ui-console/ui/game-page.slint:87
-#: crates/ui-console/ui/game-page.slint:87
-#: crates/ui-console/ui/game-page.slint:87
+#: crates/ui-console/ui/game-page.slint:126
+#: crates/ui-console/ui/game-page.slint:126
+#: crates/ui-console/ui/game-page.slint:126
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: crates/ui-console/ui/game-page.slint:89
+#: crates/ui-console/ui/game-page.slint:128
 msgid "None (Y to add)"
 msgstr "Aucune (Y pour en ajouter)"
 

@@ -1,7 +1,19 @@
 // Settings section: gamepad emergency exit (buttons + hold time), keyboard shortcut (read
 // only), and About with the "Made with Slint" attribution required by the license (D004).
 
-import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, Choice, ActionButton } from "@lico-ui";
+import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, Choice, ActionButton, TextField } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+// Settings saved separately from the emergency exit (artwork keys...).
+export global SettingsPage {
+    in-out property <string> steamgriddb-key;
+    in-out property <string> igdb-client-id;
+    in-out property <string> igdb-client-secret;
+    // 0 nothing, 1 saved, 2 save failed (see keys-detail).
+    in property <int> keys-status;
+    in property <string> keys-detail;
+    callback save-keys();
+}
 
 export component SettingsSection inherits VerticalLayout {
     // Button names shown in the combo boxes (index 0 = none).
@@ -97,6 +109,44 @@ export component SettingsSection inherits VerticalLayout {
                 text: root.status == 1 ? @tr("Saved.")
                     : root.status == 2 ? @tr("Choose at least two different buttons.")
                     : @tr("Could not save: {}", root.status-detail);
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    Panel {
+        title: @tr("Artwork and game info");
+
+        MutedText {
+            text: @tr("Optional. Without keys, lico uses the artwork Steam and Heroic already downloaded. With them, missing covers, background images, genres and descriptions are fetched from the internet (genres become labels). Changes apply the next time console mode starts.");
+            wrap: word-wrap;
+        }
+        FormRow {
+            label: @tr("SteamGridDB key");
+            TextField { text <=> SettingsPage.steamgriddb-key; placeholder: @tr("steamgriddb.com → Preferences → API"); }
+        }
+        FormRow {
+            label: @tr("IGDB client ID");
+            TextField { text <=> SettingsPage.igdb-client-id; placeholder: @tr("Twitch developer app (api-docs.igdb.com)"); }
+        }
+        FormRow {
+            label: @tr("IGDB client secret");
+            TextField { text <=> SettingsPage.igdb-client-secret; }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            alignment: start;
+
+            ActionButton {
+                text: @tr("Save");
+                clicked => { SettingsPage.save-keys(); }
+            }
+
+            if SettingsPage.keys-status != 0: Text {
+                vertical-alignment: center;
+                font-size: Theme.size-body;
+                color: SettingsPage.keys-status == 1 ? Theme.success : Theme.danger;
+                text: SettingsPage.keys-status == 1 ? @tr("Saved.") : @tr("Could not save: {}", SettingsPage.keys-detail);
                 wrap: word-wrap;
             }
         }

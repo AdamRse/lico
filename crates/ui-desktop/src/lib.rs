@@ -12,11 +12,13 @@ mod labels_page;
 mod library;
 mod native_form;
 mod settings;
+mod sheet_art;
 mod shell;
 
 pub use emulators::InstallCheck;
 pub use library::FilePicker;
-pub use settings::{EmergencyExit, SettingsStore};
+pub use settings::{ApiKeys, EmergencyExit, SettingsStore};
+pub use sheet_art::ArtPreview;
 pub use shell::{DesktopError, DesktopOptions, DesktopServices, run};
 
 // Generated code: not subject to the workspace lints (`unsafe` comes from Slint's macros, D015).

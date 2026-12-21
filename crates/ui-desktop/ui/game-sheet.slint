@@ -1,5 +1,6 @@
 // Game sheet (Library section): opened by clicking a game. Shows its source and ROM file, its
-// labels (remove, add a new or existing one) and, for ROM games, the emulator that runs it.
+// artwork (replace with an image file, back to automatic), its labels (remove, add a new or
+// existing one) and, for ROM games, the emulator that runs it.
 // State lives in the `GameSheet` global, filled by Rust (game_sheet.rs).
 
 import { Sources, Theme, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
@@ -29,8 +30,20 @@ export global GameSheet {
     in property <[string]> emulators;
     in-out property <int> emulator-index;
     // 0 none, 1 save failed (detail).
+    // Artwork lico shows (empty = none) and whether it is the user's own file.
+    in property <image> cover;
+    in property <bool> cover-custom;
+    in property <image> hero;
+    in property <bool> hero-custom;
+    // 0 nothing, 1 save failed (status-detail), 2 not an image, 3 no file dialog.
     in property <int> status;
     in property <string> status-detail;
+    out property <string> pick-image: @tr("Choose an image");
+    // 0 = cover, 1 = wide image.
+    callback pick-art(int);
+    callback reset-art(int);
+    // Invoked by Rust once a picked image is saved (refreshes the sheet).
+    callback art-changed();
     out property <string> automatic: @tr("Automatic (first available emulator)");
     out property <string> choose-label: @tr("Choose an existing label…");
     callback remove-label(int);
@@ -39,6 +52,41 @@ export global GameSheet {
     callback emulator-changed(int);
     callback edit-launch();
     callback close();
+}
+
+// One artwork with its preview, "Choose…" and, for the user's own file, "Automatic".
+component ArtSlot inherits VerticalLayout {
+    in property <string> name;
+    in property <image> source;
+    in property <bool> custom;
+    in property <length> preview-width;
+    in property <length> preview-height;
+    callback pick();
+    callback reset();
+    spacing: Theme.space-2;
+    alignment: start;
+
+    Rectangle {
+        width: root.preview-width;
+        height: root.preview-height;
+        border-radius: Theme.radius-button;
+        background: Theme.surface-2;
+        clip: true;
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.source;
+            image-fit: cover;
+        }
+        if root.source.width == 0: MutedText { text: @tr("None"); }
+    }
+    MutedText { text: root.custom ? @tr("{} (your image)", root.name) : root.name; }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        ActionButton { text: @tr("Choose…"); kind: ButtonKind.secondary; clicked => { root.pick(); } }
+        if root.custom: ActionButton { text: @tr("Automatic"); kind: ButtonKind.secondary; clicked => { root.reset(); } }
+    }
 }
 
 export component GameSheetPanel inherits Panel {
@@ -55,6 +103,31 @@ export component GameSheetPanel inherits Panel {
             options: GameSheet.emulators;
             index <=> GameSheet.emulator-index;
             changed(i) => { GameSheet.emulator-changed(i); }
+        }
+    }
+
+    BodyText { text: @tr("Artwork"); font-weight: Theme.weight-bold; }
+    HorizontalLayout {
+        spacing: Theme.space-5;
+        alignment: start;
+
+        ArtSlot {
+            name: @tr("Cover");
+            source: GameSheet.cover;
+            custom: GameSheet.cover-custom;
+            preview-width: 80px;
+            preview-height: 120px;
+            pick => { GameSheet.pick-art(0); }
+            reset => { GameSheet.reset-art(0); }
+        }
+        ArtSlot {
+            name: @tr("Background");
+            source: GameSheet.hero;
+            custom: GameSheet.hero-custom;
+            preview-width: 240px;
+            preview-height: 78px;
+            pick => { GameSheet.pick-art(1); }
+            reset => { GameSheet.reset-art(1); }
         }
     }
 
@@ -91,7 +164,9 @@ export component GameSheetPanel inherits Panel {
         color: Theme.danger;
         font-size: Theme.size-body;
         wrap: word-wrap;
-        text: @tr("Could not save: {}", GameSheet.status-detail);
+        text: GameSheet.status == 2 ? @tr("This file is not an image lico can show (use PNG or JPEG).")
+            : GameSheet.status == 3 ? @tr("No file dialog available: install kdialog or zenity.")
+            : @tr("Could not save: {}", GameSheet.status-detail);
     }
 
     HorizontalLayout {

@@ -66,11 +66,11 @@ msgstr "Aucun jeu pour l'instant."
 msgid "This section arrives in a later version of lico."
 msgstr "Cette section arrive dans une prochaine version de lico."
 
-#: crates/ui-desktop/ui/settings.slint:27
+#: crates/ui-desktop/ui/settings.slint:39
 msgid "Emergency exit"
 msgstr "Sortie d'urgence"
 
-#: crates/ui-desktop/ui/settings.slint:30
+#: crates/ui-desktop/ui/settings.slint:42
 msgid ""
 "Leaves console mode at once, even when a game is stuck. Changes apply the "
 "next time console mode starts."
@@ -78,29 +78,31 @@ msgstr ""
 "Quitte tout de suite le mode console, même si un jeu est bloqué. Les "
 "changements s'appliquent au prochain démarrage du mode console."
 
-#: crates/ui-desktop/ui/settings.slint:34
+#: crates/ui-desktop/ui/settings.slint:46
 msgid "Keyboard: {}"
 msgstr "Clavier : {}"
 
-#: crates/ui-desktop/ui/settings.slint:37
+#: crates/ui-desktop/ui/settings.slint:49
 msgid "Gamepad: hold these buttons together"
 msgstr "Manette : maintenir ces boutons ensemble"
 
-#: crates/ui-desktop/ui/settings.slint:72
+#: crates/ui-desktop/ui/settings.slint:84
 msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
 #: crates/ui-desktop/ui/emulators.slint:182
 #: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:115
 #: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:115
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:115
 msgid "Save"
 msgstr "Enregistrer"
 
-#: crates/ui-desktop/ui/settings.slint:97
+#: crates/ui-desktop/ui/settings.slint:109
+#: crates/ui-desktop/ui/settings.slint:109
 msgid "Saved."
 msgstr "Enregistré."
 
-#: crates/ui-desktop/ui/settings.slint:98
+#: crates/ui-desktop/ui/settings.slint:110
 msgid "Choose at least two different buttons."
 msgstr "Choisis au moins deux boutons différents."
 
@@ -108,14 +110,15 @@ msgstr "Choisis au moins deux boutons différents."
 #: crates/ui-desktop/ui/emulators.slint:174
 #: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
 #: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
-#: crates/ui-desktop/ui/settings.slint:106
+#: crates/ui-desktop/ui/settings.slint:156
 msgid "About"
 msgstr "À propos"
 
-#: crates/ui-desktop/ui/settings.slint:107
+#: crates/ui-desktop/ui/settings.slint:157
 msgid "lico version {}"
 msgstr "lico version {}"
 
@@ -527,53 +530,53 @@ msgstr[1] "{n} ROM"
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: crates/ui-desktop/ui/game-sheet.slint:34
+#: crates/ui-desktop/ui/game-sheet.slint:47
 msgid "Automatic (first available emulator)"
 msgstr "Automatique (premier émulateur disponible)"
 
-#: crates/ui-desktop/ui/game-sheet.slint:35
+#: crates/ui-desktop/ui/game-sheet.slint:48
 msgid "Choose an existing label…"
 msgstr "Choisir une étiquette existante…"
 
-#: crates/ui-desktop/ui/game-sheet.slint:53
+#: crates/ui-desktop/ui/game-sheet.slint:101
 msgid "Emulator"
 msgstr "Émulateur"
 
-#: crates/ui-desktop/ui/game-sheet.slint:62
-#: crates/ui-desktop/ui/game-sheet.slint:62
+#: crates/ui-desktop/ui/game-sheet.slint:135
+#: crates/ui-desktop/ui/game-sheet.slint:135
 msgid "No labels yet."
 msgstr "Pas encore d'étiquettes."
 
-#: crates/ui-desktop/ui/game-sheet.slint:66
+#: crates/ui-desktop/ui/game-sheet.slint:139
 msgid "automatic"
 msgstr "automatique"
 
-#: crates/ui-desktop/ui/game-sheet.slint:68
+#: crates/ui-desktop/ui/game-sheet.slint:141
 msgid "Remove"
 msgstr "Retirer"
 
-#: crates/ui-desktop/ui/game-sheet.slint:75
+#: crates/ui-desktop/ui/game-sheet.slint:148
 msgid "New label"
 msgstr "Nouvelle étiquette"
 
-#: crates/ui-desktop/ui/game-sheet.slint:76
+#: crates/ui-desktop/ui/game-sheet.slint:149
 msgid "e.g. Favourites, Finished, Coop"
 msgstr "ex. Favoris, Terminé, Coop"
 
-#: crates/ui-desktop/ui/game-sheet.slint:77
-#: crates/ui-desktop/ui/game-sheet.slint:77
+#: crates/ui-desktop/ui/game-sheet.slint:150
+#: crates/ui-desktop/ui/game-sheet.slint:150
 msgid "Add"
 msgstr "Ajouter"
 
-#: crates/ui-desktop/ui/game-sheet.slint:80
+#: crates/ui-desktop/ui/game-sheet.slint:153
 msgid "Existing label"
 msgstr "Étiquette existante"
 
-#: crates/ui-desktop/ui/game-sheet.slint:101
+#: crates/ui-desktop/ui/game-sheet.slint:176
 msgid "Close"
 msgstr "Fermer"
 
-#: crates/ui-desktop/ui/game-sheet.slint:103
+#: crates/ui-desktop/ui/game-sheet.slint:178
 msgid "Edit launch settings"
 msgstr "Modifier le lancement"
 
@@ -705,3 +708,79 @@ msgstr[1] "{n} jeux"
 #: crates/ui-desktop/ui/labels.slint:247
 msgid "Remove from every game?"
 msgstr "Retirer de tous les jeux ?"
+
+#: crates/ui-desktop/ui/game-sheet.slint:41
+msgid "Choose an image"
+msgstr "Choisir une image"
+
+#: crates/ui-desktop/ui/game-sheet.slint:81
+msgid "None"
+msgstr "Aucune"
+
+#: crates/ui-desktop/ui/game-sheet.slint:83
+msgid "{} (your image)"
+msgstr "{} (votre image)"
+
+#: crates/ui-desktop/ui/game-sheet.slint:87
+msgid "Choose…"
+msgstr "Choisir…"
+
+#: crates/ui-desktop/ui/game-sheet.slint:88
+msgid "Automatic"
+msgstr "Automatique"
+
+#: crates/ui-desktop/ui/game-sheet.slint:109
+msgid "Artwork"
+msgstr "Images"
+
+#: crates/ui-desktop/ui/game-sheet.slint:115
+msgid "Cover"
+msgstr "Jaquette"
+
+#: crates/ui-desktop/ui/game-sheet.slint:124
+msgid "Background"
+msgstr "Fond"
+
+#: crates/ui-desktop/ui/game-sheet.slint:167
+msgid "This file is not an image lico can show (use PNG or JPEG)."
+msgstr "Ce fichier n'est pas une image que lico sait afficher (utilisez du PNG ou du JPEG)."
+
+#: crates/ui-desktop/ui/game-sheet.slint:168
+msgid "No file dialog available: install kdialog or zenity."
+msgstr "Aucune fenêtre de choix de fichier disponible : installez kdialog ou zenity."
+
+#: crates/ui-desktop/ui/settings.slint:118
+msgid "Artwork and game info"
+msgstr "Images et infos des jeux"
+
+#: crates/ui-desktop/ui/settings.slint:121
+msgid ""
+"Optional. Without keys, lico uses the artwork Steam and Heroic already "
+"downloaded. With them, missing covers, background images, genres and "
+"descriptions are fetched from the internet (genres become labels). Changes "
+"apply the next time console mode starts."
+msgstr ""
+"Facultatif. Sans clés, lico utilise les images déjà téléchargées par Steam "
+"et Heroic. Avec elles, les jaquettes, images de fond, genres et descriptions "
+"manquants sont récupérés sur internet (les genres deviennent des étiquettes). "
+"Les changements s'appliquent au prochain démarrage du mode console."
+
+#: crates/ui-desktop/ui/settings.slint:125
+msgid "SteamGridDB key"
+msgstr "Clé SteamGridDB"
+
+#: crates/ui-desktop/ui/settings.slint:126
+msgid "steamgriddb.com → Preferences → API"
+msgstr "steamgriddb.com → Preferences → API"
+
+#: crates/ui-desktop/ui/settings.slint:129
+msgid "IGDB client ID"
+msgstr "Identifiant client IGDB"
+
+#: crates/ui-desktop/ui/settings.slint:130
+msgid "Twitch developer app (api-docs.igdb.com)"
+msgstr "Application développeur Twitch (api-docs.igdb.com)"
+
+#: crates/ui-desktop/ui/settings.slint:133
+msgid "IGDB client secret"
+msgstr "Secret client IGDB"

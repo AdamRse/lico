@@ -3,8 +3,9 @@
 
 use std::path::PathBuf;
 
+use storage::config::MetadataKeys;
 use storage::config::{self, EditValue};
-use ui_desktop::{EmergencyExit, SettingsStore};
+use ui_desktop::{ApiKeys, EmergencyExit, SettingsStore};
 
 /// Reads and edits the config file at `file`.
 pub struct ConfigSettings {
@@ -36,6 +37,30 @@ impl SettingsStore for ConfigSettings {
         )
         .map_err(|e| e.to_string())
     }
+
+    fn api_keys(&self) -> ApiKeys {
+        let keys = config::load_or_init(&self.file).config.metadata;
+        let text = |v: &Option<String>| MetadataKeys::key(v).unwrap_or_default().to_owned();
+        ApiKeys {
+            steamgriddb: text(&keys.steamgriddb_api_key),
+            igdb_client_id: text(&keys.igdb_client_id),
+            igdb_client_secret: text(&keys.igdb_client_secret),
+        }
+    }
+
+    fn set_api_keys(&self, keys: &ApiKeys) -> Result<(), String> {
+        let value = |s: &str| EditValue::Str(s.trim().to_owned());
+        config::set_values(
+            &self.file,
+            "metadata",
+            &[
+                ("steamgriddb_api_key", value(&keys.steamgriddb)),
+                ("igdb_client_id", value(&keys.igdb_client_id)),
+                ("igdb_client_secret", value(&keys.igdb_client_secret)),
+            ],
+        )
+        .map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]
@@ -57,5 +82,30 @@ mod tests {
         assert_eq!(read.hold_ms, 5000);
         let text = std::fs::read_to_string(&store.file).unwrap();
         assert!(text.contains("# Keyboard shortcut that always leaves console mode."));
+    }
+
+    #[test]
+    fn api_keys_round_trip_and_igdb_needs_both() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConfigSettings {
+            file: dir.path().join("config.toml"),
+        };
+        assert_eq!(store.api_keys(), ApiKeys::default());
+        let keys = ApiKeys {
+            steamgriddb: " abc ".into(),
+            ..ApiKeys::default()
+        };
+        store.set_api_keys(&keys).unwrap();
+        assert_eq!(store.api_keys().steamgriddb, "abc");
+        let half = ApiKeys {
+            igdb_client_id: "id".into(),
+            ..ApiKeys::default()
+        };
+        assert!(store.set_api_keys(&half).is_err());
+        assert_eq!(
+            store.api_keys().steamgriddb,
+            "abc",
+            "refused change kept the file"
+        );
     }
 }

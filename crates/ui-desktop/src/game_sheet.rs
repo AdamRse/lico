@@ -1,6 +1,7 @@
 //! Game sheet glue (Library section): shows one game's labels and, for ROM games, the emulator
 //! choice; adds/removes labels through core's `set_label` and stores the chosen emulator in
-//! the game's `emulator` attribute (kept across rescans). Refreshes the game list after edits.
+//! the game's `emulator` attribute (kept across rescans), artwork through `sheet_art`.
+//! Refreshes the game list after edits.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,12 +14,14 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::generated::{DesktopWindow, GameSheet, SheetLabel};
 use crate::library::Library;
+use crate::sheet_art::SheetArt;
 
 /// Sheet state kept on the UI thread.
 pub struct Sheet {
     games: Arc<dyn GameRepository>,
     profiles: Arc<dyn EmulatorProfiles>,
     library: Rc<RefCell<Library>>,
+    art: SheetArt,
     current: Option<GameId>,
     /// Label names offered by the "existing label" choice (index 0 = "choose…").
     suggestions: Vec<String>,
@@ -31,11 +34,13 @@ impl Sheet {
         games: Arc<dyn GameRepository>,
         profiles: Arc<dyn EmulatorProfiles>,
         library: Rc<RefCell<Library>>,
+        art: SheetArt,
     ) -> Self {
         Self {
             games,
             profiles,
             library,
+            art,
             current: None,
             suggestions: Vec::new(),
             emulators: Vec::new(),
@@ -67,6 +72,27 @@ impl Sheet {
             }
         };
         sheet.on_remove_label(on_index(Sheet::remove_label));
+        let (state, w) = (Rc::clone(this), weak.clone());
+        sheet.on_pick_art(move |index| {
+            let (Some(ui), Some(id)) = (w.upgrade(), state.borrow().current.clone()) else {
+                return;
+            };
+            let art = state.borrow().art.clone();
+            art.pick(&ui, id, index);
+        });
+        sheet.on_art_changed(on(Sheet::show));
+        let (state, w) = (Rc::clone(this), weak.clone());
+        sheet.on_reset_art(move |index| {
+            let Some(ui) = w.upgrade() else { return };
+            let mut sheet = state.borrow_mut();
+            let Some(id) = sheet.current.clone() else {
+                return;
+            };
+            match sheet.art.reset(&id, index) {
+                Ok(()) => sheet.show(&ui),
+                Err(err) => sheet.failed(&ui, &err),
+            }
+        });
         sheet.on_emulator_changed(on_index(Sheet::choose_emulator));
         ui.on_open_game(on_index(Sheet::open_row));
     }
@@ -110,6 +136,7 @@ impl Sheet {
             })
             .collect();
         sheet.set_labels(model(labels));
+        self.art.show(ui, &game);
 
         let all = self.games.games().unwrap_or_default();
         self.suggestions = std::iter::once(String::new())

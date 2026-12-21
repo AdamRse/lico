@@ -9,16 +9,17 @@ use std::sync::mpsc::Receiver;
 use input::{InputEvent, RemoteCommand};
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
-    EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner, Registry,
+    ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner, Registry,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
 use crate::game_sheet::Sheet;
-use crate::generated::DesktopWindow;
+use crate::generated::{DesktopWindow, SettingsPage};
 use crate::labels_page::LabelSection;
 use crate::library::{FilePicker, Library};
-use crate::settings::{BUTTONS, ComboForm, FormError, SettingsStore};
+use crate::settings::{ApiKeys, BUTTONS, ComboForm, FormError, SettingsStore};
+use crate::sheet_art::{ArtPreview, SheetArt};
 
 /// Services the desktop window needs.
 pub struct DesktopServices {
@@ -37,6 +38,10 @@ pub struct DesktopServices {
     pub templates: Vec<EmulatorProfile>,
     /// How an emulator is installed here (program or Flatpak).
     pub installed: InstallCheck,
+    /// Artwork chosen by the user (game sheet).
+    pub artwork: Arc<dyn ArtworkRepository>,
+    /// Artwork lico would show for a game (game sheet previews).
+    pub art_preview: ArtPreview,
 }
 
 /// Desktop start options.
@@ -76,6 +81,11 @@ pub fn run(
         Arc::clone(&services.games),
         Arc::clone(&services.profiles),
         Rc::clone(&library),
+        SheetArt {
+            artwork: Arc::clone(&services.artwork),
+            preview: Arc::clone(&services.art_preview),
+            picker: Arc::clone(&services.picker),
+        },
     );
     Sheet::connect(&Rc::new(RefCell::new(sheet)), &ui);
     let labels = LabelSection::new(
@@ -105,6 +115,13 @@ pub fn run(
             save_settings(&ui, s.settings.as_ref());
         }
     });
+    let weak = ui.as_weak();
+    let s = Rc::clone(&services);
+    ui.global::<SettingsPage>().on_save_keys(move || {
+        if let Some(ui) = weak.upgrade() {
+            save_keys(&ui, s.settings.as_ref());
+        }
+    });
     forward_remote(&ui, events);
     ui.run()?;
     Ok(())
@@ -121,6 +138,30 @@ fn load_settings(ui: &DesktopWindow, store: &dyn SettingsStore) {
     ui.set_button_3(index(form.indexes[2]));
     ui.set_hold_seconds(i32::try_from(form.hold_seconds).unwrap_or(3));
     ui.set_keyboard_shortcut(settings.keyboard.as_str().into());
+    let keys = store.api_keys();
+    let page = ui.global::<SettingsPage>();
+    page.set_steamgriddb_key(keys.steamgriddb.as_str().into());
+    page.set_igdb_client_id(keys.igdb_client_id.as_str().into());
+    page.set_igdb_client_secret(keys.igdb_client_secret.as_str().into());
+}
+
+fn save_keys(ui: &DesktopWindow, store: &dyn SettingsStore) {
+    let page = ui.global::<SettingsPage>();
+    let keys = ApiKeys {
+        steamgriddb: page.get_steamgriddb_key().to_string(),
+        igdb_client_id: page.get_igdb_client_id().to_string(),
+        igdb_client_secret: page.get_igdb_client_secret().to_string(),
+    };
+    match store.set_api_keys(&keys) {
+        Ok(()) => {
+            tracing::info!("artwork API keys saved");
+            page.set_keys_status(1);
+        }
+        Err(err) => {
+            page.set_keys_detail(err.as_str().into());
+            page.set_keys_status(2);
+        }
+    }
 }
 
 fn save_settings(ui: &DesktopWindow, store: &dyn SettingsStore) {

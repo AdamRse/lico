@@ -30,12 +30,24 @@ pub struct EmergencyExit {
     pub keyboard: String,
 }
 
+/// API keys of the online artwork sources as stored in `[metadata]` (empty = not set).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ApiKeys {
+    pub steamgriddb: String,
+    pub igdb_client_id: String,
+    pub igdb_client_secret: String,
+}
+
 /// Reads and writes lico settings (implemented by the app on `config.toml`).
 pub trait SettingsStore {
     /// Current emergency exit settings.
     fn emergency_exit(&self) -> EmergencyExit;
     /// Saves the gamepad combo and hold time; the error is shown to the user.
     fn set_emergency_exit(&self, buttons: &[String], hold_ms: u64) -> Result<(), String>;
+    /// Current artwork API keys.
+    fn api_keys(&self) -> ApiKeys;
+    /// Saves the artwork API keys (trimmed); the error is shown to the user.
+    fn set_api_keys(&self, keys: &ApiKeys) -> Result<(), String>;
 }
 
 /// What the form shows: enabled flag, three combo indexes, hold in whole seconds.

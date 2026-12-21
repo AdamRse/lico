@@ -1,6 +1,7 @@
 //! Artwork wiring: builds the metadata chain (user override → Steam/Heroic caches → SteamGridDB
-//! → IGDB, online sources only with their API keys) and starts the metadata worker for the
-//! console. Must not hold business logic: it only assembles `metadata`.
+//! → IGDB, online sources only with their API keys), starts the metadata worker for the
+//! console and gives the desktop sheet its offline previews.
+//! Must not hold business logic: it only assembles `metadata`.
 
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
@@ -19,6 +20,27 @@ use crate::startup::Startup;
 
 /// Starts the worker and asks artwork for every installed game; batches go to `sink`.
 pub fn start(startup: &Startup, sink: Sender<Vec<GameArt>>) -> MetadataWorker {
+    let worker = MetadataWorker::spawn(
+        Arc::new(resolver(startup, true)),
+        Box::new(move |batch| {
+            let _ = sink.send(batch);
+        }),
+    );
+    match startup.database.games() {
+        Ok(all) => worker.library(all.into_iter().filter(|g| g.installed).collect()),
+        Err(err) => tracing::warn!(%err, "cannot read the library: no artwork"),
+    }
+    worker
+}
+
+/// Artwork of a game from local sources and files already downloaded (desktop previews).
+pub fn preview(startup: &Startup) -> ui_desktop::ArtPreview {
+    let resolver = resolver(startup, false);
+    Arc::new(move |game| resolver.known(game, false).0)
+}
+
+/// The chain; `online` adds the sources whose keys are set.
+fn resolver(startup: &Startup, with_online: bool) -> Resolver {
     let http: Arc<dyn Http> = Arc::new(CurlHttp::default());
     let mut local: Vec<Arc<dyn MetadataSource>> = vec![startup.database.clone()];
     let mut online = Vec::new();
@@ -28,13 +50,15 @@ pub fn start(startup: &Startup, sink: Sender<Vec<GameArt>>) -> MetadataWorker {
             roots: games::steam_roots(startup),
         }));
         local.push(Arc::new(HeroicCache::new(games::heroic_dirs(startup))));
-        online = online_sources(&startup.config.metadata, &http);
+        if with_online {
+            online = online_sources(&startup.config.metadata, &http);
+            tracing::info!(
+                online = ?online.iter().map(|o| o.source.name().to_owned()).collect::<Vec<_>>(),
+                "artwork sources ready"
+            );
+        }
     }
-    tracing::info!(
-        online = ?online.iter().map(|o| o.source.name().to_owned()).collect::<Vec<_>>(),
-        "artwork sources ready"
-    );
-    let resolver = Resolver {
+    Resolver {
         local,
         online,
         games: startup.database.clone(),
@@ -46,18 +70,7 @@ pub fn start(startup: &Startup, sink: Sender<Vec<GameArt>>) -> MetadataWorker {
         },
         clock: Arc::new(SystemClock),
         retry_after: Duration::from_secs(startup.config.metadata.retry_days * 86_400),
-    };
-    let worker = MetadataWorker::spawn(
-        Arc::new(resolver),
-        Box::new(move |batch| {
-            let _ = sink.send(batch);
-        }),
-    );
-    match startup.database.games() {
-        Ok(all) => worker.library(all.into_iter().filter(|g| g.installed).collect()),
-        Err(err) => tracing::warn!(%err, "cannot read the library: no artwork"),
     }
-    worker
 }
 
 /// SteamGridDB and IGDB, each only when its keys are set.

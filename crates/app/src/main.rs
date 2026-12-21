@@ -100,6 +100,8 @@ fn run_desktop(
         profiles: startup.profiles.clone(),
         templates: storage::config::templates(),
         installed: games::install_check(&startup),
+        artwork: startup.database.clone(),
+        art_preview: art::preview(&startup),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),
