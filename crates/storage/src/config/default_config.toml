@@ -12,6 +12,8 @@ language = "fr"
 switch_mode = "dedicated-session"
 # Mode used when lico is started without --mode: "desktop" or "console".
 start_mode = "desktop"
+# After "Quit game", seconds the game gets to close (and save) before lico forces it (1 to 120).
+quit_game_timeout_s = 10
 
 [input]
 # Keyboard shortcut that always leaves console mode.

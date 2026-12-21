@@ -15,6 +15,7 @@ path = "src/main.rs"
 anyhow.workspace = true
 clap.workspace = true
 input = { path = "../input" }
+launchers = { path = "../launchers" }
 lico-core = { path = "../core" }
 session = { path = "../session" }
 storage = { path = "../storage" }

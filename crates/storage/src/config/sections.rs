@@ -1,4 +1,5 @@
-//! Sections of `config.toml` besides input: general, sources, emulators, nas, metadata.
+//! Sections of `config.toml` besides input: general (language, modes, quit delay), sources,
+//! emulators, nas, metadata.
 //! Each section has serde defaults (missing keys keep their default) and its own `validate`.
 //! Must not do I/O: paths are only stored as written by the user.
 
@@ -18,7 +19,12 @@ pub struct General {
     pub switch_mode: SwitchMode,
     /// Mode used when `lico` is started without `--mode`.
     pub start_mode: StartMode,
+    /// Seconds a game gets to close after "quit game" before it is forced to stop.
+    pub quit_game_timeout_s: u64,
 }
+
+/// Accepted range for `quit_game_timeout_s`.
+const QUIT_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 1..=120;
 
 impl Default for General {
     fn default() -> Self {
@@ -26,6 +32,7 @@ impl Default for General {
             language: "fr".into(),
             switch_mode: SwitchMode::DedicatedSession,
             start_mode: StartMode::Desktop,
+            quit_game_timeout_s: 10,
         }
     }
 }
@@ -41,6 +48,13 @@ impl Section for General {
         let lang_ok = (2..=3).contains(&lang.len()) && lang.chars().all(|c| c.is_ascii_lowercase());
         let region_ok =
             region.is_none_or(|r| r.len() == 2 && r.chars().all(|c| c.is_ascii_uppercase()));
+        if !QUIT_TIMEOUT_RANGE_S.contains(&self.quit_game_timeout_s) {
+            return Err(format!(
+                "`quit_game_timeout_s` must be between {} and {}",
+                QUIT_TIMEOUT_RANGE_S.start(),
+                QUIT_TIMEOUT_RANGE_S.end()
+            ));
+        }
         if lang_ok && region_ok {
             Ok(())
         } else {
@@ -213,6 +227,18 @@ mod tests {
         for bad in ["", "FR", "french", "pt_br", "pt_"] {
             assert!(lang(bad).validate().is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn quit_timeout_range() {
+        let quit = |s| General {
+            quit_game_timeout_s: s,
+            ..General::default()
+        };
+        assert!(quit(1).validate().is_ok());
+        assert!(quit(120).validate().is_ok());
+        assert!(quit(0).validate().is_err());
+        assert!(quit(121).validate().is_err());
     }
 
     #[test]

@@ -131,6 +131,7 @@ export component ConsoleWindow inherits Window {
         x: (root.width - self.width) / 2;
         y: root.height - self.height - Theme.space-7 * 2;
         width: min(self.preferred-width, root.width - 2 * Theme.space-7);
+        height: self.preferred-height;
         shown: root.toast-shown;
         visible: self.opacity > 0.01;
         kind: root.toast-kind == 1 ? ToastKind.warning : ToastKind.danger;

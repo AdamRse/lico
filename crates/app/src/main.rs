@@ -3,11 +3,11 @@
 
 mod cli;
 mod demo;
+mod games;
 mod instance;
 mod logging;
 mod settings;
 mod startup;
-mod stub;
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -41,15 +41,17 @@ fn main() -> Result<()> {
     }
 }
 
-fn run_console(startup: startup::Startup, windowed: bool) -> Result<()> {
+fn run_console(mut startup: startup::Startup, windowed: bool) -> Result<()> {
     let input = startup
         .input
+        .take()
         .context("gamepad input is not started in console mode")?;
     let (game_sender, game_events) = mpsc::channel();
+    let control = games::supervisor(&startup, game_sender)?;
     let services = ui_console::ConsoleServices {
         games: startup.database.clone(),
         history: startup.database.clone(),
-        control: Arc::new(stub::StubGameControl::new(game_sender)),
+        control: Arc::new(control),
         power: Arc::new(session::SystemdPower),
         clock: Arc::new(SystemClock),
     };
