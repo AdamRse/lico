@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the release packages into dist/: lico_<version>_<arch>.deb (cargo-deb) and
-# lico-<version>-<arch>-linux.tar.gz (binary + install.sh + lico.desktop + README + LICENSE).
+# lico-<version>-<arch>-linux.tar.gz (binary + install.sh + lico.desktop + session/ + README + LICENSE).
 # Used by the release workflow; can be run locally (needs `cargo install cargo-deb`).
 set -euo pipefail
 
@@ -20,6 +20,7 @@ cargo deb -p app --no-build --output dist/
 stage="dist/lico-$version-$arch-linux"
 mkdir -p "$stage"
 cp target/release/lico packaging/install.sh packaging/lico.desktop README.md LICENSE.md "$stage/"
+cp -r packaging/session "$stage/session"
 tar -C dist -czf "$stage.tar.gz" "$(basename "$stage")"
 rm -rf "$stage"
 

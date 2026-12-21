@@ -1,0 +1,183 @@
+//! `SddmBackend` (implements `SessionBackend`): console mode as a dedicated Wayland session
+//! ("lico": gamescope + lico) started by SDDM. Entering it: remember the desktop session, ask
+//! the helper (through pkexec) for a one-shot autologin into lico, end the current session with
+//! `loginctl terminate-session`. Leaving it: lico quits; the session script sets the one-shot
+//! autologin back to the remembered desktop session (D036). Files are installed by packaging.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use lico_core::model::Mode;
+use lico_core::services::SessionBackend;
+use lico_core::{CoreError, CoreResult};
+
+use crate::env::Environment;
+
+/// Runs the commands of a switch (mocked in tests).
+pub trait Runner: Send + Sync {
+    /// Runs `program args`; `Err` carries its error output.
+    fn run(&self, program: &str, args: &[&str]) -> Result<(), String>;
+}
+
+/// `Runner` on the real system.
+pub struct SystemRunner;
+
+impl Runner for SystemRunner {
+    fn run(&self, program: &str, args: &[&str]) -> Result<(), String> {
+        let out = Command::new(program)
+            .args(args)
+            .output()
+            .map_err(|e| format!("cannot run {program}: {e}"))?;
+        if out.status.success() {
+            Ok(())
+        } else {
+            Err(String::from_utf8_lossy(&out.stderr).trim().to_owned())
+        }
+    }
+}
+
+/// Where the installed pieces are.
+#[derive(Debug, Clone)]
+pub struct SddmFiles {
+    /// Candidate paths of `lico-session-helper`, first existing one wins.
+    pub helpers: Vec<PathBuf>,
+    /// Folders where the `lico.desktop` session may be installed.
+    pub session_dirs: Vec<PathBuf>,
+    /// File remembering the desktop session to go back to (read by the session script).
+    pub return_session: PathBuf,
+}
+
+impl SddmFiles {
+    /// Usual locations: next to the binary (`<prefix>/lib/lico`), then `/usr/lib/lico`.
+    pub fn standard(exe: Option<&Path>, data_dir: &Path) -> Self {
+        let mut helpers: Vec<PathBuf> = exe
+            .and_then(|e| {
+                e.parent()?
+                    .parent()
+                    .map(|p| p.join("lib/lico/lico-session-helper"))
+            })
+            .into_iter()
+            .collect();
+        helpers.push(PathBuf::from("/usr/lib/lico/lico-session-helper"));
+        Self {
+            helpers,
+            session_dirs: vec![
+                PathBuf::from("/usr/share/wayland-sessions"),
+                PathBuf::from("/usr/local/share/wayland-sessions"),
+            ],
+            return_session: data_dir.join("return-session"),
+        }
+    }
+
+    fn helper(&self) -> Option<&Path> {
+        self.helpers
+            .iter()
+            .map(PathBuf::as_path)
+            .find(|p| p.is_file())
+    }
+
+    fn session_installed(&self) -> bool {
+        self.session_dirs
+            .iter()
+            .any(|d| d.join("lico.desktop").is_file())
+    }
+}
+
+/// Dedicated session through SDDM.
+pub struct SddmBackend {
+    pub env: Environment,
+    pub files: SddmFiles,
+    /// Programs needed (`pkexec`, `gamescope`, `loginctl`) are found in these folders.
+    pub path: Vec<PathBuf>,
+    pub runner: Box<dyn Runner>,
+}
+
+/// Programs a switch needs.
+const PROGRAMS: [&str; 3] = ["pkexec", "gamescope", "loginctl"];
+
+impl SddmBackend {
+    fn has_program(&self, name: &str) -> bool {
+        self.path.iter().any(|d| d.join(name).is_file())
+    }
+
+    /// Why the backend cannot work here (`None` = it can), for logs.
+    pub fn missing(&self) -> Option<String> {
+        if self.env.display_manager.as_deref() != Some("sddm") {
+            return Some(format!(
+                "display manager is {}",
+                self.env.display_manager.as_deref().unwrap_or("unknown")
+            ));
+        }
+        if self.files.helper().is_none() || !self.files.session_installed() {
+            return Some(
+                "the lico session is not installed (use the .deb or install.sh as root)".into(),
+            );
+        }
+        PROGRAMS
+            .iter()
+            .find(|p| !self.has_program(p))
+            .map(|p| format!("{p} is not installed"))
+    }
+}
+
+impl SessionBackend for SddmBackend {
+    fn name(&self) -> &str {
+        "sddm"
+    }
+
+    fn is_available(&self) -> bool {
+        self.missing().is_none()
+    }
+
+    fn current_mode(&self) -> CoreResult<Mode> {
+        Ok(if self.env.in_lico_session() {
+            Mode::Console
+        } else {
+            Mode::Desktop
+        })
+    }
+
+    fn switch_to(&self, mode: Mode) -> CoreResult<()> {
+        let fail = |what: &str, why: String| {
+            CoreError::backend(what.to_owned(), std::io::Error::other(why))
+        };
+        // Leaving the lico session: the session script restores the desktop when lico quits.
+        if mode == Mode::Desktop || self.env.in_lico_session() {
+            return Ok(());
+        }
+        let helper = self
+            .files
+            .helper()
+            .ok_or_else(|| fail("cannot switch", "helper missing".into()))?;
+        let session = self
+            .env
+            .session_id
+            .as_deref()
+            .ok_or_else(|| fail("cannot switch", "no logind session id".into()))?;
+        if let Some(name) = &self.env.session_name {
+            if let Some(dir) = self.files.return_session.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            std::fs::write(&self.files.return_session, format!("{name}\n"))
+                .map_err(|e| CoreError::backend("cannot remember the desktop session", e))?;
+        }
+        let helper = helper.to_string_lossy();
+        self.runner
+            .run("pkexec", &[&helper, "console"])
+            .map_err(|e| fail("cannot prepare the console session", e))?;
+        tracing::info!(
+            session,
+            "console session prepared: ending the desktop session"
+        );
+        if let Err(err) = self.runner.run("loginctl", &["terminate-session", session]) {
+            // Undo, so the next login is not unexpectedly the console.
+            let _ = self.runner.run("pkexec", &[&helper, "restore"]);
+            return Err(fail("cannot end the desktop session", err));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "sddm_tests.rs"]
+mod tests;

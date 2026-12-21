@@ -49,6 +49,8 @@ pub struct Environment {
     pub display_manager: Option<String>,
     /// logind session id (`XDG_SESSION_ID`).
     pub session_id: Option<String>,
+    /// Session file name without `.desktop` (`plasma`), from `DESKTOP_SESSION`.
+    pub session_name: Option<String>,
     /// A display server is reachable (`WAYLAND_DISPLAY` or `DISPLAY`).
     pub graphical: bool,
 }
@@ -102,11 +104,17 @@ pub fn detect(probe: &dyn Probe) -> Environment {
         .read_link(Path::new("/etc/systemd/system/display-manager.service"))
         .and_then(|p| unit_name(&p))
         .or_else(|| field("Service").map(|s| pam_service_manager(&s)));
+    let session_name = probe.var("DESKTOP_SESSION").and_then(|s| {
+        let name = s.rsplit('/').next().unwrap_or_default();
+        let name = name.strip_suffix(".desktop").unwrap_or(name);
+        (!name.is_empty()).then(|| name.to_owned())
+    });
     Environment {
         session_type,
         desktop,
         display_manager,
         session_id,
+        session_name,
         graphical: probe.var("WAYLAND_DISPLAY").is_some() || probe.var("DISPLAY").is_some(),
     }
 }
@@ -158,6 +166,10 @@ mod tests {
                 ("XDG_SESSION_TYPE", "wayland"),
                 ("XDG_SESSION_DESKTOP", "KDE"),
                 ("WAYLAND_DISPLAY", "wayland-0"),
+                (
+                    "DESKTOP_SESSION",
+                    "/usr/share/wayland-sessions/plasma.desktop",
+                ),
             ]
             .into(),
             loginctl: Some("Type=wayland\nDesktop=KDE\nService=sddm-autologin\n"),
@@ -167,6 +179,7 @@ mod tests {
         assert_eq!(env.session_type.as_deref(), Some("wayland"));
         assert_eq!(env.desktop.as_deref(), Some("kde"));
         assert_eq!(env.display_manager.as_deref(), Some("sddm"));
+        assert_eq!(env.session_name.as_deref(), Some("plasma"));
         assert!(env.graphical && !env.in_lico_session());
     }
 

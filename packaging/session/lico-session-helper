@@ -1,0 +1,66 @@
+#!/bin/sh
+# lico-session-helper: run as root through pkexec (polkit action org.lico.session.switch,
+# allowed without password for the user active at the seat). It only writes or removes lico's
+# SDDM drop-in, for the calling user:
+#   console          next autologin opens the lico session (one-shot)
+#   desktop SESSION  next autologin opens SESSION (e.g. plasma) (one-shot)
+#   restore          removes the drop-in (back to the user's own SDDM settings)
+# Tests may set LICO_SDDM_CONF_DIR, LICO_SESSION_DIRS and LICO_TEST_UID (pkexec clears the
+# environment, so a normal user cannot use them to escape the fixed paths).
+set -eu
+
+conf_dir="${LICO_SDDM_CONF_DIR:-/etc/sddm.conf.d}"
+session_dirs="${LICO_SESSION_DIRS:-/usr/share/wayland-sessions /usr/share/xsessions /usr/local/share/wayland-sessions}"
+dropin="$conf_dir/zz-lico.conf"
+
+fail() {
+    echo "lico-session-helper: $*" >&2
+    exit 1
+}
+
+uid="${PKEXEC_UID:-${LICO_TEST_UID:-}}"
+[ -n "$uid" ] || fail "must be run through pkexec"
+user="$(id -nu "$uid" 2>/dev/null)" || fail "unknown user id $uid"
+
+session_exists() {
+    case "$1" in
+        '' | *[!A-Za-z0-9._-]*) return 1 ;;
+    esac
+    for dir in $session_dirs; do
+        [ -f "$dir/$1.desktop" ] && return 0
+    done
+    return 1
+}
+
+write_autologin() {
+    mkdir -p "$conf_dir"
+    tmp="$dropin.tmp"
+    {
+        echo "# Written by lico ($1): one-shot autologin, removed when the session starts."
+        echo "[Autologin]"
+        echo "User=$user"
+        echo "Session=$2.desktop"
+        echo "Relogin=true"
+    } >"$tmp"
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$dropin"
+}
+
+case "${1:-}" in
+    console)
+        session_exists lico || fail "the lico session is not installed"
+        write_autologin console lico
+        ;;
+    desktop)
+        session="${2:-}"
+        session="${session%.desktop}"
+        session_exists "$session" || fail "unknown session '$session'"
+        write_autologin desktop "$session"
+        ;;
+    restore)
+        rm -f "$dropin" "$dropin.tmp"
+        ;;
+    *)
+        fail "usage: lico-session-helper console | desktop SESSION | restore"
+        ;;
+esac

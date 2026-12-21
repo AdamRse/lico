@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- lico: lets the user active at the seat switch between console mode and the desktop without
+     a password. The helper only edits lico's own SDDM autologin drop-in (zz-lico.conf). -->
+<policyconfig>
+  <vendor>lico</vendor>
+  <action id="org.lico.session.switch">
+    <description>Switch between lico console mode and the desktop</description>
+    <description xml:lang="fr">Basculer entre le mode console de lico et le bureau</description>
+    <message>Authentication is required to switch between console mode and the desktop</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour basculer entre le mode console et le bureau</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/lico/lico-session-helper</annotate>
+  </action>
+</policyconfig>

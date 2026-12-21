@@ -38,7 +38,14 @@ fn main() -> Result<()> {
         tracing::info!("lico is already running: woke it up");
         return Ok(());
     };
-    let backend = modes::backend(&startup, cli.forwarded_args());
+    let backend = modes::backend(&startup, cli.forwarded_args(), cli.windowed || cli.demo);
+    // Console mode asked from the desktop session while a dedicated session exists: switch to
+    // it instead of running fullscreen on top of the desktop.
+    if startup.mode == Mode::Console && backend.current_mode()? == Mode::Desktop {
+        tracing::info!(backend = backend.name(), "starting the console session");
+        drop(startup);
+        return Ok(backend.switch_to(Mode::Console)?);
+    }
     let scanners = games::scanners(&startup);
     games::refresh(&startup, &scanners);
     match startup.mode {

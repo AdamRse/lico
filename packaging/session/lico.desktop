@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=lico (console mode)
+Name[fr]=lico (mode console)
+Comment=Gamepad-driven game console session
+Comment[fr]=Session console de jeu pilotée à la manette
+Exec=/usr/lib/lico/lico-session
+DesktopNames=lico

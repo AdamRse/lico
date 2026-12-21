@@ -3,6 +3,7 @@
 # Installs or upgrades lico in place; never touches user data (~/.config/lico, ~/.local/share/lico).
 # Usage: ./install.sh [--prefix DIR] [--uninstall]
 #   Default prefix: /usr/local when run as root (sudo), ~/.local otherwise.
+#   As root it also installs the dedicated console session (SDDM, gamescope).
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -10,7 +11,7 @@ prefix=""
 action="install"
 
 usage() {
-    sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -51,10 +52,20 @@ fi
 bin="$prefix/bin/lico"
 doc="$prefix/share/doc/lico"
 launcher="$prefix/share/applications/lico.desktop"
+libdir="$prefix/lib/lico"
+# System files of the dedicated session: fixed paths, the display manager and polkit only look there.
+session_file="/usr/share/wayland-sessions/lico.desktop"
+policy="/usr/share/polkit-1/actions/org.lico.session.policy"
+autostart="/etc/xdg/autostart/lico-session-restore.desktop"
+dropin="/etc/sddm.conf.d/zz-lico.conf"
 
 if [ "$action" = "uninstall" ]; then
     rm -f "$bin" "$launcher"
     rm -rf "$doc"
+    if [ "$(id -u)" -eq 0 ]; then
+        rm -rf "$libdir"
+        rm -f "$session_file" "$policy" "$autostart" "$dropin"
+    fi
     echo "lico removed from $prefix (your settings and library are kept)."
     exit 0
 fi
@@ -82,6 +93,26 @@ if [ -f "$here/lico.desktop" ]; then
     mkdir -p "$(dirname "$launcher")"
     sed "s|^Exec=lico |Exec=$bin |" "$here/lico.desktop" > "$launcher"
     chmod 644 "$launcher"
+fi
+
+# Dedicated console session (root only); paths inside the files follow the prefix.
+if [ -d "$here/session" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        mkdir -p "$libdir" "$(dirname "$session_file")" "$(dirname "$policy")" "$(dirname "$autostart")"
+        for f in lico-session lico-session-helper; do
+            cp "$here/session/$f" "$libdir/$f.new"
+            chmod 755 "$libdir/$f.new"
+            mv -f "$libdir/$f.new" "$libdir/$f"
+        done
+        sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/lico.desktop" > "$session_file"
+        sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/org.lico.session.policy" > "$policy"
+        sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/lico-session-restore.desktop" > "$autostart"
+        chmod 644 "$session_file" "$policy" "$autostart"
+        command -v gamescope >/dev/null 2>&1 ||
+            echo "Note: install gamescope to use the dedicated console session (else lico runs fullscreen on the desktop)."
+    else
+        echo "Note: run as root (sudo) to also install the dedicated console session."
+    fi
 fi
 
 installed="$("$bin" --version 2>/dev/null || echo lico)"

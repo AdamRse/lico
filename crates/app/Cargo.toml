@@ -31,7 +31,7 @@ tempfile.workspace = true
 [lints]
 workspace = true
 
-# Debian package built by `cargo deb -p app` (release workflow). Session files come in step 24.
+# Debian package built by `cargo deb -p app` (release workflow).
 [package.metadata.deb]
 name = "lico"
 maintainer = "AdamRse"
@@ -41,8 +41,15 @@ extended-description = "Switches the PC between a gamepad-driven console mode an
 section = "games"
 priority = "optional"
 depends = "$auto, curl"
+# Dedicated console session (step 18): without them lico falls back to fullscreen on the desktop.
+recommends = "gamescope, pkexec | policykit-1"
 assets = [
     ["target/release/lico", "usr/bin/", "755"],
     ["../../README.md", "usr/share/doc/lico/README.md", "644"],
     ["../../packaging/lico.desktop", "usr/share/applications/lico.desktop", "644"],
+    ["../../packaging/session/lico.desktop", "usr/share/wayland-sessions/lico.desktop", "644"],
+    ["../../packaging/session/lico-session", "usr/lib/lico/lico-session", "755"],
+    ["../../packaging/session/lico-session-helper", "usr/lib/lico/lico-session-helper", "755"],
+    ["../../packaging/session/org.lico.session.policy", "usr/share/polkit-1/actions/org.lico.session.policy", "644"],
+    ["../../packaging/session/lico-session-restore.desktop", "etc/xdg/autostart/lico-session-restore.desktop", "644"],
 ]

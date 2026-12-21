@@ -3952,6 +3952,7 @@ name = "session"
 version = "0.1.1"
 dependencies = [
  "lico-core",
+ "tempfile",
  "tracing",
 ]
 

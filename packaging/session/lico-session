@@ -1,0 +1,38 @@
+#!/bin/sh
+# lico dedicated session, started by the display manager (Wayland session "lico.desktop"):
+# gamescope runs lico in console mode. Safety rules (see docs/ai/decisions.md D036):
+# - the console autologin is one-shot: it is removed before anything else, so a crash or a
+#   failed start never loops back into this session;
+# - whatever ends gamescope (lico quits, emergency exit, crash), the next autologin goes back to
+#   the desktop session lico was started from, then this session ends.
+# Optional overrides (shell syntax): ~/.config/lico/session.env, e.g. GAMESCOPE_ARGS="-e -f -r 60"
+here="$(cd "$(dirname "$0")" && pwd)"
+helper="$here/lico-session-helper"
+lico="$(command -v lico || echo "$here/../../bin/lico")"
+export XDG_SESSION_DESKTOP=lico XDG_CURRENT_DESKTOP=lico
+
+pkexec "$helper" restore >/dev/null 2>&1 || true
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/lico"
+data="${XDG_DATA_HOME:-$HOME/.local/share}/lico"
+mkdir -p "$state"
+log="$state/session.log"
+echo "lico session started $(date)" >"$log"
+
+GAMESCOPE_ARGS="-e -f"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/lico/session.env"
+# shellcheck disable=SC1090
+[ -f "$config" ] && . "$config"
+
+if command -v gamescope >/dev/null 2>&1; then
+    # shellcheck disable=SC2086
+    gamescope $GAMESCOPE_ARGS -- "$lico" --mode console >>"$log" 2>&1
+    echo "gamescope ended with code $?" >>"$log"
+else
+    echo "gamescope is not installed: back to the desktop" >>"$log"
+fi
+
+back="$(cat "$data/return-session" 2>/dev/null || true)"
+if [ -n "$back" ]; then
+    pkexec "$helper" desktop "$back" >>"$log" 2>&1 || echo "could not set the desktop autologin" >>"$log"
+fi
