@@ -8,6 +8,10 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+lico-core = { path = "../core" }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true
