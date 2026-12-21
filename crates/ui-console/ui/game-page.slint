@@ -1,0 +1,105 @@
+// Game page: big card, title, source, play time, last session and the main action
+// (Play, or Quit game when this game runs). Data comes from Rust as a `PageInfo`.
+
+import { Theme, HeroText, BodyText, MutedText, Button, ButtonKind, GameCard, HintBar } from "@lico-ui";
+import { Texts } from "texts.slint";
+
+export struct PageInfo {
+    title: string,
+    source: string,
+    monogram: string,
+    artwork: image,
+    sessions: int,
+    minutes: int,
+    // Days since last played; negative = never.
+    days: int,
+    running: bool,
+    other-running: bool,
+}
+
+export component GamePage inherits Rectangle {
+    in property <PageInfo> info;
+    callback play-clicked();
+
+    HorizontalLayout {
+        padding: Theme.space-7 * 2;
+        padding-bottom: Theme.space-7 * 2 + hints.height;
+        spacing: Theme.space-7 * 2;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+
+            GameCard {
+                width: Theme.card-width * 1.8;
+                title: "";
+                source: Texts.source-name(root.info.source);
+                monogram: root.info.monogram;
+                artwork: root.info.artwork;
+                focused: false;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.space-5;
+
+            MutedText {
+                text: Texts.source-name(root.info.source);
+                font-size: Theme.size-body;
+            }
+
+            HeroText {
+                text: root.info.title;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-7;
+                alignment: start;
+
+                VerticalLayout {
+                    MutedText { text: @tr("Play time"); }
+                    BodyText { text: Texts.play-time(root.info.minutes); }
+                }
+
+                VerticalLayout {
+                    MutedText { text: @tr("Last played"); }
+                    BodyText { text: Texts.last-played(root.info.days); }
+                }
+
+                VerticalLayout {
+                    MutedText { text: @tr("Sessions"); }
+                    BodyText { text: root.info.sessions; }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                padding-top: Theme.space-5;
+
+                Button {
+                    text: root.info.running ? @tr("Quit game") : @tr("Play");
+                    kind: root.info.running ? ButtonKind.danger : ButtonKind.primary;
+                    enabled: !root.info.other-running;
+                    focused: !root.info.other-running;
+                    clicked => { root.play-clicked(); }
+                }
+            }
+
+            if root.info.running: MutedText { text: @tr("The game is running. Press the Xbox button to open the menu."); }
+            if root.info.other-running: MutedText { text: @tr("Another game is running."); }
+        }
+    }
+
+    hints := HintBar {
+        x: Theme.space-7;
+        y: root.height - self.height - Theme.space-5;
+        width: root.width - 2 * Theme.space-7;
+        hints: [
+            { glyph: "A", label: root.info.running ? @tr("Quit game") : @tr("Play") },
+            { glyph: "B", label: @tr("Back") },
+            { glyph: "Start", label: @tr("Menu") },
+        ];
+    }
+}

@@ -1,0 +1,147 @@
+//! Pushes the console `State` into the Slint window: models (filters, recent row, grid) only
+//! when the library changed, focus/menu/dialog properties on every update.
+//! Must not decide anything: all rules live in `state.rs`.
+
+use std::rc::Rc;
+use std::time::{Duration, SystemTime};
+
+use lico_core::services::PowerAction;
+use slint::{ModelRc, SharedString, VecModel};
+
+use crate::generated::{ConsoleWindow, GameItem, PageInfo};
+use crate::library::{Entry, Filter, Library, monogram};
+use crate::state::{Confirm, MenuItem, Screen, State, Zone};
+
+/// Re-renders the window from `state`; `library_changed` rebuilds the card models.
+pub fn render(ui: &ConsoleWindow, state: &State, library_changed: bool, now: SystemTime) {
+    if library_changed {
+        render_library(ui, &state.library);
+    }
+    ui.set_screen(match state.screen() {
+        Screen::Library => 0,
+        Screen::Game => 1,
+        Screen::Settings => 2,
+    });
+    ui.set_active_filter(index(state.library.active_filter));
+    ui.set_zone(match state.zone {
+        Zone::Filters => 0,
+        Zone::Recents => 1,
+        Zone::Grid => 2,
+    });
+    ui.set_focus_index(index(state.index));
+    let running = state
+        .running
+        .as_ref()
+        .and_then(|id| state.library.position(id))
+        .map(|i| state.library.entries[i].game.title.clone())
+        .unwrap_or_default();
+    ui.set_running_title(running.into());
+    if let Some(entry) = state.page.and_then(|i| state.library.entries.get(i)) {
+        ui.set_page(page_info(entry, state, now));
+    }
+    ui.set_menu_open(state.menu.is_some());
+    if let Some(menu) = &state.menu {
+        let items: Vec<i32> = menu.items.iter().map(|i| menu_code(*i)).collect();
+        ui.set_menu_items(ModelRc::from(Rc::new(VecModel::from(items))));
+        ui.set_menu_index(index(menu.index));
+    }
+    ui.set_dialog_open(state.dialog.is_some());
+    if let Some(dialog) = state.dialog {
+        ui.set_dialog_kind(match dialog.kind {
+            Confirm::QuitGame => 0,
+            Confirm::Power(PowerAction::Suspend) => 1,
+            Confirm::Power(PowerAction::Reboot) => 2,
+            Confirm::Power(PowerAction::PowerOff) => 3,
+        });
+        ui.set_dialog_confirm_focused(dialog.confirm_focused);
+    }
+}
+
+fn render_library(ui: &ConsoleWindow, library: &Library) {
+    let filters: Vec<SharedString> = library
+        .filters
+        .iter()
+        .map(|f| match f {
+            Filter::All => SharedString::new(),
+            Filter::Source(s) => s.as_str().into(),
+        })
+        .collect();
+    ui.set_filters(ModelRc::from(Rc::new(VecModel::from(filters))));
+    let items = |indexes: &[usize]| {
+        let items: Vec<GameItem> = indexes
+            .iter()
+            .map(|i| game_item(&library.entries[*i]))
+            .collect();
+        ModelRc::from(Rc::new(VecModel::from(items)))
+    };
+    ui.set_recents(items(&library.recents));
+    ui.set_games(items(&library.visible));
+}
+
+fn game_item(entry: &Entry) -> GameItem {
+    GameItem {
+        title: entry.game.title.as_str().into(),
+        source: entry.game.source.as_str().into(),
+        monogram: monogram(&entry.game.title).into(),
+        // Artwork arrives with step 16 (image cache at display size).
+        artwork: slint::Image::default(),
+    }
+}
+
+fn page_info(entry: &Entry, state: &State, now: SystemTime) -> PageInfo {
+    let running = state.running.as_ref();
+    PageInfo {
+        title: entry.game.title.as_str().into(),
+        source: entry.game.source.as_str().into(),
+        monogram: monogram(&entry.game.title).into(),
+        artwork: slint::Image::default(),
+        sessions: i32::try_from(entry.stats.sessions).unwrap_or(i32::MAX),
+        minutes: i32::try_from(entry.stats.total.as_secs() / 60).unwrap_or(i32::MAX),
+        days: days_since(entry.stats.last_played, now),
+        running: running == Some(&entry.game.id),
+        other_running: running.is_some_and(|id| *id != entry.game.id),
+    }
+}
+
+/// Whole days since `last` (0 = less than 24 h ago), -1 if never played.
+pub fn days_since(last: Option<SystemTime>, now: SystemTime) -> i32 {
+    match last {
+        None => -1,
+        Some(t) => {
+            let elapsed = now.duration_since(t).unwrap_or(Duration::ZERO);
+            i32::try_from(elapsed.as_secs() / 86_400).unwrap_or(i32::MAX)
+        }
+    }
+}
+
+/// Menu item code understood by `Texts.menu-label`.
+fn menu_code(item: MenuItem) -> i32 {
+    match item {
+        MenuItem::Library => 0,
+        MenuItem::Settings => 1,
+        MenuItem::QuitGame => 2,
+        MenuItem::Desktop => 3,
+        MenuItem::Suspend => 4,
+        MenuItem::Reboot => 5,
+        MenuItem::PowerOff => 6,
+    }
+}
+
+fn index(i: usize) -> i32 {
+    i32::try_from(i).unwrap_or(i32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn days_since_rounds_down() {
+        let now = SystemTime::UNIX_EPOCH + Duration::from_secs(10 * 86_400);
+        assert_eq!(days_since(None, now), -1);
+        assert_eq!(days_since(Some(now), now), 0);
+        let earlier = now - Duration::from_secs(86_400 + 5);
+        assert_eq!(days_since(Some(earlier), now), 1);
+        assert_eq!(days_since(Some(now + Duration::from_secs(9)), now), 0);
+    }
+}

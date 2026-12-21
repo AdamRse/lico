@@ -1,0 +1,258 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: lico 0.1.1\n"
+"POT-Creation-Date: 2026-12-21 00:22+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: crates/ui-console/ui/game-page.slint:62
+msgid "Play time"
+msgstr "Temps de jeu"
+
+#: crates/ui-console/ui/game-page.slint:67
+msgid "Last played"
+msgstr "Dernière partie"
+
+#: crates/ui-console/ui/game-page.slint:72
+msgid "Sessions"
+msgstr "Sessions"
+
+#: crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
+#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26
+#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
+#: crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/texts.slint:26 crates/ui-console/ui/game-page.slint:82 crates/ui-console/ui/texts.slint:26
+msgid "Quit game"
+msgstr "Quitter le jeu"
+
+#: crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:82
+#: crates/ui-console/ui/game-page.slint:82
+msgid "Play"
+msgstr "Jouer"
+
+#: crates/ui-console/ui/game-page.slint:90
+msgid "The game is running. Press the Xbox button to open the menu."
+msgstr "Le jeu est lancé. Appuie sur le bouton Xbox pour ouvrir le menu."
+
+#: crates/ui-console/ui/game-page.slint:91
+msgid "Another game is running."
+msgstr "Un autre jeu est en cours."
+
+#: crates/ui-console/ui/game-page.slint:101
+#: crates/ui-console/ui/game-page.slint:101
+#: crates/ui-console/ui/game-page.slint:101
+#: crates/ui-console/ui/game-page.slint:101
+#: crates/ui-console/ui/game-page.slint:101
+msgid "Back"
+msgstr "Retour"
+
+#: crates/ui-console/ui/game-page.slint:102
+#: crates/ui-console/ui/game-page.slint:102
+#: crates/ui-console/ui/game-page.slint:102
+#: crates/ui-console/ui/game-page.slint:102
+#: crates/ui-console/ui/game-page.slint:102
+msgid "Menu"
+msgstr "Menu"
+
+#: crates/ui-console/ui/library.slint:57 crates/ui-console/ui/library.slint:58
+msgid "Playing: {}"
+msgstr "En cours : {}"
+
+#: crates/ui-console/ui/library.slint:80 crates/ui-console/ui/library.slint:81
+msgid "Recently played"
+msgstr "Récemment joués"
+
+#: crates/ui-console/ui/library.slint:101
+#: crates/ui-console/ui/library.slint:101
+#: crates/ui-console/ui/library.slint:101
+#: crates/ui-console/ui/library.slint:101
+msgid "Library ({})"
+msgstr "Bibliothèque ({})"
+
+#: crates/ui-console/ui/library.slint:122
+#: crates/ui-console/ui/library.slint:122
+#: crates/ui-console/ui/library.slint:122
+#: crates/ui-console/ui/library.slint:122
+msgid "No games yet. Add games from the lico desktop window."
+msgstr ""
+"Aucun jeu pour l'instant. Ajoute des jeux depuis la fenêtre bureau de lico."
+
+#: crates/ui-console/ui/library.slint:134
+#: crates/ui-console/ui/library.slint:134
+#: crates/ui-console/ui/library.slint:134
+#: crates/ui-console/ui/library.slint:134
+msgid "Open"
+msgstr "Ouvrir"
+
+#: crates/ui-console/ui/library.slint:135
+#: crates/ui-console/ui/library.slint:135
+#: crates/ui-console/ui/library.slint:135
+#: crates/ui-console/ui/library.slint:135
+msgid "Filters"
+msgstr "Filtres"
+
+#: crates/ui-console/ui/library.slint:136
+#: crates/ui-console/ui/library.slint:136
+#: crates/ui-console/ui/library.slint:136
+#: crates/ui-console/ui/library.slint:136
+msgid "Change filter"
+msgstr "Changer de filtre"
+
+#: crates/ui-console/ui/menu.slint:85
+msgid "Select"
+msgstr "Choisir"
+
+#: crates/ui-console/ui/menu.slint:86
+msgid "Close"
+msgstr "Fermer"
+
+#: crates/ui-console/ui/settings.slint:14 crates/ui-console/ui/texts.slint:25
+msgid "Settings"
+msgstr "Paramètres"
+
+#: crates/ui-console/ui/settings.slint:17
+msgid "About"
+msgstr "À propos"
+
+#: crates/ui-console/ui/settings.slint:18
+msgid "lico version {}"
+msgstr "lico version {}"
+
+#: crates/ui-console/ui/settings.slint:20
+msgid ""
+"Settings are changed in the lico desktop window for now. More options will "
+"come here."
+msgstr ""
+"Pour l'instant, les réglages se font dans la fenêtre bureau de lico. "
+"D'autres options arriveront ici."
+
+#: crates/ui-console/ui/texts.slint:14
+msgid "All"
+msgstr "Tous"
+
+#: crates/ui-console/ui/texts.slint:17
+msgid "Retro"
+msgstr "Rétro"
+
+#: crates/ui-console/ui/texts.slint:18
+msgid "Store-less"
+msgstr "Sans boutique"
+
+#: crates/ui-console/ui/texts.slint:24
+msgid "Library"
+msgstr "Bibliothèque"
+
+#: crates/ui-console/ui/texts.slint:27
+msgid "Back to desktop"
+msgstr "Revenir au bureau"
+
+#: crates/ui-console/ui/texts.slint:28 crates/ui-console/ui/texts.slint:63
+msgid "Sleep"
+msgstr "Veille"
+
+#: crates/ui-console/ui/texts.slint:29 crates/ui-console/ui/texts.slint:64
+msgid "Restart"
+msgstr "Redémarrer"
+
+#: crates/ui-console/ui/texts.slint:30 crates/ui-console/ui/texts.slint:65
+msgid "Shut down"
+msgstr "Éteindre"
+
+#: crates/ui-console/ui/texts.slint:34
+msgid "Less than a minute"
+msgstr "Moins d'une minute"
+
+#: crates/ui-console/ui/texts.slint:35
+msgid "{} min"
+msgstr "{} min"
+
+#: crates/ui-console/ui/texts.slint:36
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: crates/ui-console/ui/texts.slint:41
+msgid "Never"
+msgstr "Jamais"
+
+#: crates/ui-console/ui/texts.slint:42
+msgid "Today"
+msgstr "Aujourd'hui"
+
+#: crates/ui-console/ui/texts.slint:43
+msgid "Yesterday"
+msgstr "Hier"
+
+#: crates/ui-console/ui/texts.slint:44
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "Il y a {n} jour"
+msgstr[1] "Il y a {n} jours"
+
+#: crates/ui-console/ui/texts.slint:49
+msgid "Quit the game?"
+msgstr "Quitter le jeu ?"
+
+#: crates/ui-console/ui/texts.slint:50
+msgid "Put the PC to sleep?"
+msgstr "Mettre le PC en veille ?"
+
+#: crates/ui-console/ui/texts.slint:51
+msgid "Restart the PC?"
+msgstr "Redémarrer le PC ?"
+
+#: crates/ui-console/ui/texts.slint:52
+msgid "Shut down the PC?"
+msgstr "Éteindre le PC ?"
+
+#: crates/ui-console/ui/texts.slint:56
+msgid "The game is asked to close; unsaved progress may be lost."
+msgstr ""
+"lico demande au jeu de se fermer ; la progression non sauvegardée peut être "
+"perdue."
+
+#: crates/ui-console/ui/texts.slint:57
+msgid "The game in progress stays open."
+msgstr "Le jeu en cours reste ouvert."
+
+#: crates/ui-console/ui/texts.slint:58
+msgid "Open games and applications will be closed."
+msgstr "Les jeux et applications ouverts seront fermés."
+
+#: crates/ui-console/ui/texts.slint:62
+msgid "Quit"
+msgstr "Quitter"
+
+#: crates/ui-console/ui/texts.slint:70
+msgid "Another game is already running. Quit it from the menu first."
+msgstr "Un autre jeu est déjà lancé. Quitte-le d'abord depuis le menu."
+
+#: crates/ui-console/ui/texts.slint:71
+msgid "The game could not be started: {}"
+msgstr "Le jeu n'a pas pu démarrer : {}"
+
+#: crates/ui-console/ui/texts.slint:72
+msgid "The action failed: {}"
+msgstr "L'action a échoué : {}"
+
+#: crates/ui-console/ui/texts.slint:73
+msgid "The game stopped with an error (code {})."
+msgstr "Le jeu s'est arrêté sur une erreur (code {})."
+
+#: crates/ui-kit/ui/dialog.slint:12
+msgid "Confirm"
+msgstr "Confirmer"
+
+#: crates/ui-kit/ui/dialog.slint:13
+msgid "Cancel"
+msgstr "Annuler"

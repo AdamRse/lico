@@ -15,14 +15,19 @@ use storage::config::{self, Config, EmulatorProfile, StartMode};
 use storage::{Database, Paths};
 
 use crate::cli;
+use crate::demo;
 use crate::instance::{self, Instance};
 
 /// Everything loaded before the UI starts.
-#[expect(dead_code, reason = "read by the UI shells (steps 09-10)")]
 #[derive(Debug)]
 pub struct Startup {
+    #[expect(
+        dead_code,
+        reason = "used by the desktop UI and launchers (steps 10-11)"
+    )]
     pub paths: Paths,
     pub config: Config,
+    #[expect(dead_code, reason = "used by the emulator launcher (step 14)")]
     pub emulators: Vec<EmulatorProfile>,
     pub database: Arc<Database>,
     pub mode: Mode,
@@ -35,7 +40,8 @@ pub struct Startup {
 }
 
 /// Loads everything; `None` when another lico is already running (it was asked to show itself).
-pub fn load(cli_mode: Option<cli::Mode>) -> Result<Option<Startup>> {
+/// `demo` uses an in-memory database seeded with fake games instead of the user's one.
+pub fn load(cli_mode: Option<cli::Mode>, demo: bool) -> Result<Option<Startup>> {
     let paths = Paths::from_env().context("cannot locate lico folders")?;
     let config = config::load_or_init(&paths.config_file()).config;
     let (sender, events) = mpsc::channel();
@@ -44,9 +50,15 @@ pub fn load(cli_mode: Option<cli::Mode>) -> Result<Option<Startup>> {
         Instance::AlreadyRunning => return Ok(None),
     };
     let emulators = config::load_or_init_profiles(&paths.profiles_dir(&config.emulators)).profiles;
-    let db_file = paths.database_file();
-    let database = Database::open(&db_file)
-        .with_context(|| format!("cannot open the database {}", db_file.display()))?;
+    let database = if demo {
+        let db = Database::open_in_memory().context("cannot create the demo database")?;
+        demo::seed(&db).context("cannot fill the demo database")?;
+        db
+    } else {
+        let db_file = paths.database_file();
+        Database::open(&db_file)
+            .with_context(|| format!("cannot open the database {}", db_file.display()))?
+    };
     let mode = start_mode(cli_mode, config.general.start_mode);
     let input = (mode == Mode::Console).then(|| InputService::start(&config.input, sender));
     tracing::info!(

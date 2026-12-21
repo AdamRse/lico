@@ -10,6 +10,13 @@ publish = false
 [dependencies]
 input = { path = "../input" }
 lico-core = { path = "../core" }
+slint.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ui-kit = { path = "../ui-kit" }
+
+[build-dependencies]
+slint-build.workspace = true
 
 [lints]
 workspace = true

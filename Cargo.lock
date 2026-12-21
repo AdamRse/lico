@@ -156,9 +156,11 @@ dependencies = [
  "clap",
  "input 0.1.1",
  "lico-core",
+ "session",
  "storage",
  "tracing",
  "tracing-subscriber",
+ "ui-console",
 ]
 
 [[package]]
@@ -4682,6 +4684,11 @@ version = "0.1.1"
 dependencies = [
  "input 0.1.1",
  "lico-core",
+ "slint",
+ "slint-build",
+ "thiserror 2.0.21",
+ "tracing",
+ "ui-kit",
 ]
 
 [[package]]

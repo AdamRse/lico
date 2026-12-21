@@ -1,4 +1,4 @@
-//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--log-level`, `--action`.
+//! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--demo`, `--log-level`, `--action`.
 //! Main types: `Cli`, `Mode`, `Action`. Only parses arguments; must not act on them.
 
 use clap::{Parser, ValueEnum};
@@ -54,6 +54,10 @@ pub struct Cli {
     #[arg(long, value_name = "FILTER")]
     pub log_level: Option<String>,
 
+    /// Use a temporary database filled with fake games (development, nothing is saved).
+    #[arg(long)]
+    pub demo: bool,
+
     /// Send a command to the running lico and exit.
     #[arg(long, value_enum, value_name = "ACTION")]
     pub action: Option<Action>,
@@ -73,6 +77,7 @@ mod tests {
     fn defaults_without_arguments() {
         let cli = Cli::try_parse_from(["lico"]).unwrap();
         assert!(!cli.windowed);
+        assert!(!cli.demo);
         assert_eq!(cli.mode, None);
         assert_eq!(cli.log_level, None);
         assert_eq!(cli.action, None);
@@ -94,6 +99,7 @@ mod tests {
         let cli = Cli::try_parse_from([
             "lico",
             "--windowed",
+            "--demo",
             "--mode",
             "desktop",
             "--log-level",
@@ -101,6 +107,7 @@ mod tests {
         ])
         .unwrap();
         assert!(cli.windowed);
+        assert!(cli.demo);
         assert_eq!(cli.mode, Some(Mode::Desktop));
         assert_eq!(cli.log_level.as_deref(), Some("debug"));
     }

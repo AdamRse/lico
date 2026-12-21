@@ -1,7 +1,17 @@
 //! Console mode UI (gamepad-first, fullscreen): library grid with filters and recent games,
 //! game page, global (Guide) menu, settings, confirmations.
-//! `library` and `state` are pure logic; `shell` binds them to the Slint window.
+//! `library` and `state` are pure logic; `view` and `shell` bind them to the Slint window.
 //! Must not do I/O itself; talks to services through core traits.
 
 pub mod library;
+mod shell;
 pub mod state;
+mod view;
+
+pub use shell::{ConsoleError, ConsoleOptions, ConsoleServices, run};
+
+// Generated code: not subject to the workspace lints (`unsafe` comes from Slint's macros, D015).
+#[allow(clippy::all, clippy::unwrap_used, clippy::expect_used, unsafe_code)]
+mod generated {
+    slint::include_modules!();
+}

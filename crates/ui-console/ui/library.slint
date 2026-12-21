@@ -1,0 +1,141 @@
+// Library screen: title + source filter chips, "recently played" row (scrolls away when the
+// focus goes down the grid), then the game grid (6 per line). Focus comes from Rust:
+// `zone` 0 = filters, 1 = recent row, 2 = grid; `focus-index` = index in that zone.
+
+import { Theme, TitleText, MutedText, BodyText, Chip, GameCard, HintBar } from "@lico-ui";
+import { GameItem, Texts } from "texts.slint";
+
+export component LibraryScreen inherits Rectangle {
+    in property <[string]> filters;
+    in property <int> active-filter;
+    in property <[GameItem]> recents;
+    in property <[GameItem]> games;
+    in property <int> zone;
+    in property <int> focus-index;
+    in property <string> running-title;
+    callback clicked(int /* zone */, int /* index */);
+
+    private property <int> columns: 6;
+    private property <length> gap: Theme.space-6;
+    private property <length> card-w: Theme.card-width;
+    private property <length> card-h: Theme.card-width * 3 / 2;
+    // Section label height, including room for the focus lift/zoom of the cards below.
+    private property <length> label-h: Theme.size-body * 2 + Theme.space-5;
+    private property <length> row-h: self.card-h + self.gap;
+    private property <length> recents-h: root.recents.length > 0 ? self.label-h + self.card-h + Theme.space-7 : 0px;
+    private property <int> focus-row: root.zone == 2 ? floor(root.focus-index / root.columns) : 0;
+    // Rows above the focused one scroll away; one half row stays visible for context.
+    private property <length> scroll: root.zone == 2 && self.focus-row > 0
+        ? self.recents-h + (self.focus-row - 1) * self.row-h + self.row-h / 2 : 0px;
+    private property <length> grid-w: root.columns * self.card-w + (root.columns - 1) * self.gap;
+    private property <length> margin-x: max(Theme.space-7, (root.width - self.grid-w) / 2);
+
+    header := HorizontalLayout {
+        x: root.margin-x;
+        y: Theme.space-6;
+        width: root.width - 2 * root.margin-x;
+        height: Theme.chip-height + Theme.space-3;
+        spacing: Theme.space-5;
+
+        TitleText {
+            text: "lico";
+            vertical-alignment: center;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            alignment: start;
+
+            for id[i] in root.filters: Chip {
+                text: Texts.source-name(id);
+                active: i == root.active-filter;
+                focused: root.zone == 0 && root.focus-index == i;
+                clicked => { root.clicked(0, i); }
+            }
+        }
+
+        if root.running-title != "": MutedText {
+            text: @tr("Playing: {}", root.running-title);
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+    }
+
+    viewport := Rectangle {
+        x: 0;
+        y: header.y + header.height + Theme.space-4;
+        width: root.width;
+        height: root.height - self.y - hints.height - Theme.space-6;
+        clip: true;
+
+        content := Rectangle {
+            x: root.margin-x;
+            y: Theme.space-5 - root.scroll;
+            width: root.grid-w;
+            animate y { duration: Theme.duration-screen; easing: Theme.easing-out; }
+
+            if root.recents.length > 0: MutedText {
+                x: 0;
+                y: 0;
+                height: root.label-h - Theme.space-5;
+                text: @tr("Recently played");
+                font-size: Theme.size-body;
+                vertical-alignment: center;
+            }
+
+            for game[i] in root.recents: GameCard {
+                x: i * (root.card-w + root.gap);
+                y: root.label-h;
+                width: root.card-w;
+                title: game.title;
+                source: Texts.source-name(game.source);
+                monogram: game.monogram;
+                artwork: game.artwork;
+                focused: root.zone == 1 && root.focus-index == i;
+                clicked => { root.clicked(1, i); }
+            }
+
+            MutedText {
+                x: 0;
+                y: root.recents-h;
+                height: root.label-h - Theme.space-5;
+                text: @tr("Library ({})", root.games.length);
+                font-size: Theme.size-body;
+                vertical-alignment: center;
+            }
+
+            for game[i] in root.games: GameCard {
+                x: mod(i, root.columns) * (root.card-w + root.gap);
+                y: root.recents-h + root.label-h + floor(i / root.columns) * root.row-h;
+                width: root.card-w;
+                title: game.title;
+                source: Texts.source-name(game.source);
+                monogram: game.monogram;
+                artwork: game.artwork;
+                focused: root.zone == 2 && root.focus-index == i;
+                clicked => { root.clicked(2, i); }
+            }
+
+            if root.games.length == 0: BodyText {
+                x: 0;
+                y: root.recents-h + root.label-h + Theme.space-5;
+                width: root.grid-w;
+                text: @tr("No games yet. Add games from the lico desktop window.");
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    hints := HintBar {
+        x: root.margin-x;
+        y: root.height - self.height - Theme.space-5;
+        width: root.width - 2 * root.margin-x;
+        hints: [
+            { glyph: "A", label: @tr("Open") },
+            { glyph: "Y", label: @tr("Filters") },
+            { glyph: "LB RB", label: @tr("Change filter") },
+            { glyph: "Start", label: @tr("Menu") },
+        ];
+    }
+}

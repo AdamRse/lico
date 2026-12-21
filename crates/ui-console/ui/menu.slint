@@ -1,0 +1,90 @@
+// Global (Guide) menu: panel sliding in from the left over a dark scrim. Items are codes
+// (see Texts.menu-label); a separator precedes "back to desktop" and the power group.
+
+import { Theme, TitleText, FocusFrame, HintBar } from "@lico-ui";
+import { Texts } from "texts.slint";
+
+export component GuideMenu inherits Rectangle {
+    in property <bool> open;
+    in property <[int]> items;
+    in property <int> index;
+    callback item-clicked(int);
+    callback close-clicked();
+
+    background: root.open ? Theme.shade : Theme.transparent;
+    animate background { duration: Theme.duration-screen; easing: Theme.easing-out; }
+    visible: root.open || panel.x > -panel.width;
+
+    TouchArea {
+        enabled: root.open;
+        clicked => { root.close-clicked(); }
+    }
+
+    panel := Rectangle {
+        width: 22 * Theme.size-body;
+        height: root.height;
+        x: root.open ? 0px : -self.width - Theme.halo-blur;
+        animate x { duration: Theme.duration-screen; easing: Theme.easing-out; }
+        background: Theme.surface;
+        drop-shadow-blur: Theme.halo-blur;
+        drop-shadow-color: Theme.shadow;
+
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Theme.space-7;
+            spacing: Theme.space-3;
+            alignment: start;
+
+            TitleText {
+                text: "lico";
+                height: self.preferred-height + Theme.space-5;
+            }
+
+            for item[i] in root.items: VerticalLayout {
+                spacing: Theme.space-3;
+
+                // Separator before "back to desktop" (3) and before the power group (4).
+                if item == 3 || item == 4: Rectangle {
+                    height: Theme.space-4;
+                    Rectangle {
+                        y: parent.height / 2;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+
+                FocusFrame {
+                    height: Theme.control-height;
+                    focused: i == root.index;
+                    radius: Theme.radius-button;
+                    fill: i == root.index ? Theme.surface-2 : Theme.surface;
+
+                    Text {
+                        x: Theme.space-5;
+                        text: Texts.menu-label(item);
+                        font-family: Theme.font-body;
+                        font-weight: Theme.weight-medium;
+                        font-size: Theme.size-body;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => { root.item-clicked(i); }
+                    }
+                }
+            }
+        }
+
+        HintBar {
+            x: Theme.space-7;
+            y: parent.height - self.height - Theme.space-5;
+            width: parent.width - 2 * Theme.space-7;
+            hints: [
+                { glyph: "A", label: @tr("Select") },
+                { glyph: "B", label: @tr("Close") },
+            ];
+        }
+    }
+}

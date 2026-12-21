@@ -1,0 +1,37 @@
+// Console settings screen: placeholder for now (version, where to change settings) and the
+// "Made with Slint" attribution required by the Slint license (D004).
+
+import { Theme, TitleText, BodyText, MutedText, Panel, HintBar, SlintAttribution } from "@lico-ui";
+
+export component SettingsScreen inherits Rectangle {
+    in property <string> version;
+
+    VerticalLayout {
+        padding: Theme.space-7 * 2;
+        spacing: Theme.space-6;
+        alignment: start;
+
+        TitleText { text: @tr("Settings"); }
+
+        Panel {
+            title: @tr("About");
+            BodyText { text: @tr("lico version {}", root.version); }
+            MutedText {
+                text: @tr("Settings are changed in the lico desktop window for now. More options will come here.");
+                wrap: word-wrap;
+            }
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            SlintAttribution { }
+        }
+    }
+
+    HintBar {
+        x: Theme.space-7;
+        y: root.height - self.height - Theme.space-5;
+        width: root.width - 2 * Theme.space-7;
+        hints: [{ glyph: "B", label: @tr("Back") }];
+    }
+}

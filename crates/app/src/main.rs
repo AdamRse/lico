@@ -2,12 +2,19 @@
 //! Must not contain business logic: it only assembles crates.
 
 mod cli;
+mod demo;
 mod instance;
 mod logging;
 mod startup;
+mod stub;
 
-use anyhow::Result;
+use std::sync::Arc;
+use std::sync::mpsc;
+
+use anyhow::{Context, Result};
 use clap::Parser;
+use lico_core::model::Mode;
+use lico_core::services::SystemClock;
 
 fn main() -> Result<()> {
     let cli = cli::Cli::parse();
@@ -19,12 +26,41 @@ fn main() -> Result<()> {
         version = env!("CARGO_PKG_VERSION"),
         mode = ?cli.mode,
         windowed = cli.windowed,
+        demo = cli.demo,
         "lico starting"
     );
-    let Some(_startup) = startup::load(cli.mode)? else {
+    let Some(startup) = startup::load(cli.mode, cli.demo)? else {
         tracing::info!("lico is already running: asked it to come to the front");
         return Ok(());
     };
-    // UI and services are wired in later roadmap steps.
+    match startup.mode {
+        Mode::Console => run_console(startup, cli.windowed),
+        Mode::Desktop => {
+            tracing::warn!("desktop UI comes with step 10");
+            Ok(())
+        }
+    }
+}
+
+fn run_console(startup: startup::Startup, windowed: bool) -> Result<()> {
+    let input = startup
+        .input
+        .context("gamepad input is not started in console mode")?;
+    let (game_sender, game_events) = mpsc::channel();
+    let services = ui_console::ConsoleServices {
+        games: startup.database.clone(),
+        history: startup.database.clone(),
+        control: Arc::new(stub::StubGameControl::new(game_sender)),
+        power: Arc::new(session::SystemdPower),
+        clock: Arc::new(SystemClock),
+    };
+    let options = ui_console::ConsoleOptions {
+        windowed,
+        language: startup.config.general.language.clone(),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+    };
+    ui_console::run(services, options, input, startup.events, game_events)?;
+    // Keep the IPC socket until the UI is gone.
+    drop(startup.ipc);
     Ok(())
 }

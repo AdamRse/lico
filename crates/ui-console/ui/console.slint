@@ -1,0 +1,139 @@
+// Console window: screen stack (library, game page, settings) with cross-fade/slide
+// transitions, Guide menu, confirmation dialog and toast. Holds no navigation logic: Rust
+// (`state.rs`) decides the focus and pushes it here; keys go to Rust through `key`.
+
+import { Theme, ConfirmDialog, Toast, ToastKind } from "@lico-ui";
+import { GameItem, Texts } from "texts.slint";
+import { LibraryScreen } from "library.slint";
+import { GamePage, PageInfo } from "game-page.slint";
+import { GuideMenu } from "menu.slint";
+import { SettingsScreen } from "settings.slint";
+
+export { GameItem, PageInfo }
+
+// One screen of the stack: fades and slides in when it becomes the current one.
+component ScreenSlot inherits Rectangle {
+    in property <bool> current;
+    opacity: root.current ? 1 : 0;
+    x: root.current ? 0px : Theme.space-7;
+    animate opacity, x { duration: Theme.duration-screen; easing: Theme.easing-out; }
+    visible: self.opacity > 0.01;
+    @children
+}
+
+export component ConsoleWindow inherits Window {
+    title: "lico";
+    preferred-width: 1920px;
+    preferred-height: 1080px;
+    // Fixed limits: the window size drives Theme.scale, so it must not follow the content.
+    min-width: 960px;
+    min-height: 540px;
+    background: Theme.background;
+    default-font-family: Theme.font-body;
+
+    // 0 library, 1 game page, 2 settings.
+    in property <int> screen;
+    in property <[string]> filters;
+    in property <int> active-filter;
+    in property <[GameItem]> recents;
+    in property <[GameItem]> games;
+    in property <int> zone;
+    in property <int> focus-index;
+    in property <string> running-title;
+    in property <PageInfo> page;
+    in property <bool> menu-open;
+    in property <[int]> menu-items;
+    in property <int> menu-index;
+    in property <bool> dialog-open;
+    // 0 quit game, 1 sleep, 2 restart, 3 shut down.
+    in property <int> dialog-kind;
+    in property <bool> dialog-confirm-focused;
+    in property <bool> toast-shown;
+    in property <int> toast-kind;
+    in property <string> toast-detail;
+    in property <string> version;
+
+    // A key press; returns true when it was used.
+    callback key(string /* text */, bool /* ctrl */, bool /* alt */, bool /* shift */, bool /* meta */) -> bool;
+    callback clicked(int /* zone */, int /* index */);
+    callback play-clicked();
+    callback menu-clicked(int /* index */);
+    callback menu-close-clicked();
+    callback dialog-clicked(bool /* confirm */);
+    // Wakes Rust up to process queued events (called from other threads via the event loop).
+    callback pump();
+
+    init => {
+        Theme.console = true;
+        Theme.scale = max(0.5, self.height / 1080px);
+    }
+    changed height => {
+        Theme.scale = max(0.5, self.height / 1080px);
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if root.key(event.text, event.modifiers.control, event.modifiers.alt,
+                event.modifiers.shift, event.modifiers.meta) {
+                return accept;
+            }
+            reject
+        }
+    }
+
+    ScreenSlot {
+        current: root.screen == 0;
+        LibraryScreen {
+            filters: root.filters;
+            active-filter: root.active-filter;
+            recents: root.recents;
+            games: root.games;
+            zone: root.zone;
+            focus-index: root.focus-index;
+            running-title: root.running-title;
+            clicked(zone, index) => { root.clicked(zone, index); }
+        }
+    }
+
+    ScreenSlot {
+        current: root.screen == 1;
+        GamePage {
+            info: root.page;
+            play-clicked => { root.play-clicked(); }
+        }
+    }
+
+    ScreenSlot {
+        current: root.screen == 2;
+        SettingsScreen { version: root.version; }
+    }
+
+    GuideMenu {
+        open: root.menu-open;
+        items: root.menu-items;
+        index: root.menu-index;
+        item-clicked(i) => { root.menu-clicked(i); }
+        close-clicked => { root.menu-close-clicked(); }
+    }
+
+    if root.dialog-open: ConfirmDialog {
+        title: Texts.dialog-title(root.dialog-kind);
+        message: Texts.dialog-message(root.dialog-kind);
+        confirm-text: Texts.dialog-confirm(root.dialog-kind);
+        destructive: root.dialog-kind != 1;
+        focused-button: root.dialog-confirm-focused ? 1 : 0;
+        confirmed => { root.dialog-clicked(true); }
+        cancelled => { root.dialog-clicked(false); }
+    }
+
+    Toast {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - Theme.space-7 * 2;
+        width: min(self.preferred-width, root.width - 2 * Theme.space-7);
+        shown: root.toast-shown;
+        visible: self.opacity > 0.01;
+        kind: root.toast-kind == 1 ? ToastKind.warning : ToastKind.danger;
+        text: Texts.toast(root.toast-kind, root.toast-detail);
+    }
+}
