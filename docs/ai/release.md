@@ -10,7 +10,7 @@
 - GitHub Actions (`release.yml`), **on merge** of `release/vX.Y.Z` → default branch (`master` on GitHub, `main` locally), only if `scripts/check.sh` passes: build with `scripts/package.sh`, then `gh release create vX.Y.Z` (creates the tag) with the `.deb` and `.tar.gz` attached.
 
 ## Packages
-- `.deb` (cargo-deb): binary, Wayland session file, required system config. Installing over an existing version upgrades in place; never touches user data/config (SQLite migrations run at next start).
-- `.tar.gz` (`lico`, `install.sh`, README, LICENSE) + `packaging/install.sh` for other distros: installs/upgrades in place (atomic binary swap), `--uninstall`, prefix `/usr/local` as root else `~/.local`, `--prefix DIR` to force.
+- `.deb` (cargo-deb): binary, app menu entry `packaging/lico.desktop` (desktop mode + "console mode" action), Wayland session file, required system config. Installing over an existing version upgrades in place; never touches user data/config (SQLite migrations run at next start).
+- `.tar.gz` (`lico`, `install.sh`, `lico.desktop`, README, LICENSE) + `packaging/install.sh` for other distros: installs/upgrades in place (atomic binary swap, menu entry with the full binary path), `--uninstall`, prefix `/usr/local` as root else `~/.local`, `--prefix DIR` to force.
 - Build both locally: `scripts/package.sh` (needs `cargo install cargo-deb`) → `dist/`.
 - No Flatpak.

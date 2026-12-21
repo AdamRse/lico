@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=lico
+GenericName=Game console mode
+GenericName[fr]=Mode console de jeu
+Comment=Manage your games, emulators, saves and the console mode
+Comment[fr]=Gérer tes jeux, émulateurs, sauvegardes et le mode console
+Exec=lico --mode desktop
+Icon=applications-games
+Terminal=false
+Categories=Game;
+Keywords=games;console;gamepad;steam;heroic;emulator;
+Keywords[fr]=jeux;console;manette;steam;heroic;émulateur;
+Actions=console;
+
+[Desktop Action console]
+Name=Start console mode
+Name[fr]=Lancer le mode console
+Exec=lico --mode console

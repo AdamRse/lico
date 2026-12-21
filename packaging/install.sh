@@ -50,9 +50,10 @@ fi
 
 bin="$prefix/bin/lico"
 doc="$prefix/share/doc/lico"
+launcher="$prefix/share/applications/lico.desktop"
 
 if [ "$action" = "uninstall" ]; then
-    rm -f "$bin"
+    rm -f "$bin" "$launcher"
     rm -rf "$doc"
     echo "lico removed from $prefix (your settings and library are kept)."
     exit 0
@@ -75,6 +76,13 @@ for f in README.md LICENSE.md; do
         cp "$here/$f" "$doc/$f"
     fi
 done
+
+# Application menu entry (Exec uses the full path: ~/.local/bin may not be in the menu's PATH).
+if [ -f "$here/lico.desktop" ]; then
+    mkdir -p "$(dirname "$launcher")"
+    sed "s|^Exec=lico |Exec=$bin |" "$here/lico.desktop" > "$launcher"
+    chmod 644 "$launcher"
+fi
 
 installed="$("$bin" --version 2>/dev/null || echo lico)"
 if [ -n "$previous" ]; then
