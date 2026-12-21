@@ -21,3 +21,5 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 2. **Quit an emulator with the Guide button** (with step 19): Guide → *Quitter le jeu* closes RetroArch (agent checked the Flatpak quit path without UI).
 3. **Look of the Emulators section**: the user reviews the template list and the editor (mouse and keyboard).
 
+## Step 15 — Labels and filters
+1. **Look and wording** (`cargo run -p app -- --windowed --mode console --demo`): Y on the library opens « Trier et filtrer »; with the real pad: sort, tick « Coop », LB/RB to the « Coop to finish » chip, A on a game then Y to tick labels. Then `cargo run -p app -- --mode desktop --demo`: click a game (sheet), section *Étiquettes* (rename, filter editor). The user approves the look and wording (demo labels are in English on purpose: they are user data).

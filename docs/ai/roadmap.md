@@ -19,7 +19,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 12 | Steam | DONE |
 | 13 | Heroic | DONE |
 | 14 | Emulators and ROMs | DONE |
-| 15 | Labels, sorting and filters | TODO |
+| 15 | Labels, sorting and filters | DONE |
 | 16 | Artwork and metadata | TODO |
 | 17 | Session abstraction and fallback mode | TODO |
 | 18 | SDDM dedicated session | TODO |
@@ -161,12 +161,12 @@ Done when: templating and scan tests; manual launch of a ROM.
 Result: core `model::emulator` (`EmulatorProfile` with `platform` and `command.flatpak`, `launch_spec`, `Installed`, `for_install`), `model::rom` (clean titles, `.m3u`, one game per ROM and platform listing every able profile, D029), `model::text` (`slug`, `unique_id`, `expand_home`), trait `EmulatorProfiles` (+ `MemoryProfiles`). `storage::config::ProfileFiles` + 13 templates in `crates/storage/templates/emulators` (RetroArch NES/SNES/GB/GBA/Mega Drive/N64/PS1, DuckStation, PCSX2, Dolphin GC/Wii, PPSSPP, melonDS). `launchers::emulator`: `EmulatorScanner` (depth 4, hidden skipped), `EmulatorLauncher` (profile read at each launch, Flatpak gets `--filesystem=<ROM folder>`), `detect_install`. `scope::ScopeWatch` follows a game that moves into its own scope (`flatpak run`, D030). Desktop *Émulateurs* section (`emulators.rs`, `emulator_form.rs`, `emulators.slint`, global `EmulatorPage`): template picker with install state, editor, ROM counts, *Chercher les ROM*. Checked 2026-12-21 with the user: RetroArch Flatpak (user install) + Tobu Tobu Girl (GB homebrew): template showed *Installé (Flatpak)*, saved, `1 ROM`; console launch ran the game, end detected, 52 s recorded. Agent: real Flatpak app followed to its end and closed by `terminate` in < 5 ms. RetroArch froze once on start (also when started without lico; NVIDIA Wayland EGL in the crash trace) → `manual-tests.md`.
 
 ### 15 — Labels, sorting and filters
-Status: TODO · Depends: 09, 12 · Read: `vision.md`, `design.md`
+Status: DONE · Depends: 09, 12 · Read: `vision.md`, `design.md`
 - Auto labels (source, platform, genre from metadata, installed, recently played, never played) + manual labels; user-defined smart filters (rules combining labels).
 - Sort orders (name, last played, play time, added) with DB indexes.
 - Console: filter/sort UI (ask the user for UX). Desktop: label management.
 Done when: rule engine tests; filters usable by pad.
-Note (user wish, 2026-12-21, step 14): ROM games get the same labels as store games plus ROM labels: full file name (attribute `rom_file`), console (`platform`, already an auto label), emulators able to run it (`emulators`). File names are never changed. Also offer a per-game emulator choice (attribute `emulator`, already read by the launcher).
+Result: core `model::tag` (`Tag`, `has_tag`/`TagContext` for computed never/recently played, `label_uses`), `model::filter` (`SortOrder` name/last played/play time/added, `SmartFilter` with/without + optional sort), `services::labels` (`set_label`, `rename_label`, `delete_label`, smart filters follow), trait `FilterRepository`, `PlayHistory::all_play_stats`, `Game::added_at`, ROM file tags as auto labels (`rom::file_tags`), user attribute `emulator` kept across rescans. Storage schema v2 (`smart_filters`), sort in `settings`, `[general] recently_played_days` (14). Console: chips All + smart filters + sources; Y = side panel (`side-panel.slint`, `state_panel.rs`) with sort (remembered) and tags to tick; game page shows labels and ROM file, Y = tick/untick labels. Desktop: game sheet on any game (`game_sheet.rs`: labels, emulator choice, store-less launch editor), new *Étiquettes* section (`labels_page.rs`, `filter_form.rs`: rename/delete labels, smart filter editor, reorder). Checked 2026-12-21 by the agent with screenshots (`--demo`, keyboard via ydotool): panel sort/tick/scroll/clear, smart filter chip, labels from the game page, desktop sheet add/remove label, emulator choice saved, label rename, smart filter edit saved; migration v1→v2 on a copy of the user's DB (backup written, games kept). User: look and wording review → `manual-tests.md`.
 
 ### 16 — Artwork and metadata
 Status: TODO · Depends: 05, 12 · Read: `stack.md`

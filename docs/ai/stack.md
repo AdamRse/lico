@@ -25,7 +25,7 @@ Slint, Skia renderer if possible, shared components between both UIs. Allowed ef
 gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Enter, Esc, emergency exit shortcut). evdev listener for the Guide button (global menu / quit game). Bindings configurable.
 
 ## Storage
-- SQLite: library, labels, sort indexes, play sessions. Versioned migrations, applied automatically at startup.
+- SQLite: library, labels, smart filters, play sessions, small UI state (sort order). Versioned migrations, applied automatically at startup.
 - TOML: hand-editable config (emulators, NAS, shortcuts, sources, API keys).
 - XDG: `~/.config/lico`, `~/.local/share/lico`, `~/.cache/lico`.
 
