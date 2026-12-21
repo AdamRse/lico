@@ -107,6 +107,11 @@ impl Library {
         ui.set_runner_options(ModelRc::from(Rc::new(VecModel::from(options))));
     }
 
+    /// Reads the library again and shows it (after another section changed it).
+    pub fn reload(&mut self, ui: &DesktopWindow) {
+        self.refresh(ui);
+    }
+
     fn refresh(&mut self, ui: &DesktopWindow) {
         self.list = self.games.games().unwrap_or_else(|err| {
             tracing::error!(%err, "cannot read the library");

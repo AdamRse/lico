@@ -172,6 +172,27 @@ pub fn split_args(text: &str) -> Result<Vec<String>, String> {
     Ok(args)
 }
 
+/// Inverse of `split_args`: one line where each item stays one argument (quoted if needed).
+pub fn join_args<S: AsRef<str>>(args: &[S]) -> String {
+    let quote = |arg: &str| {
+        let plain = !arg.is_empty()
+            && !arg
+                .chars()
+                .any(|c| c.is_whitespace() || matches!(c, '"' | '\'' | '\\'));
+        if plain {
+            arg.to_owned()
+        } else if !arg.contains('\'') {
+            format!("'{arg}'")
+        } else {
+            format!("\"{}\"", arg.replace('\\', "\\\\").replace('"', "\\\""))
+        }
+    };
+    args.iter()
+        .map(|a| quote(a.as_ref()))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Parses `KEY=VALUE KEY2="a b"` into a map; keys must be non-empty without spaces.
 pub fn parse_env(text: &str) -> Result<BTreeMap<String, String>, String> {
     split_args(text)?
@@ -197,6 +218,21 @@ mod tests {
         assert_eq!(split_args("").unwrap(), Vec::<String>::new());
         assert_eq!(split_args(r#""""#).unwrap(), vec![""]);
         assert!(split_args("\"open").is_err());
+    }
+
+    #[test]
+    fn join_args_round_trips() {
+        let cases: [&[&str]; 4] = [
+            &["-L", "{core}", "{rom}"],
+            &["a b", "", "it's", "say \"hi\" \\ now"],
+            &["--name=x y"],
+            &[],
+        ];
+        for args in cases {
+            let line = join_args(args);
+            assert_eq!(split_args(&line).unwrap(), args, "{line}");
+        }
+        assert_eq!(join_args(&["-f", "a b"]), "-f 'a b'");
     }
 
     #[test]

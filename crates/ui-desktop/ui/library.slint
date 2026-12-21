@@ -22,8 +22,8 @@ export global Labels {
     out property <string> pick-folder: @tr("Choose a folder");
 }
 
-// Label + field on one line.
-component Row inherits HorizontalLayout {
+// Label + field on one line (also used by the emulator editor).
+export component FormRow inherits HorizontalLayout {
     in property <string> label;
     spacing: Theme.space-4;
 
@@ -64,16 +64,16 @@ component Editor inherits Panel {
     // Keyboard users land in the first field.
     init => { name.focus(); }
 
-    Row {
+    FormRow {
         label: @tr("Name");
         name := TextField { text <=> root.title-text; placeholder: @tr("Name shown in the library"); }
     }
-    Row {
+    FormRow {
         label: @tr("Executable");
         TextField { text <=> root.command; placeholder: @tr("/path/to/the/game or C:/.../game.exe"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(0); } }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(0); } }
     }
-    Row {
+    FormRow {
         label: @tr("Run with");
         Choice {
             options: root.runner-options;
@@ -81,26 +81,26 @@ component Editor inherits Panel {
             changed(i) => { root.runner-changed(i); }
         }
     }
-    if root.show-runner-path: Row {
+    if root.show-runner-path: FormRow {
         label: @tr("Wine or Proton");
         TextField { text <=> root.runner-path; placeholder: @tr("Program or folder"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(1); } }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(1); } }
     }
-    Row {
+    FormRow {
         label: @tr("Arguments");
         TextField { text <=> root.args; placeholder: @tr("Optional, e.g. -windowed \"my save\""); }
     }
-    if root.show-prefix: Row {
+    if root.show-prefix: FormRow {
         label: @tr("Wine prefix");
         TextField { text <=> root.prefix; placeholder: @tr("Optional: a folder made by lico for this game"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(3); } }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(3); } }
     }
-    Row {
+    FormRow {
         label: @tr("Working folder");
         TextField { text <=> root.working-dir; placeholder: @tr("Optional: the executable's folder"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; clicked => { root.browse(2); } }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(2); } }
     }
-    Row {
+    FormRow {
         label: @tr("Environment");
         TextField { text <=> root.env; placeholder: @tr("Optional, e.g. DXVK_HUD=fps"); }
     }

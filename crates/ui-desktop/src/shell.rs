@@ -7,10 +7,11 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use input::{InputEvent, RemoteCommand};
-use lico_core::model::DetectedRunner;
-use lico_core::services::{GameRepository, LibraryScanner, Registry};
+use lico_core::model::{DetectedRunner, EmulatorProfile};
+use lico_core::services::{EmulatorProfiles, GameRepository, LibraryScanner, Registry};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
 use crate::generated::DesktopWindow;
 use crate::library::{FilePicker, Library};
 use crate::settings::{BUTTONS, ComboForm, FormError, SettingsStore};
@@ -24,6 +25,12 @@ pub struct DesktopServices {
     pub picker: Arc<dyn FilePicker>,
     /// Wine/Proton builds found on the PC (store-less game editor).
     pub runners: Vec<DetectedRunner>,
+    /// Emulator profiles (Emulators section).
+    pub profiles: Arc<dyn EmulatorProfiles>,
+    /// Ready-made emulator profiles offered when adding one.
+    pub templates: Vec<EmulatorProfile>,
+    /// How an emulator is installed here (program or Flatpak).
+    pub installed: InstallCheck,
 }
 
 /// Desktop start options.
@@ -57,7 +64,20 @@ pub fn run(
         Arc::clone(&services.picker),
         &services.runners,
     );
-    Library::connect(&Rc::new(RefCell::new(library)), &ui);
+    let library = Rc::new(RefCell::new(library));
+    Library::connect(&library, &ui);
+    let emulators = Emulators::new(
+        EmulatorServices {
+            profiles: Arc::clone(&services.profiles),
+            games: Arc::clone(&services.games),
+            scanners: Arc::clone(&services.scanners),
+            picker: Arc::clone(&services.picker),
+            installed: Arc::clone(&services.installed),
+            templates: services.templates.clone(),
+        },
+        library,
+    );
+    Emulators::connect(&Rc::new(RefCell::new(emulators)), &ui);
     load_settings(&ui, services.settings.as_ref());
 
     let weak = ui.as_weak();

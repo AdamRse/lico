@@ -66,7 +66,27 @@ pub struct ProfileCommand {
     pub working_dir: Option<String>,
 }
 
+/// Whether an emulator is found on this PC, and how.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Installed {
+    /// Its program is in `PATH` (system package, AppImage link...).
+    System,
+    /// Its Flatpak app is installed.
+    Flatpak,
+    /// Neither.
+    Missing,
+}
+
 impl EmulatorProfile {
+    /// A template (with both `program` and `flatpak`) set up for the way the emulator is
+    /// installed: the system program wins, else Flatpak (also suggested when missing).
+    pub fn for_install(mut self, installed: Installed) -> Self {
+        if installed == Installed::System {
+            self.command.flatpak = None;
+        }
+        self
+    }
+
     /// The platform shown and used as label.
     pub fn platform_name(&self) -> &str {
         let platform = self.platform.trim();
@@ -263,6 +283,20 @@ mod tests {
         // A ROM outside the folder: only its own folder is shared.
         let spec = p.launch_spec(rom, Some(Path::new("/elsewhere"))).unwrap();
         assert_eq!(spec.args[1], "--filesystem=/r/snes/sub");
+    }
+
+    #[test]
+    fn templates_follow_the_installed_kind() {
+        let mut p = profile();
+        p.command.flatpak = Some("org.libretro.RetroArch".into());
+        assert_eq!(p.clone().for_install(Installed::System).flatpak(), None);
+        assert!(
+            p.clone()
+                .for_install(Installed::Flatpak)
+                .flatpak()
+                .is_some()
+        );
+        assert!(p.for_install(Installed::Missing).flatpak().is_some());
     }
 
     #[test]

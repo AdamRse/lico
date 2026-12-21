@@ -81,6 +81,9 @@ fn run_desktop(
         }),
         picker: Arc::new(picker::DialogPicker),
         runners: games::detect_runners(&startup),
+        profiles: startup.profiles.clone(),
+        templates: storage::config::templates(),
+        installed: games::install_check(&startup),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),

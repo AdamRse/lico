@@ -114,3 +114,28 @@ fn launches_with_the_first_enabled_emulator() {
     game.attributes.insert(attr::EMULATORS.into(), "b".into());
     assert!(launcher.launch(&game).is_err(), "ROM deleted");
 }
+
+#[test]
+fn detects_system_and_flatpak_installs() {
+    use launchers::emulator::detect_install;
+    use lico_core::model::Installed;
+    let home = tempfile::tempdir().unwrap();
+    let bin = home.path().join("bin");
+    touch(&bin, "emu-bin", "");
+    use std::os::unix::fs::PermissionsExt;
+    let exe = bin.join("emu-bin");
+    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut p = profile("emu", "X", "~/r", &["x"]);
+    p.command.program = "emu-bin".into();
+    let path = Some(bin.as_os_str());
+    let home_dir = Some(home.path());
+    assert_eq!(detect_install(&p, path, home_dir), Installed::System);
+    p.command.program = "~/bin/emu-bin".into();
+    assert_eq!(detect_install(&p, None, home_dir), Installed::System);
+    p.command.program = "absent".into();
+    assert_eq!(detect_install(&p, path, home_dir), Installed::Missing);
+    p.command.flatpak = Some("org.example.Emu".into());
+    assert_eq!(detect_install(&p, path, home_dir), Installed::Missing);
+    std::fs::create_dir_all(home.path().join(".local/share/flatpak/app/org.example.Emu")).unwrap();
+    assert_eq!(detect_install(&p, path, home_dir), Installed::Flatpak);
+}

@@ -7,8 +7,9 @@ import { Sidebar, SectionItem } from "sidebar.slint";
 import { Placeholder } from "placeholder.slint";
 import { SettingsSection } from "settings.slint";
 import { LibrarySection, GameRow, Labels } from "library.slint";
+import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulators.slint";
 
-export { GameRow, Labels }
+export { GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -114,10 +115,7 @@ export component DesktopWindow inherits Window {
                     cancel => { root.cancel-edit(); }
                     delete => { root.delete-game(); }
                 }
-                if root.section == 1: Placeholder {
-                    title: @tr("Emulators");
-                    description: @tr("Set up your emulators and the folders of your ROMs; lico then lists the games in console mode.");
-                }
+                if root.section == 1: EmulatorsSection { }
                 if root.section == 2: Placeholder {
                     title: @tr("Saves");
                     description: @tr("Find, version and restore the saves of your games.");

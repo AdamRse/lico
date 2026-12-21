@@ -1,6 +1,7 @@
 //! Emulators: `EmulatorScanner` walks the ROM folder of every enabled profile and turns the files
 //! into games (rules in core `model::rom`); `EmulatorLauncher` starts a ROM with the first
-//! enabled profile able to run it (command from the profile, read fresh at each launch).
+//! enabled profile able to run it (command from the profile, read fresh at each launch);
+//! `detect_install` tells whether a profile's emulator is installed (program or Flatpak).
 //! Must not know any emulator: everything comes from the profiles.
 
 use std::collections::BTreeSet;
@@ -9,7 +10,7 @@ use std::sync::Arc;
 
 use lico_core::model::rom::{self, FoundRom, attr};
 use lico_core::model::text::expand_home;
-use lico_core::model::{EmulatorProfile, Game, SourceId};
+use lico_core::model::{EmulatorProfile, Game, Installed, SourceId};
 use lico_core::services::{
     EmulatorProfiles, Launcher, LibraryScanner, ProcessRunner, RunningProcess, Sourced,
 };
@@ -108,6 +109,40 @@ fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
             out.push(path);
         }
     }
+}
+
+/// How `profile`'s emulator is installed: its program in `path_var` (or an executable path),
+/// else its Flatpak app in the user or system installation.
+pub fn detect_install(
+    profile: &EmulatorProfile,
+    path_var: Option<&std::ffi::OsStr>,
+    home: Option<&Path>,
+) -> Installed {
+    let program = profile.command.program.trim();
+    let system = !program.is_empty()
+        && if program.contains('/') {
+            expand_home(program, home).is_file()
+        } else {
+            path_var
+                .and_then(|p| crate::runners::find_in_path(p, program))
+                .is_some()
+        };
+    if system {
+        return Installed::System;
+    }
+    let Some(app) = profile.flatpak() else {
+        return Installed::Missing;
+    };
+    let user = home.map(|h| h.join(".local/share/flatpak/app"));
+    let dirs = user
+        .into_iter()
+        .chain([PathBuf::from("/var/lib/flatpak/app")]);
+    for dir in dirs {
+        if dir.join(app).is_dir() {
+            return Installed::Flatpak;
+        }
+    }
+    Installed::Missing
 }
 
 /// Starts ROMs with their emulator.

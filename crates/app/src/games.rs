@@ -152,6 +152,15 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
     ))
 }
 
+/// How an emulator profile's program is installed (system `PATH` or Flatpak).
+pub fn install_check(startup: &Startup) -> ui_desktop::InstallCheck {
+    let path_var = std::env::var_os("PATH");
+    let home = startup.paths.home.clone();
+    Arc::new(move |profile| {
+        launchers::emulator::detect_install(profile, path_var.as_deref(), home.as_deref())
+    })
+}
+
 /// Wine/Proton builds offered by the store-less game editor.
 pub fn detect_runners(startup: &Startup) -> Vec<lico_core::model::DetectedRunner> {
     let found = runners::detect(std::env::var_os("PATH").as_deref(), &steam_roots(startup));

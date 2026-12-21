@@ -126,10 +126,10 @@ msgstr "Sauvegarde supprimée"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: crates/ui-kit/ui/sources.slint:9
+#: crates/ui-kit/ui/sources.slint:11
 msgid "Retro"
 msgstr "Rétro"
 
-#: crates/ui-kit/ui/sources.slint:10
+#: crates/ui-kit/ui/sources.slint:12
 msgid "Store-less"
 msgstr "Sans boutique"

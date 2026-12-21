@@ -1,0 +1,285 @@
+// Emulators section: the emulator profiles (one emulator for one console), adding one from a
+// ready-made template, and the profile editor. State and callbacks live in the `EmulatorPage`
+// global, filled by Rust (emulators.rs); validation comes from emulator_form.rs.
+
+import { Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, CheckBox, ActionButton,
+    ButtonKind, FocusRing } from "@lico-ui";
+import { FormRow } from "library.slint";
+
+export struct ProfileRow {
+    name: string,
+    platform: string,
+    enabled: bool,
+    // 0 program found, 1 Flatpak app found, 2 not found.
+    installed: int,
+    // ROM games found for it at the last scan.
+    roms: int,
+}
+
+export struct TemplateRow {
+    name: string,
+    platform: string,
+    // 0 program found, 1 Flatpak app found, 2 not found.
+    installed: int,
+}
+
+export global EmulatorPage {
+    in property <[ProfileRow]> profiles;
+    in property <[TemplateRow]> templates;
+    // Profile files that could not be read ("file: reason" lines), empty when all are fine.
+    in property <string> broken;
+    // 0 list, 1 choosing a template, 2 editing.
+    in property <int> mode;
+    in property <bool> is-new;
+    in-out property <string> name;
+    in-out property <string> platform;
+    in-out property <bool> enabled;
+    // 0 program, 1 Flatpak.
+    in-out property <int> install;
+    in-out property <string> program;
+    in-out property <string> flatpak-id;
+    in-out property <string> args;
+    in-out property <string> vars;
+    in-out property <string> extensions;
+    in-out property <string> roms-dir;
+    in-out property <string> save-paths;
+    in-out property <string> env;
+    // 0 none; 1 name, 2 program, 3 Flatpak id, 4 extensions, 5 ROM folder, 6 no {rom},
+    // 7 arguments, 8 variables, 9 environment, 10 save folders, 11 invalid (all with detail);
+    // 12 no file dialog; 13 save failed (detail).
+    in property <int> status;
+    in property <string> status-detail;
+    in-out property <bool> confirm-delete;
+    // A ROM folder or store could not be read during the last scan.
+    in property <bool> refresh-failed;
+    // Translated texts Rust needs.
+    out property <string> pick-program: @tr("Choose the emulator's program");
+    out property <string> pick-roms: @tr("Choose the ROM folder");
+    callback add();
+    callback pick-template(int /* -1 = empty profile */);
+    callback edit(int);
+    callback refresh();
+    callback browse(int /* 0 program, 1 ROM folder */);
+    callback save();
+    callback cancel();
+    callback delete();
+}
+
+// A clickable line of a list (mouse, or Tab then Enter/Space).
+component ListLine inherits Rectangle {
+    callback activated;
+    height: Theme.control-height * 1.3;
+    border-radius: Theme.radius-button;
+    background: touch.has-hover || keys.has-focus ? Theme.surface-2 : Theme.transparent;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.activated();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing { shown: keys.has-focus; }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-4;
+        @children
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+
+component InstallText inherits MutedText {
+    in property <int> installed;
+    vertical-alignment: center;
+    color: root.installed == 2 ? Theme.warning : Theme.text-muted;
+    text: root.installed == 0 ? @tr("Installed")
+        : root.installed == 1 ? @tr("Installed (Flatpak)")
+        : @tr("Not installed");
+}
+
+component TemplatePicker inherits Panel {
+    title: @tr("Add an emulator");
+
+    MutedText {
+        text: @tr("Pick a ready-made template, then check the fields. Not installed yet? Install the emulator from your software center (Flatpak works).");
+        wrap: word-wrap;
+    }
+    for t[i] in EmulatorPage.templates: ListLine {
+        activated => { EmulatorPage.pick-template(i); }
+        BodyText { text: t.name; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+        InstallText { installed: t.installed; }
+    }
+    ListLine {
+        activated => { EmulatorPage.pick-template(-1); }
+        BodyText { text: @tr("Empty profile (another emulator)"); horizontal-stretch: 1; vertical-alignment: center; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { EmulatorPage.cancel(); } }
+    }
+}
+
+component Editor inherits Panel {
+    title: EmulatorPage.is-new ? @tr("New emulator") : @tr("Edit the emulator");
+    init => { name.focus(); }
+
+    FormRow {
+        label: @tr("Name");
+        name := TextField { text <=> EmulatorPage.name; placeholder: @tr("e.g. Super Nintendo (RetroArch)"); }
+    }
+    FormRow {
+        label: @tr("Console");
+        TextField { text <=> EmulatorPage.platform; placeholder: @tr("e.g. Super Nintendo: shown on its games"); }
+    }
+    CheckBox { text: @tr("Use this emulator"); checked <=> EmulatorPage.enabled; }
+    FormRow {
+        label: @tr("Installed as");
+        Choice {
+            options: [@tr("Program on the system"), @tr("Flatpak app")];
+            index <=> EmulatorPage.install;
+        }
+    }
+    if EmulatorPage.install == 0: FormRow {
+        label: @tr("Program");
+        TextField { text <=> EmulatorPage.program; placeholder: @tr("Command name or full path, e.g. retroarch"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { EmulatorPage.browse(0); } }
+    }
+    if EmulatorPage.install == 1: FormRow {
+        label: @tr("Flatpak app");
+        TextField { text <=> EmulatorPage.flatpak-id; placeholder: @tr("App id, e.g. org.libretro.RetroArch"); }
+    }
+    FormRow {
+        label: @tr("Arguments");
+        TextField { text <=> EmulatorPage.args; placeholder: @tr("Must contain {{rom}}, e.g. --fullscreen {{rom}}"); }
+    }
+    FormRow {
+        label: @tr("Variables");
+        TextField { text <=> EmulatorPage.vars; placeholder: @tr("Optional, e.g. core=snes9x_libretro gives {{core}}"); }
+    }
+    MutedText {
+        text: @tr("In the arguments, {{rom}} is the ROM file, {{rom_dir}} its folder, {{rom_name}} its name without extension, and each variable gives its own {{name}}.");
+        wrap: word-wrap;
+    }
+    FormRow {
+        label: @tr("ROM extensions");
+        TextField { text <=> EmulatorPage.extensions; placeholder: @tr("e.g. sfc, smc"); }
+    }
+    FormRow {
+        label: @tr("ROM folder");
+        TextField { text <=> EmulatorPage.roms-dir; placeholder: @tr("Sub-folders are scanned too"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { EmulatorPage.browse(1); } }
+    }
+    FormRow {
+        label: @tr("Save folders");
+        TextField { text <=> EmulatorPage.save-paths; placeholder: @tr("Optional: where the emulator writes its saves"); }
+    }
+    FormRow {
+        label: @tr("Environment");
+        TextField { text <=> EmulatorPage.env; placeholder: @tr("Optional, e.g. MANGOHUD=1"); }
+    }
+
+    if EmulatorPage.status != 0: Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: EmulatorPage.status == 1 ? @tr("Give the emulator a name.")
+            : EmulatorPage.status == 2 ? @tr("Choose the emulator's program.")
+            : EmulatorPage.status == 3 ? @tr("Give the Flatpak app id.")
+            : EmulatorPage.status == 4 ? @tr("Give at least one ROM extension.")
+            : EmulatorPage.status == 5 ? @tr("Choose the ROM folder.")
+            : EmulatorPage.status == 6 ? @tr("The arguments must contain {{rom}}, the ROM file.")
+            : EmulatorPage.status == 7 ? @tr("Arguments: {}", EmulatorPage.status-detail)
+            : EmulatorPage.status == 8 ? @tr("Variables: {}", EmulatorPage.status-detail)
+            : EmulatorPage.status == 9 ? @tr("Environment: {}", EmulatorPage.status-detail)
+            : EmulatorPage.status == 10 ? @tr("Save folders: {}", EmulatorPage.status-detail)
+            : EmulatorPage.status == 11 ? @tr("This profile is not valid: {}", EmulatorPage.status-detail)
+            : EmulatorPage.status == 12 ? @tr("No file dialog found (kdialog or zenity): type the path.")
+            : @tr("Could not save: {}", EmulatorPage.status-detail);
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        padding-top: Theme.space-2;
+
+        ActionButton { text: @tr("Save"); clicked => { EmulatorPage.save(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { EmulatorPage.cancel(); } }
+        Rectangle { horizontal-stretch: 1; }
+        if !EmulatorPage.is-new: ActionButton {
+            text: EmulatorPage.confirm-delete ? @tr("Really delete it?") : @tr("Delete");
+            kind: EmulatorPage.confirm-delete ? ButtonKind.danger : ButtonKind.secondary;
+            clicked => {
+                if EmulatorPage.confirm-delete {
+                    EmulatorPage.delete();
+                } else {
+                    EmulatorPage.confirm-delete = true;
+                }
+            }
+        }
+    }
+}
+
+export component EmulatorsSection inherits VerticalLayout {
+    spacing: Theme.space-5;
+    alignment: start;
+
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        TitleText {
+            text: @tr("Emulators ({})", EmulatorPage.profiles.length);
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if EmulatorPage.mode == 0: ActionButton {
+            text: @tr("Look for ROMs");
+            kind: ButtonKind.secondary;
+            clicked => { EmulatorPage.refresh(); }
+        }
+        if EmulatorPage.mode == 0: ActionButton {
+            text: @tr("Add an emulator");
+            clicked => { EmulatorPage.add(); }
+        }
+    }
+
+    MutedText {
+        text: @tr("One emulator per console. lico looks for ROMs in its folder (sub-folders too) at each start and when you press Look for ROMs.");
+        wrap: word-wrap;
+    }
+    if EmulatorPage.refresh-failed: MutedText {
+        text: @tr("Something could not be read during the scan: its games were left as they were. Details are in the logs.");
+        wrap: word-wrap;
+    }
+    if EmulatorPage.broken != "": Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("These profile files could not be read and are ignored:\n{}", EmulatorPage.broken);
+    }
+
+    if EmulatorPage.mode == 1: TemplatePicker { }
+    if EmulatorPage.mode == 2: Editor { }
+
+    Panel {
+        if EmulatorPage.profiles.length == 0: MutedText {
+            text: @tr("No emulator yet.");
+        }
+        for p[i] in EmulatorPage.profiles: ListLine {
+            activated => { EmulatorPage.edit(i); }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                BodyText { text: p.name; overflow: elide; }
+                MutedText { text: p.platform; overflow: elide; }
+            }
+            if !p.enabled: MutedText { text: @tr("Off"); vertical-alignment: center; }
+            if p.enabled && p.installed == 2: InstallText { installed: 2; }
+            if p.enabled: MutedText { text: @tr("{n} ROM" | "{n} ROMs" % p.roms); vertical-alignment: center; }
+        }
+    }
+}
