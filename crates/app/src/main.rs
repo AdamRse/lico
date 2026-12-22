@@ -79,6 +79,11 @@ fn main() -> Result<()> {
                 startup,
                 cli.windowed,
                 modes::stacking(&sessions.env),
+                // `--windowed` keeps the desktop usable: games there may be windows too.
+                (!dev)
+                    .then(|| modes::keep_fullscreen(&sessions.env))
+                    .flatten()
+                    .map(Arc::new),
                 active,
             )?;
             // Leaving console mode (menu or emergency exit) always goes back to the desktop.
@@ -106,6 +111,7 @@ fn run_console(
     mut startup: startup::Startup,
     windowed: bool,
     stacking: Option<Arc<dyn lico_core::services::WindowStacking>>,
+    fullscreen: Option<Arc<session::KeepFullscreen>>,
     active: Option<Arc<session::setup::Active>>,
 ) -> Result<()> {
     let input = startup
@@ -116,10 +122,14 @@ fn run_console(
     let control = games::supervisor(&startup, game_sender)?;
     let save_service = Arc::new(saves::service(&startup));
     let nas = nas::start(&startup, save_service.clone());
-    // Versions before and after each game, then sent to the NAS (not in demo: its games are
+    // The game's window kept fullscreen, versions before and after each game, then sent to the NAS (not in demo: its games are
     // not real).
     if !startup.demo {
-        let mut hooks: Vec<Arc<dyn lico_core::services::GameHooks>> = vec![save_service.clone()];
+        let mut hooks: Vec<Arc<dyn lico_core::services::GameHooks>> = Vec::new();
+        if let Some(fullscreen) = &fullscreen {
+            hooks.push(fullscreen.clone());
+        }
+        hooks.push(save_service.clone());
         if let Some(worker) = &nas {
             hooks.push(worker.clone());
         }
@@ -165,6 +175,9 @@ fn run_console(
         game_events,
         art_events,
     )?;
+    if let Some(fullscreen) = fullscreen {
+        fullscreen.stop();
+    }
     if let Some(active) = active {
         active.leave();
     }

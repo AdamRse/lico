@@ -1,14 +1,17 @@
 //! SessionBackend implementations and console/desktop mode switching, plus power actions
 //! (`SystemdPower`). `env` detects the session (loginctl, `XDG_*`), `select` picks the backend
 //! (dedicated session: `sddm`, else `fallback`), `setup` changes screens and sound for console
-//! mode, `autostart` starts the background helper, `lock` guards the gamepad combo. KDE-specific code is limited to `plasma` (logout, main screen), `kwin` (Guide menu over
-//! a game) and `setup` (screens). Rule for every backend: `switch_to` prepares the other mode,
+//! mode, `autostart` starts the background helper, `lock` guards the gamepad combo. KDE-specific
+//! code is limited to `plasma` (logout, main screen), `kwin` (Guide menu over a game),
+//! `fullscreen` (game window) and `setup` (screens). Rule for every backend: `switch_to` prepares the other mode,
 //! then the caller quits lico.
 
 pub mod autostart;
 pub mod env;
 pub mod fallback;
+pub mod fullscreen;
 pub mod kwin;
+mod kwin_script;
 pub mod lock;
 pub mod plasma;
 pub mod power;
@@ -19,6 +22,7 @@ pub mod setup;
 
 pub use env::{Environment, Probe, SystemProbe, detect};
 pub use fallback::{FallbackBackend, Spawner, SystemSpawner};
+pub use fullscreen::KeepFullscreen;
 pub use kwin::KwinStacking;
 pub use power::SystemdPower;
 pub use sddm::{SddmBackend, SddmFiles, SystemRunner, nvidia_loaded};

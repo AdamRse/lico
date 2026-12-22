@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ::session::{
-    Environment, FallbackBackend, KwinStacking, Preference, SddmBackend, SddmFiles, SystemProbe,
-    SystemRunner, SystemSpawner,
+    Environment, FallbackBackend, KeepFullscreen, KwinStacking, Preference, SddmBackend, SddmFiles,
+    SystemProbe, SystemRunner, SystemSpawner,
 };
 use lico_core::services::{SessionBackend, WindowStacking};
 use storage::config::{self, SwitchMode};
@@ -118,6 +118,17 @@ pub fn stacking(env: &Environment) -> Option<Arc<dyn WindowStacking>> {
     let kwin = KwinStacking::for_environment(env, dir, std::process::id())?;
     tracing::info!("Guide menu raised over games through KWin");
     Some(Arc::new(kwin))
+}
+
+/// Keeps games fullscreen where lico runs on top of Plasma (gamescope does it by itself).
+pub fn keep_fullscreen(env: &Environment) -> Option<KeepFullscreen> {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    let kwin = KwinStacking::for_environment(env, dir, std::process::id())?;
+    Some(KeepFullscreen {
+        runner: kwin.runner,
+        dir: kwin.dir,
+        pid: kwin.pid,
+    })
 }
 
 fn log_environment(env: &Environment) {

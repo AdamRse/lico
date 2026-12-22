@@ -10,10 +10,8 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every tas
 - `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
 
 ## Bugs
-Seen together on 2026-12-22 at 23:05, with REANIMAL (`gog:1209105161`, Heroic, GE-Proton, Unreal Engine) in console mode, fallback session on Plasma Wayland, Xbox One S pad. B05 and B06 may share a cause (window state or focus): look at them together.
+Seen together on 2026-12-22 at 23:05, with REANIMAL (`gog:1209105161`, Heroic, GE-Proton, Unreal Engine) in console mode, fallback session on Plasma Wayland, Xbox One S pad.
 - **B04** (2026-12-22) No feedback while a game starts — the game took ~20 s to appear and nothing showed that it was starting. Wanted: show on the interface where the launch is at, and show « Quitter le jeu » only once the game has really started. Lead: `shell/effects.rs` calls `set_running` as soon as the process is spawned, so `game-page.slint` shows "Quit game" at once; a "starting" state is missing.
-- **B05** (2026-12-22) Game not fullscreen, the Plasma panel stays visible — the user wants games to be fullscreen every time ("systématiquement"). Alt+Tab to the game and clicking in its window changed nothing. Facts: the game's `GameUserSettings.ini` has `FullscreenMode=1` (borderless in Unreal) at 1920x1080; Heroic's Wine Wayland is off, so the game should be an XWayland window. Lead (not checked): KWin may not see the window as fullscreen; `session::kwin` already runs KWin scripts.
-- **B06** (2026-12-22) Gamepad works in lico but not in the game — Alt+Tab to the game and clicking in its window changed nothing. The pad was still read by lico during the game (the combo closed it at 23:06:16). Cause unknown; to compare: same game started from Heroic, another Proton game started from lico.
 
 ## Ideas
 - **I05** (2026-12-22) Ajouter l'activation du mode performance (Au moment de fermer lico, on revient au mode utilisé avant l'activation de lico).

@@ -1,7 +1,7 @@
 //! `KwinStacking` (implements `WindowStacking`): in fallback mode on Plasma, KWin's focus stealing
 //! prevention keeps lico's re-shown window below a running game, so lico asks KWin itself through
-//! a tiny KWin script (D-Bus `org.kde.KWin /Scripting`, run with `gdbus`). The only KDE-specific
-//! code of lico: used only for the Guide menu over a game, never for switching modes.
+//! a tiny KWin script (`kwin_script`). Used only for the Guide menu over a game, never for
+//! switching modes.
 
 use std::path::PathBuf;
 
@@ -9,9 +9,8 @@ use lico_core::services::WindowStacking;
 use lico_core::{CoreError, CoreResult};
 
 use crate::env::Environment;
+use crate::kwin_script;
 use crate::sddm::{Runner, SystemRunner};
-
-const GDBUS: &str = "gdbus";
 
 /// Raises/lowers the window of process `pid` with KWin scripts written to `dir`.
 pub struct KwinStacking {
@@ -69,36 +68,9 @@ if (target) {{ activate(target); }}
 
     /// Loads, starts and unloads `script` under `name`.
     fn run_script(&self, name: &str, script: &str) -> CoreResult<()> {
-        let file = self.dir.join(format!("{name}.js"));
-        std::fs::write(&file, script).map_err(|e| {
-            CoreError::backend(
-                format!("cannot write the KWin script {}", file.display()),
-                e,
-            )
-        })?;
-        let file_arg = file.to_string_lossy().into_owned();
-        let call = |method: &str, args: &[&str]| -> CoreResult<()> {
-            let mut all = vec![
-                "call",
-                "--session",
-                "--dest",
-                "org.kde.KWin",
-                "--object-path",
-                "/Scripting",
-                "--method",
-                method,
-            ];
-            all.extend_from_slice(args);
-            self.runner
-                .run(GDBUS, &all)
-                .map_err(|e| CoreError::backend(format!("KWin script call {method} failed"), e))
-        };
-        // A script left loaded by a crash would block loading it again under the same name.
-        let _ = call("org.kde.kwin.Scripting.unloadScript", &[name]);
-        let result = call("org.kde.kwin.Scripting.loadScript", &[&file_arg, name])
-            .and_then(|()| call("org.kde.kwin.Scripting.start", &[]));
-        let _ = call("org.kde.kwin.Scripting.unloadScript", &[name]);
-        let _ = std::fs::remove_file(&file);
+        let result = kwin_script::load(self.runner.as_ref(), &self.dir, name, script)
+            .map_err(|e| CoreError::backend("cannot move windows through KWin", e));
+        kwin_script::unload(self.runner.as_ref(), name);
         result
     }
 }
