@@ -10,7 +10,6 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every tas
 - `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
 
 ## Bugs
-- **B01** (2026-12-22) `/etc/sddm.conf` overrides lico's autologin — SDDM reads that file after `/etc/sddm.conf.d/`, so an `[Autologin]` section there makes the dedicated session fail (the desktop comes back). Only documented in the README; `SddmBackend::missing` could detect it and use the fallback.
 - **B02** (2026-12-22) Slow return to the desktop — leaving the dedicated session shows a black screen for ~25–30 s: gamescope 3.16.24 hangs while closing (`libseat: Could not close device: Connection timed out`), then crashes. Idea: `lico-session` kills gamescope ~2 s after lico ended; needs a real test (session closed, NVIDIA).
 
 ## Ideas

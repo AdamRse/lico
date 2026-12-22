@@ -13,6 +13,7 @@ pub mod lock;
 pub mod plasma;
 pub mod power;
 pub mod sddm;
+mod sddm_conf;
 pub mod select;
 pub mod setup;
 

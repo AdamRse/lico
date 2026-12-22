@@ -14,7 +14,7 @@ use lico_core::services::SessionBackend;
 use lico_core::{CoreError, CoreResult};
 
 use crate::env::Environment;
-use crate::{plasma, setup};
+use crate::{plasma, sddm_conf, setup};
 
 /// Runs the commands of a switch (mocked in tests).
 pub trait Runner: Send + Sync {
@@ -63,6 +63,8 @@ pub struct SddmFiles {
     /// File naming the screen for gamescope, and its mode on a second line when the user chose
     /// the console's screens (read by the session script).
     pub console_screen: PathBuf,
+    /// SDDM's own configuration file, read after lico's drop-in.
+    pub sddm_conf: PathBuf,
 }
 
 impl SddmFiles {
@@ -85,6 +87,7 @@ impl SddmFiles {
             ],
             return_session: data_dir.join("return-session"),
             console_screen: data_dir.join("console-screen"),
+            sddm_conf: PathBuf::from("/etc/sddm.conf"),
         }
     }
 
@@ -143,10 +146,25 @@ impl SddmBackend {
                 "the lico session is not installed (use the .deb or install.sh as root)".into(),
             );
         }
+        if let Some(key) = self.autologin_override() {
+            return Some(format!(
+                "{} sets {key} in [Autologin], which overrides lico's: move that section to a file in /etc/sddm.conf.d/",
+                self.files.sddm_conf.display()
+            ));
+        }
         PROGRAMS
             .iter()
             .find(|p| !self.has_program(p))
             .map(|p| format!("{p} is not installed"))
+    }
+
+    /// Autologin key of SDDM's own file that would win over the one-shot autologin (D054).
+    fn autologin_override(&self) -> Option<&'static str> {
+        if self.env.in_lico_session() {
+            return None;
+        }
+        let conf = std::fs::read(&self.files.sddm_conf).ok()?;
+        sddm_conf::autologin_override(&String::from_utf8_lossy(&conf))
     }
 }
 

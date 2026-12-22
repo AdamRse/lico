@@ -74,6 +74,7 @@ fn setup(fail_on: Option<&'static str>) -> Setup {
             session_dirs: vec![root.join("sessions")],
             return_session: root.join("data/return-session"),
             console_screen: root.join("data/console-screen"),
+            sddm_conf: root.join("sddm.conf"),
         },
         path: vec![root.join("bin")],
         runner: Box::new(log.clone()),
@@ -97,6 +98,19 @@ fn available_only_with_sddm_and_installed_files() {
     assert!(s.backend.missing().unwrap().contains("pkexec"));
     s.backend.env.display_manager = Some("gdm".into());
     assert!(!s.backend.is_available());
+}
+
+#[test]
+fn unavailable_when_sddm_conf_overrides_the_autologin() {
+    let mut s = setup(None);
+    let conf = s.backend.files.sddm_conf.clone();
+    std::fs::write(&conf, "[Theme]\nCurrent=breeze\n").unwrap();
+    assert!(s.backend.is_available(), "{:?}", s.backend.missing());
+    std::fs::write(&conf, "[Autologin]\nUser=me\nSession=plasma\n").unwrap();
+    assert!(s.backend.missing().unwrap().contains("[Autologin]"));
+    // Already in the console: nothing left to override.
+    s.backend.env.desktop = Some("lico".into());
+    assert!(s.backend.is_available(), "{:?}", s.backend.missing());
 }
 
 #[test]

@@ -44,3 +44,6 @@ So `screens::steps`: main off → new screens on → the rest off, with the paus
 - **Scans** opened every `/dev/input` node (~0.2 s for 31), and one plugged pad causes several: a combo held meanwhile was missed. Nodes that are not gamepads are now remembered by inode; this also helps the emergency exit.
 - **Icon**: `ksni` (same `zbus`/`async-io` as Slint's winit backend, 5 small crates added). Rejected: Slint's tray, which would load the whole UI at login. Its three texts are in `background/tray.rs`, the only ones outside `@tr`, as Slint is not loaded. GNOME needs its tray extension.
 - **Resources** (debug build): ~40 MB RSS of which 6 MB private, blocked threads only, 0.02 s of CPU over a 6 s test with a combo.
+
+## D054 — Autologin in `/etc/sddm.conf`: use the fallback (2026-12-22, B01)
+SDDM reads `/etc/sddm.conf` after `/etc/sddm.conf.d/`, so `User`, `Session` or `Relogin` in its `[Autologin]` section wins over the one-shot drop-in and the desktop would just come back. `SddmBackend::missing` reports it (reason in the log, solution in the README) and console mode runs on top of the desktop. Any of the three keys counts, even empty or with the same user: simple, and a wrong guess only costs the fallback. Rejected: editing the user's file as root.
