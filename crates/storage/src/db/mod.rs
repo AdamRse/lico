@@ -8,6 +8,7 @@ mod filters;
 mod games;
 mod history;
 mod migrate;
+mod nas_sync;
 mod saves;
 mod settings;
 mod versions;

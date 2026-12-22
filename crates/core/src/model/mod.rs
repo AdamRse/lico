@@ -1,5 +1,5 @@
 //! Domain types: games and sources, labels, tags, smart filters and sort orders, launch specs,
-//! play sessions, saves, metadata, store-less (native) game settings, emulator profiles and
+//! play sessions, saves and their NAS state, metadata, store-less (native) game settings, emulator profiles and
 //! ROM scanning rules, text helpers.
 //! Plain data plus pure business rules; no I/O.
 
@@ -9,6 +9,7 @@ mod game;
 mod label;
 mod launch;
 pub mod media;
+mod nas_sync;
 pub mod native;
 mod play;
 pub mod rom;
@@ -24,6 +25,7 @@ pub use game::{Game, GameId, SourceId};
 pub use label::{Label, LabelKind, LabelSet, label_key};
 pub use launch::{CommandTemplate, LaunchSpec, TemplateVars};
 pub use media::{Artwork, ArtworkKind, GameArt, Metadata, apply_metadata};
+pub use nas_sync::{GameSync, SyncState, archive_time, foreign_versions};
 pub use native::{DetectedRunner, NativeGame, RunnerKind, join_args, parse_env, split_args};
 pub use play::{Mode, PlaySession, PlayStats};
 pub use save::{SaveLocation, SaveOrigin, resolve_save_locations};

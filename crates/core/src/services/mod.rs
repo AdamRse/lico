@@ -35,6 +35,7 @@ pub use remote::{
 };
 pub use repository::{
     ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository, SaveVersions,
+    SyncRepository,
 };
 pub use saves::{PlacesProvider, SaveLocator, SaveManager, locate_saves};
 pub use scanner::LibraryScanner;

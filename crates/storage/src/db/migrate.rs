@@ -14,6 +14,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0002_smart_filters.sql"),
     include_str!("migrations/0003_manifest_saves.sql"),
     include_str!("migrations/0004_save_versions.sql"),
+    include_str!("migrations/0005_nas_sync.sql"),
 ];
 
 /// Schema version of this build.

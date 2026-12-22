@@ -1,5 +1,5 @@
 //! Repository traits: persistence of the library, play history, smart filters and sort order,
-//! manual save paths, manifest save rules, save versions and user artwork.
+//! manual save paths, manifest save rules, save versions, their NAS state and user artwork.
 //! Implemented by `storage` (SQLite); in-memory versions live in `testing`.
 //! Must not expose SQL or any storage detail: only domain types.
 
@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 use crate::error::CoreResult;
 use crate::model::{
-    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SaveRule, SaveVersion, SmartFilter,
-    SortOrder,
+    Artwork, ArtworkKind, Game, GameId, GameSync, PlaySession, PlayStats, SaveRule, SaveVersion,
+    SmartFilter, SortOrder,
 };
 
 /// Stores the games of the library with their labels and attributes.
@@ -90,4 +90,14 @@ pub trait ArtworkRepository: Send + Sync {
     fn fetched_artwork(&self, game: &GameId) -> CoreResult<Vec<Artwork>>;
     /// Replaces the artwork found by online sources for a game.
     fn set_fetched_artwork(&self, game: &GameId, artwork: &[Artwork]) -> CoreResult<()>;
+}
+
+/// Stores the NAS state of each game's saves.
+pub trait SyncRepository: Send + Sync {
+    /// Every game with a NAS record.
+    fn sync_states(&self) -> CoreResult<Vec<GameSync>>;
+    /// The record of one game.
+    fn sync_state(&self, game: &GameId) -> CoreResult<Option<GameSync>>;
+    /// Creates or replaces a record.
+    fn set_sync_state(&self, state: &GameSync) -> CoreResult<()>;
 }

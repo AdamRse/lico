@@ -1,5 +1,5 @@
 //! In-memory repositories: games, play history, smart filters, manual saves and manifest rules,
-//! user artwork.
+//! save versions and their NAS state, user artwork.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -8,11 +8,12 @@ use std::sync::Mutex;
 use super::lock;
 use crate::error::CoreResult;
 use crate::model::{
-    Artwork, ArtworkKind, Game, GameId, PlaySession, PlayStats, SaveRule, SaveVersion, SmartFilter,
-    SortOrder,
+    Artwork, ArtworkKind, Game, GameId, GameSync, PlaySession, PlayStats, SaveRule, SaveVersion,
+    SmartFilter, SortOrder,
 };
 use crate::services::{
     ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository, SaveVersions,
+    SyncRepository,
 };
 
 /// All repositories in one in-memory store.
@@ -29,6 +30,8 @@ pub struct MemoryRepos {
     /// Artwork found online, per game.
     pub fetched: Mutex<BTreeMap<GameId, Vec<Artwork>>>,
     pub filters: Mutex<Vec<SmartFilter>>,
+    /// NAS state per game.
+    pub sync: Mutex<BTreeMap<GameId, GameSync>>,
     pub sort: Mutex<SortOrder>,
 }
 
@@ -166,6 +169,21 @@ impl SaveVersions for MemoryRepos {
 
     fn delete_version(&self, id: i64) -> CoreResult<()> {
         lock(&self.versions).retain(|v| v.id != id);
+        Ok(())
+    }
+}
+
+impl SyncRepository for MemoryRepos {
+    fn sync_states(&self) -> CoreResult<Vec<GameSync>> {
+        Ok(lock(&self.sync).values().cloned().collect())
+    }
+
+    fn sync_state(&self, game: &GameId) -> CoreResult<Option<GameSync>> {
+        Ok(lock(&self.sync).get(game).cloned())
+    }
+
+    fn set_sync_state(&self, state: &GameSync) -> CoreResult<()> {
+        lock(&self.sync).insert(state.game.clone(), state.clone());
         Ok(())
     }
 }
