@@ -11,9 +11,10 @@ import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulato
 import { LabelsSection, LabelPage, LabelRow, FilterRow, TagEdit, TagText } from "labels.slint";
 import { GameSheet, SheetLabel } from "game-sheet.slint";
 import { ModeSwitch, SwitchDialog } from "mode-switch.slint";
+import { SavesSection, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow } from "saves.slint";
 
 export { SettingsPage, GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
-    TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch }
+    TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -27,7 +28,10 @@ export component DesktopWindow inherits Window {
     // 0 library, 1 labels, 2 emulators, 3 saves, 4 NAS, 5 settings.
     in-out property <int> section: 0;
     callback section-changed(int);
-    changed section => { root.section-changed(self.section); }
+    changed section => {
+        root.section-changed(self.section);
+        if self.section == 3 { SavePage.shown(); }
+    }
     in property <string> version;
 
     // Library and store-less game editor (see LibrarySection).
@@ -125,10 +129,7 @@ export component DesktopWindow inherits Window {
                 }
                 if root.section == 1: LabelsSection { }
                 if root.section == 2: EmulatorsSection { }
-                if root.section == 3: Placeholder {
-                    title: @tr("Saves");
-                    description: @tr("Find, version and restore the saves of your games.");
-                }
+                if root.section == 3: SavesSection { }
                 if root.section == 4: Placeholder {
                     title: @tr("NAS");
                     description: @tr("Copy saves, store-less games, emulators and ROMs to your NAS and keep them in sync.");

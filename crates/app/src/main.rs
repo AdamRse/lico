@@ -148,6 +148,7 @@ fn run_desktop(
         installed: games::install_check(&startup),
         artwork: startup.database.clone(),
         art_preview: art::preview(&startup),
+        saves: Arc::new(saves::service(&startup)),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),

@@ -156,8 +156,10 @@ pub fn update(
             }
         }
     };
+    let mut found = 0;
     for game in pending {
         let rules = manifest.rules(game);
+        found += usize::from(!rules.is_empty());
         match repo.set_manifest_rules(&game.id, &state.version, &rules) {
             Ok(()) => report.matched += 1,
             Err(err) => tracing::warn!(%err, game = %game.id, "cannot store save rules"),
@@ -165,6 +167,7 @@ pub fn update(
     }
     tracing::info!(
         games = report.matched,
+        with_rules = found,
         "save rules matched from the manifest"
     );
     report

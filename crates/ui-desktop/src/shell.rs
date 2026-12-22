@@ -10,7 +10,8 @@ use std::sync::mpsc::Receiver;
 use input::{InputEvent, RemoteCommand};
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
-    ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner, Registry,
+    ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner,
+    Registry, SaveManager,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -19,6 +20,7 @@ use crate::game_sheet::Sheet;
 use crate::generated::{DesktopWindow, ModeSwitch, SettingsPage};
 use crate::labels_page::LabelSection;
 use crate::library::{FilePicker, Library};
+use crate::saves_page::SaveSection;
 use crate::settings::{ApiKeys, BUTTONS, ComboForm, FormError, SettingsStore};
 use crate::sheet_art::{ArtPreview, SheetArt};
 
@@ -43,6 +45,8 @@ pub struct DesktopServices {
     pub artwork: Arc<dyn ArtworkRepository>,
     /// Artwork lico would show for a game (game sheet previews).
     pub art_preview: ArtPreview,
+    /// Save locations and versions (Saves section).
+    pub saves: Arc<dyn SaveManager>,
 }
 
 /// Desktop start options.
@@ -118,6 +122,12 @@ pub fn run(
         library,
     );
     Emulators::connect(&Rc::new(RefCell::new(emulators)), &ui);
+    let saves = SaveSection::new(
+        Arc::clone(&services.games),
+        Arc::clone(&services.saves),
+        Arc::clone(&services.picker),
+    );
+    SaveSection::connect(&Rc::new(RefCell::new(saves)), &ui);
     load_settings(&ui, services.settings.as_ref());
 
     let weak = ui.as_weak();

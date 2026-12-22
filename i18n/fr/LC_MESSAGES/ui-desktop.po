@@ -12,26 +12,25 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:84
+#: crates/ui-desktop/ui/desktop.slint:88
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:86
+#: crates/ui-desktop/ui/desktop.slint:90
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:87
-#: crates/ui-desktop/ui/desktop.slint:87
+#: crates/ui-desktop/ui/desktop.slint:91 crates/ui-desktop/ui/saves.slint:244
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:88
-#: crates/ui-desktop/ui/desktop.slint:88
+#: crates/ui-desktop/ui/desktop.slint:92
+#: crates/ui-desktop/ui/desktop.slint:92
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:89
-#: crates/ui-desktop/ui/desktop.slint:89
+#: crates/ui-desktop/ui/desktop.slint:93
+#: crates/ui-desktop/ui/desktop.slint:93
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -42,11 +41,10 @@ msgstr ""
 "Configure tes émulateurs et les dossiers de tes ROM ; lico affichera "
 "ensuite les jeux en mode console."
 
-#: crates/ui-desktop/ui/desktop.slint:130
 msgid "Find, version and restore the saves of your games."
 msgstr "Retrouver, versionner et restaurer les sauvegardes de tes jeux."
 
-#: crates/ui-desktop/ui/desktop.slint:134
+#: crates/ui-desktop/ui/desktop.slint:135
 msgid ""
 "Copy saves, store-less games, emulators and ROMs to your NAS and keep them "
 "in sync."
@@ -286,11 +284,12 @@ msgstr ""
 
 #: crates/ui-desktop/ui/emulators.slint:186
 #: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/labels.slint:247
-#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/labels.slint:247
+#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/labels.slint:247 crates/ui-desktop/ui/saves.slint:222
 msgid "Delete"
 msgstr "Supprimer"
 
 #: crates/ui-desktop/ui/emulators.slint:186
+#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/library.slint:120
 #: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/library.slint:120
 msgid "Really delete it?"
 msgstr "Vraiment le supprimer ?"
@@ -527,8 +526,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:85
-#: crates/ui-desktop/ui/desktop.slint:85
+#: crates/ui-desktop/ui/desktop.slint:89
+#: crates/ui-desktop/ui/desktop.slint:89
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -553,6 +552,7 @@ msgstr "Pas encore d'étiquettes."
 msgid "automatic"
 msgstr "automatique"
 
+#: crates/ui-desktop/ui/game-sheet.slint:141
 #: crates/ui-desktop/ui/game-sheet.slint:141
 msgid "Remove"
 msgstr "Retirer"
@@ -857,3 +857,196 @@ msgstr ""
 #: crates/ui-desktop/ui/sidebar.slint:91
 msgid "Switch to console mode"
 msgstr "Passer en mode console"
+
+#. File dialog titles Rust needs.
+#: crates/ui-desktop/ui/saves.slint:51
+msgid "Choose the save folder"
+msgstr "Choisis le dossier des sauvegardes"
+
+#: crates/ui-desktop/ui/saves.slint:52
+msgid "Choose the save file"
+msgstr "Choisis le fichier de sauvegarde"
+
+#: crates/ui-desktop/ui/saves.slint:70
+msgid "Set by you"
+msgstr "Choisi par toi"
+
+#: crates/ui-desktop/ui/saves.slint:71
+msgid "Emulator profile"
+msgstr "Profil d'émulateur"
+
+#: crates/ui-desktop/ui/saves.slint:72
+msgid "Ludusavi database"
+msgstr "Base Ludusavi"
+
+#: crates/ui-desktop/ui/saves.slint:76
+msgid "Before playing"
+msgstr "Avant la partie"
+
+#: crates/ui-desktop/ui/saves.slint:77
+msgid "After playing"
+msgstr "Après la partie"
+
+#: crates/ui-desktop/ui/saves.slint:78
+msgid "Before a restore"
+msgstr "Avant une restauration"
+
+#: crates/ui-desktop/ui/saves.slint:79
+msgid "Made by hand"
+msgstr "Faite à la main"
+
+#: crates/ui-desktop/ui/saves.slint:83
+msgid "{} KB"
+msgstr "{} Ko"
+
+#: crates/ui-desktop/ui/saves.slint:84
+msgid "{} MB"
+msgstr "{} Mo"
+
+#: crates/ui-desktop/ui/saves.slint:88
+msgid "Just now"
+msgstr "À l'instant"
+
+#: crates/ui-desktop/ui/saves.slint:89
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "Il y a {n} minute"
+msgstr[1] "Il y a {n} minutes"
+
+#: crates/ui-desktop/ui/saves.slint:90
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "Il y a {n} heure"
+msgstr[1] "Il y a {n} heures"
+
+#: crates/ui-desktop/ui/saves.slint:91
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "Il y a {n} jour"
+msgstr[1] "Il y a {n} jours"
+
+#: crates/ui-desktop/ui/saves.slint:95
+msgid "A new version was made."
+msgstr "Une nouvelle version a été faite."
+
+#: crates/ui-desktop/ui/saves.slint:96
+msgid "Nothing changed since the last version: no new version."
+msgstr "Rien n'a changé depuis la dernière version : pas de nouvelle version."
+
+#: crates/ui-desktop/ui/saves.slint:97
+msgid "No saves found: nothing to copy."
+msgstr "Aucune sauvegarde trouvée : rien à copier."
+
+#: crates/ui-desktop/ui/saves.slint:98
+msgid "The saves are too big ({} MB): change the limit in config.toml."
+msgstr ""
+"Les sauvegardes sont trop grosses ({} Mo) : change la limite dans "
+"config.toml."
+
+#: crates/ui-desktop/ui/saves.slint:99
+msgid "Saves restored. The previous state was kept as a version."
+msgstr "Sauvegardes restaurées. L'état précédent a été gardé dans une version."
+
+#: crates/ui-desktop/ui/saves.slint:100
+msgid "Version deleted."
+msgstr "Version supprimée."
+
+#: crates/ui-desktop/ui/saves.slint:101
+msgid "The action failed: {}"
+msgstr "L'action a échoué : {}"
+
+#: crates/ui-desktop/ui/saves.slint:102
+msgid "No file dialog available: {}"
+msgstr "Aucune fenêtre de choix de fichier disponible : {}"
+
+#: crates/ui-desktop/ui/saves.slint:114
+msgid "Back"
+msgstr "Retour"
+
+#: crates/ui-desktop/ui/saves.slint:138
+msgid "Where the saves are"
+msgstr "Où sont les sauvegardes"
+
+#: crates/ui-desktop/ui/saves.slint:142
+msgid "You chose these locations: lico copies only them."
+msgstr "Tu as choisi ces emplacements : lico ne copie qu'eux."
+
+#: crates/ui-desktop/ui/saves.slint:143
+msgid ""
+"Found automatically. If a location is wrong or missing, add the right one: "
+"your list then replaces what lico found."
+msgstr ""
+"Trouvés automatiquement. Si un emplacement est faux ou manque, ajoute le "
+"bon : ta liste remplace alors ce que lico a trouvé."
+
+#: crates/ui-desktop/ui/saves.slint:146
+msgid "No save location found for this game."
+msgstr "Aucun emplacement de sauvegarde trouvé pour ce jeu."
+
+#: crates/ui-desktop/ui/saves.slint:156
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} fichier"
+msgstr[1] "{n} fichiers"
+
+#: crates/ui-desktop/ui/saves.slint:170
+msgid "Add a folder"
+msgstr "Ajouter un dossier"
+
+#: crates/ui-desktop/ui/saves.slint:174
+msgid "Add a file"
+msgstr "Ajouter un fichier"
+
+#: crates/ui-desktop/ui/saves.slint:179
+msgid "Back to automatic"
+msgstr "Revenir en automatique"
+
+#: crates/ui-desktop/ui/saves.slint:187
+msgid "Versions ({})"
+msgstr "Versions ({})"
+
+#: crates/ui-desktop/ui/saves.slint:190
+msgid ""
+"lico copies the saves and settings before and after each game launched from "
+"console mode, and keeps the last ones. Restoring keeps the current state as "
+"a version first."
+msgstr ""
+"lico copie les sauvegardes et les réglages avant et après chaque partie "
+"lancée en mode console, et garde les dernières copies. Restaurer garde "
+"d'abord l'état actuel dans une version."
+
+#: crates/ui-desktop/ui/saves.slint:195
+msgid "Make a version now"
+msgstr "Faire une version maintenant"
+
+#: crates/ui-desktop/ui/saves.slint:200
+msgid "No versions yet."
+msgstr "Aucune version pour l'instant."
+
+#: crates/ui-desktop/ui/saves.slint:209
+msgid "Really restore it?"
+msgstr "Vraiment la restaurer ?"
+
+#: crates/ui-desktop/ui/saves.slint:209
+msgid "Restore"
+msgstr "Restaurer"
+
+#: crates/ui-desktop/ui/saves.slint:246
+msgid ""
+"Choose a game to see where its saves are and to go back to an older version."
+msgstr ""
+"Choisis un jeu pour voir où sont ses sauvegardes et revenir à une version "
+"plus ancienne."
+
+#: crates/ui-desktop/ui/saves.slint:251
+msgid "Search a game"
+msgstr "Chercher un jeu"
+
+#: crates/ui-desktop/ui/saves.slint:255
+msgid "No matching games."
+msgstr "Aucun jeu ne correspond."
+
+#: crates/ui-desktop/ui/saves.slint:271
+msgid "More games match: type more letters to find yours."
+msgstr ""
+"D'autres jeux correspondent : tape plus de lettres pour trouver le tien."

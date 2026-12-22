@@ -1,0 +1,275 @@
+// Saves section: games of the library (searchable), then for the chosen game where its saves
+// are (found by lico or set by the user, with add/remove/back to automatic) and its save
+// versions (make one now, restore, delete). State lives in the `SavePage` global, filled by
+// Rust (saves_page.rs).
+
+import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, ActionButton,
+    ButtonKind } from "@lico-ui";
+import { ListLine } from "common.slint";
+
+export struct SaveGameRow {
+    title: string,
+    source: string,
+}
+
+// A save location; `origin` 0 set by the user, 1 emulator profile, 2 Ludusavi manifest.
+// `files` > 0: that many files found in folder `path` (shown as one line).
+export struct SaveLocationRow {
+    path: string,
+    origin: int,
+    files: int,
+}
+
+// A save version; `reason` 0 before playing, 1 after playing, 2 before a restore, 3 by hand.
+export struct SaveVersionRow {
+    age: int /* minutes */,
+    reason: int,
+    size-kb: int,
+}
+
+export global SavePage {
+    in-out property <string> search;
+    in property <[SaveGameRow]> games;
+    // More games match than shown: the search should be refined.
+    in property <bool> truncated;
+    // Detail of one game (`open`).
+    in property <bool> open;
+    in property <string> title;
+    in property <string> source;
+    in property <[SaveLocationRow]> locations;
+    // The locations are the user's own (else found automatically).
+    in property <bool> manual;
+    in property <[SaveVersionRow]> versions;
+    // Version waiting for restore / delete confirmation (-1 = none).
+    in-out property <int> restoring: -1;
+    in-out property <int> deleting: -1;
+    // 0 none; 1 version made, 2 nothing changed, 3 no saves found, 4 too big (detail = MB),
+    // 5 restored, 6 version deleted, 7 action failed (detail), 8 no file dialog (detail).
+    in property <int> status;
+    in property <string> status-detail;
+    // File dialog titles Rust needs.
+    out property <string> pick-folder: @tr("Choose the save folder");
+    out property <string> pick-file: @tr("Choose the save file");
+    // The section was shown: Rust fills the game list.
+    callback shown();
+    callback search-edited();
+    callback open-game(int);
+    callback close-game();
+    callback add-location(bool /* folder */);
+    callback remove-location(int);
+    callback automatic();
+    callback snapshot();
+    callback restore(int);
+    callback delete-version(int);
+    // A file dialog answered (path chosen), called back from Rust.
+    callback picked(string);
+}
+
+export global SaveTexts {
+    public pure function origin(code: int) -> string {
+        if code == 0 { return @tr("Set by you"); }
+        if code == 1 { return @tr("Emulator profile"); }
+        @tr("Ludusavi database")
+    }
+
+    public pure function reason(code: int) -> string {
+        if code == 0 { return @tr("Before playing"); }
+        if code == 1 { return @tr("After playing"); }
+        if code == 2 { return @tr("Before a restore"); }
+        @tr("Made by hand")
+    }
+
+    public pure function size(kb: int) -> string {
+        if kb < 1024 { return @tr("{} KB", kb); }
+        @tr("{} MB", round(kb * 10 / 1024) / 10)
+    }
+
+    public pure function age(minutes: int) -> string {
+        if minutes < 1 { return @tr("Just now"); }
+        if minutes < 60 { return @tr("{n} minute ago" | "{n} minutes ago" % minutes); }
+        if minutes < 1440 { return @tr("{n} hour ago" | "{n} hours ago" % floor(minutes / 60)); }
+        @tr("{n} day ago" | "{n} days ago" % floor(minutes / 1440))
+    }
+
+    public pure function status(code: int, detail: string) -> string {
+        if code == 1 { return @tr("A new version was made."); }
+        if code == 2 { return @tr("Nothing changed since the last version: no new version."); }
+        if code == 3 { return @tr("No saves found: nothing to copy."); }
+        if code == 4 { return @tr("The saves are too big ({} MB): change the limit in config.toml.", detail); }
+        if code == 5 { return @tr("Saves restored. The previous state was kept as a version."); }
+        if code == 6 { return @tr("Version deleted."); }
+        if code == 7 { return @tr("The action failed: {}", detail); }
+        if code == 8 { return @tr("No file dialog available: {}", detail); }
+        ""
+    }
+}
+
+component GameDetail inherits VerticalLayout {
+    spacing: Theme.space-5;
+    alignment: start;
+
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        ActionButton {
+            text: @tr("Back");
+            kind: ButtonKind.secondary;
+            horizontal-stretch: 0;
+            clicked => { SavePage.close-game(); }
+        }
+        TitleText {
+            text: SavePage.title;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        MutedText { text: Sources.name(SavePage.source); vertical-alignment: center; }
+    }
+
+    if SavePage.status != 0: Text {
+        color: SavePage.status >= 7 ? Theme.danger
+            : SavePage.status == 3 || SavePage.status == 4 ? Theme.warning
+            : SavePage.status == 2 ? Theme.text-muted : Theme.success;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: SaveTexts.status(SavePage.status, SavePage.status-detail);
+    }
+
+    Panel {
+        title: @tr("Where the saves are");
+        MutedText {
+            wrap: word-wrap;
+            text: SavePage.manual
+                ? @tr("You chose these locations: lico copies only them.")
+                : @tr("Found automatically. If a location is wrong or missing, add the right one: your list then replaces what lico found.");
+        }
+        if SavePage.locations.length == 0: BodyText {
+            text: @tr("No save location found for this game.");
+            wrap: word-wrap;
+        }
+        for loc[i] in SavePage.locations: HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                BodyText { text: loc.path; wrap: char-wrap; }
+                MutedText {
+                    text: SaveTexts.origin(loc.origin)
+                        + (loc.files > 0 ? "  ·  " + @tr("{n} file" | "{n} files" % loc.files) : "");
+                }
+            }
+            if SavePage.manual: ActionButton {
+                text: @tr("Remove");
+                kind: ButtonKind.secondary;
+                horizontal-stretch: 0;
+                clicked => { SavePage.remove-location(i); }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            alignment: start;
+            ActionButton {
+                text: @tr("Add a folder");
+                clicked => { SavePage.add-location(true); }
+            }
+            ActionButton {
+                text: @tr("Add a file");
+                kind: ButtonKind.secondary;
+                clicked => { SavePage.add-location(false); }
+            }
+            if SavePage.manual: ActionButton {
+                text: @tr("Back to automatic");
+                kind: ButtonKind.secondary;
+                clicked => { SavePage.automatic(); }
+            }
+        }
+    }
+
+    Panel {
+        title: @tr("Versions ({})", SavePage.versions.length);
+        MutedText {
+            wrap: word-wrap;
+            text: @tr("lico copies the saves and settings before and after each game launched from console mode, and keeps the last ones. Restoring keeps the current state as a version first.");
+        }
+        HorizontalLayout {
+            alignment: start;
+            ActionButton {
+                text: @tr("Make a version now");
+                enabled: SavePage.locations.length > 0;
+                clicked => { SavePage.snapshot(); }
+            }
+        }
+        if SavePage.versions.length == 0: BodyText { text: @tr("No versions yet."); }
+        for v[i] in SavePage.versions: HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                BodyText { text: SaveTexts.age(v.age); }
+                MutedText { text: SaveTexts.reason(v.reason) + "  ·  " + SaveTexts.size(v.size-kb); }
+            }
+            ActionButton {
+                text: SavePage.restoring == i ? @tr("Really restore it?") : @tr("Restore");
+                kind: SavePage.restoring == i ? ButtonKind.danger : ButtonKind.secondary;
+                horizontal-stretch: 0;
+                clicked => {
+                    if SavePage.restoring == i {
+                        SavePage.restore(i);
+                    } else {
+                        SavePage.deleting = -1;
+                        SavePage.restoring = i;
+                    }
+                }
+            }
+            ActionButton {
+                text: SavePage.deleting == i ? @tr("Really delete it?") : @tr("Delete");
+                kind: SavePage.deleting == i ? ButtonKind.danger : ButtonKind.secondary;
+                horizontal-stretch: 0;
+                clicked => {
+                    if SavePage.deleting == i {
+                        SavePage.delete-version(i);
+                    } else {
+                        SavePage.restoring = -1;
+                        SavePage.deleting = i;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SavesSection inherits VerticalLayout {
+    spacing: Theme.space-5;
+    alignment: start;
+
+    if SavePage.open: GameDetail { }
+
+    if !SavePage.open: TitleText { text: @tr("Saves"); }
+    if !SavePage.open: MutedText {
+        text: @tr("Choose a game to see where its saves are and to go back to an older version.");
+        wrap: word-wrap;
+    }
+    if !SavePage.open: TextField {
+        text <=> SavePage.search;
+        placeholder: @tr("Search a game");
+        edited => { SavePage.search-edited(); }
+    }
+    if !SavePage.open: Panel {
+        if SavePage.games.length == 0: MutedText { text: @tr("No matching games."); }
+        for game[i] in SavePage.games: ListLine {
+            height: Theme.control-height;
+            activated => { SavePage.open-game(i); }
+            BodyText {
+                text: game.title;
+                horizontal-stretch: 1;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            MutedText {
+                text: Sources.name(game.source);
+                vertical-alignment: center;
+            }
+        }
+        if SavePage.truncated: MutedText {
+            text: @tr("More games match: type more letters to find yours.");
+            wrap: word-wrap;
+        }
+    }
+}
