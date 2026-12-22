@@ -165,7 +165,7 @@ Clique sur la ligne pour voir les solutions aux problèmes connus.
 
 Pour aller plus loin, les réglages se modifient aussi à la main dans `~/.config/lico/config.toml` (chaque réglage y est expliqué).
 
-## Participer au développement
+## Code source
 
 lico est écrit en Rust. Compilation, options de la ligne de commande et publication : [DEVELOPMENT.md](DEVELOPMENT.md).
 
