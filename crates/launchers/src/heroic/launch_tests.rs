@@ -1,3 +1,5 @@
+//! Tests of `HeroicLauncher`: command lines per store, Proton/Wine settings, offline retry.
+
 use std::collections::BTreeMap;
 
 use lico_core::testing::RecordingRunner;

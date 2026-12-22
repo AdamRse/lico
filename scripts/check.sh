@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Quality gate: format, lint, tests. Must pass before every commit (and in CI).
+# Quality gate: structure (headers, file size, doc links), format, lint, tests. Must pass before every commit (and in CI).
 # Quiet on success; prints the failing tool's output and exits non-zero on failure.
 set -uo pipefail
 
@@ -18,6 +18,7 @@ run() {
     fi
 }
 
+run "structure" scripts/check-structure.sh
 run "fmt" cargo fmt --all --check
 run "clippy" cargo clippy --workspace --all-targets --quiet -- -D warnings
 run "test" cargo test --workspace --quiet

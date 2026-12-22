@@ -8,18 +8,19 @@
 - Design patterns where they help (strategy via traits, registry, repository for DB access). No premature abstraction beyond that.
 
 ## Code readable by agents
-- Each module starts with a `//!` header (2–4 lines): purpose, main types, what it must not do. Agents read headers before bodies.
-- Small files (aim < 300 lines), one responsibility per module, explicit names, no clever macros.
+- Each file starts with a header (`//!`, `//` in Slint; 2–4 lines): first sentence = purpose (shown by `scripts/map.sh`), then main types and what it must not do. Agents read headers before bodies.
+- A new kind of extension, or a moved file: update `code-map.md`.
+- Small files (aim < 300 lines, 450 refused by `scripts/check-structure.sh`), one responsibility per module, explicit names, no clever macros.
 - Public items get a one-line `///` doc. Comments explain *why*, not *what*.
 
 ## Rust
 - Stable toolchain, latest edition. `cargo fmt`; `cargo clippy --all-targets -- -D warnings`.
 - Errors: `thiserror` in libraries, `anyhow` only in the binary. No `unwrap()`/`expect()` outside tests except proven invariants (comment why).
-- Concurrency: plain threads + channels. `tokio` only if justified in `decisions.md`.
+- Concurrency: plain threads + channels. `tokio` only if justified in `decisions/`.
 - Logging: `tracing` (`debug!` for detail, `info!` for lifecycle, `warn!/error!` with context).
 
 ## Resources (hard requirement)
-lico must stay very light: no polling loops (block on events/channels), lazy loading, image cache at display size, no background work when idle. Mention resource impact in `decisions.md` for any new dependency or thread.
+lico must stay very light: no polling loops (block on events/channels), lazy loading, image cache at display size, no background work when idle. Mention resource impact in `decisions/` for any new dependency or thread.
 
 ## UI
 - All user-facing strings through Slint `@tr(...)` (gettext), English source, French catalog required. After changing strings: `scripts/i18n.sh`, then translate the empty `msgstr` in `i18n/fr/LC_MESSAGES/*.po`. No hardcoded text.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # lico dedicated session, started by the display manager (Wayland session "lico.desktop"):
-# gamescope runs lico in console mode. Safety rules (see docs/ai/decisions.md D036):
+# gamescope runs lico in console mode. Safety rules (see docs/ai/decisions/session.md D036):
 # - the console autologin is one-shot: it is removed before anything else, so a crash or a
 #   failed start never loops back into this session;
 # - whatever ends gamescope (lico quits, emergency exit, crash), the next autologin goes back to

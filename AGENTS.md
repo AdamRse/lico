@@ -9,29 +9,30 @@ lico: Linux app that switches the PC between a gamepad-driven **console mode** a
 
 For any task that changes the repo:
 1. Read `docs/ai/workflow.md` and `docs/ai/conventions.md` (always).
-2. Pick in the map below the docs the task needs, then read only the code it touches.
+2. Find the files to change with `docs/ai/code-map.md`, pick in the map below the other docs the task needs, then read only the code it touches.
 3. Follow `workflow.md` from start to finish.
 
-A simple question: read what is needed to answer correctly, change nothing.
+A simple question: start from `code-map.md`, read what is needed to answer correctly, change nothing.
 
 ## Doc map (`docs/ai/`)
 | File | Content | Read when |
 |---|---|---|
 | `workflow.md` | Mandatory task protocol | Every task |
 | `conventions.md` | Code, tests, git, i18n rules | Every task |
-| `decisions.md` | Log of decisions made by agents | Search it for the area you touch, before changing an existing design choice; append yours |
+| `code-map.md` | Feature → files, how the UIs work, recipes ("add a setting", "add a source"…) | Any task that touches or explores the code |
+| `decisions/` | Why choices were made, one file per area (`README.md` = areas and rules) | Before changing an existing design choice: only the area's file; append yours |
 | `stack.md` | Technical decisions and architecture | The task touches architecture, a dependency, or how crates/backends fit together |
 | `design.md` | Graphic charter "Nocturne" | Any UI work |
 | `vision.md` | Goals and features | New feature, or doubt about the scope |
 | `release.md` | Versioning, packaging, CI release | Release/packaging work |
 | `backlog.md` | Bugs and ideas (beta → 1.0 → later), handoffs | The task is an entry, resumes a handoff, or the user reports a bug/idea |
 | `manual-tests.md` | Checks only the user can do, still pending | You touch an area listed there, or the user wants to run them |
-| `roadmap.md` | History: what steps 01–25 built, up to the beta | Not by default: only if the code, `decisions.md` and git history don't explain why something is as it is; then only the step concerned |
+| `roadmap.md` | History: what steps 01–25 built, up to the beta | Not by default: only if the code, `decisions/` and git history don't explain why something is as it is; then only the step concerned |
 
 ## Hard rules
 - Talk to the user **in French**. Code, comments, commits, AI docs: **English**.
 - Never read `docs/history/` (archived, outdated). `docs/design/*.html` is a human preview: don't read it, use `design.md`.
-- Decisions in `stack.md`/`design.md` are settled: don't change them without asking the user; log any approved change in `decisions.md`.
+- Decisions in `stack.md`/`design.md` are settled: don't change them without asking the user; log any approved change in `decisions/`.
 - Never commit if `scripts/check.sh` (fmt + clippy + tests) fails.
 - Test real behaviour yourself (run the app, drive it, read logs, screenshots); ask the user to test only what you cannot do or judge yourself.
 - Keep AI docs concise. When you change something a doc describes, update that doc in the same commit.

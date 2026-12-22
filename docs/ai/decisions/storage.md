@@ -1,0 +1,13 @@
+# Decisions — Config files, database, migrations
+
+## D011 — Config loading rules (2026-12-20, step 04)
+User choice: a broken section of `config.toml` falls back to its defaults alone (reported as `ConfigIssue`, logged); a TOML syntax error ignores the whole file. Sections use `deny_unknown_fields` so typos are reported instead of silently ignored. The file is never overwritten when invalid; `save` rewrites it without comments (desktop UI may switch to `toml_edit` if comments must survive). Default file = hand-written `default_config.toml`, a test guarantees it equals `Config::default()`. Deps: `serde`, `toml` 1.x (parse only at startup, no runtime cost), `tempfile` (tests).
+
+## D012 — Config contents (2026-12-20, step 04)
+`[sources]` is a map keyed by source id (new sources need no schema change). Input bindings are text names per action (keyboard names, gilrs button names), missing actions keep the device default; emergency exit default `Ctrl+Alt+Escape` (user choice). Emulator profiles: one file per emulator, id = file stem, built-in placeholders `{rom}` `{rom_dir}` `{rom_name}` plus `[vars]`; a disabled RetroArch example is written only when the folder is created (user choice). `general.start_mode` (default desktop) is the mode when no `--mode` is given. Config comments in English like the code.
+
+## D013 — Repositories in core, one SQLite connection (2026-12-20, step 05)
+Persistence goes through core traits (`GameRepository`, `PlayHistory`, `SaveRepository`, `ArtworkRepository`) so other crates test with `MemoryRepos`. `storage::Database` implements all of them on a single `Mutex<Connection>`: lico's DB work is tiny, a pool would cost memory for nothing. Rules stay in core: play totals via `PlayStats::from_sessions`, label keys via `label_key`; the DB also acts as the "manual" `SaveLocator` and the "user" `MetadataSource`. Dep: `rusqlite` 0.44 `bundled` (static SQLite, ~1 MB binary, no system lib needed).
+
+## D014 — Schema and migration rules (2026-12-20, step 05)
+Schema v1 (`0001_initial.sql`): STRICT tables, times in Unix ms, children `ON DELETE CASCADE` with their game (play history goes too). Label suppressions stored in `game_labels` with kind `suppressed`; labels table keyed by normalized key. Paths stored as UTF-8 text (non-UTF-8 paths are converted lossily). Each migration runs in one transaction with its `user_version`; before upgrading an existing DB a `VACUUM INTO` copy `lico.db.v<old>.bak` is written (one per version, no rotation needed). A DB from a newer lico is refused (`NewerSchema`) and lico stops with a clear error rather than risk damaging it.

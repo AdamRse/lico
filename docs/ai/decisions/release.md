@@ -1,0 +1,10 @@
+# Decisions — Licence, packaging, release pipeline
+
+## D004 — License PolyForm Noncommercial 1.0.0 (2026-12-20, step 01)
+Chosen by the user: code freely reusable except for commercial purposes. Not OSI open source, so Slint's GPL option is unusable: lico relies on the Slint Royalty-free license, which requires showing the "Made with Slint" attribution in the UI (task added to step 07). `LICENSE.md` keeps the `Required Notice:` line.
+
+## D015 — Release pipeline (2026-12-20, step 06)
+`scripts/package.sh` builds both packages (used by CI and locally); `release.yml` runs on a merged PR from `release/v*`, re-runs the quality gate and creates tag + release in one `gh release create`. GitHub's default branch is `master` while the local branch is `main` (it tracks `origin/master`), so both workflows accept `[main, master]` instead of renaming the remote branch. `.deb` dependencies are computed by cargo-deb (`$auto`). `install.sh` prefix: root → `/usr/local`, user → `~/.local` (user choice). Workspace lint `unsafe_code` is now `deny`, not `forbid`: Slint-generated code needs a local `allow`; our own code still cannot use `unsafe`.
+
+## D044 — Packaging: icon, udev rule, app id (2026-12-22, step 24)
+One scalable SVG icon (gamepad in the Nocturne gradient, no PNG sizes: KDE and GNOME render SVG). Both UIs set the Wayland app id `lico` (`ui_kit::set_app_id`) so the task bar finds `lico.desktop`. The udev rule goes to `/usr/lib/udev/rules.d` with both installers; it must sort before `73-seat-late.rules`, which applies `uaccess`. Maintainer scripts only reload udev and remove lico's own SDDM drop-in; menu and icon caches are left to dpkg triggers. The manual crash test kills lico from a system timer (`systemd-run`), and the failed-start test uses an invalid `GAMESCOPE_ARGS`: hiding gamescope would only select the fallback.

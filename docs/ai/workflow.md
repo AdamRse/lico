@@ -5,8 +5,8 @@ The task is the user's instruction in the discussion, or a `backlog.md` entry. S
 Work on `main` directly (release branches are created only by `scripts/release.sh`). You have no access to past conversations: everything you need is in the repo, everything the next agent needs must be in the repo.
 
 ## 1. Analyse
-- Pick the docs the task needs (map in `AGENTS.md`), then read only the files it concerns (module `//!` headers first, full files only if needed).
-- Check `decisions.md` for entries touching the same area. `roadmap.md` is history: open it only if that is not enough.
+- Locate the files with `code-map.md` and `scripts/map.sh <crate>`; read headers first, full files only if needed. Other docs: map in `AGENTS.md`.
+- Check the area's file in `decisions/`. `roadmap.md` is history: open it only if that is not enough.
 
 ## 2. Questions (form)
 - Ask all open questions at once, as a form (use the `AskUserQuestion` tool if available), **in French**.
@@ -40,7 +40,7 @@ Commit and push it. The next agent must be able to finish with only this block.
 ## 6. Finish
 1. Delete `outputs/**` and any temporary test script.
 2. If a backlog entry covers the task: delete it (a partly done entry keeps its `Handoff` sub-list instead). Bugs or ideas found on the way and not handled: offer them to the user for the backlog.
-3. `decisions.md`: append the technical choices you made (concise, with the why).
+3. `decisions/`: add the technical choices you made to the area's file (concise, with the why).
 4. Update any other doc you made outdated.
 5. Final commit, then `git push`.
 6. Reply to the user in French: what was done, what was not, and **how to see it**: exact commands (e.g. `cargo run -p app -- --windowed`) and where to look in the UI.
