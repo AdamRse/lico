@@ -36,7 +36,11 @@ impl Shell {
         let (placement, op) = self
             .placement
             .get()
-            .update(self.state.running.is_some(), overlay);
+            // Still starting: lico is the one on top.
+            .update(
+                self.state.running.is_some() && self.state.launch.is_none(),
+                overlay,
+            );
         self.placement.set(placement);
         let (Some(op), Some(ui)) = (op, self.ui.upgrade()) else {
             return;

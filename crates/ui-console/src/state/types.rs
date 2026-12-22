@@ -26,6 +26,7 @@ pub enum MenuItem {
     Library,
     Settings,
     QuitGame,
+    CancelLaunch,
     Desktop,
     Suspend,
     Reboot,
@@ -36,9 +37,24 @@ pub enum MenuItem {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Confirm {
     QuitGame,
+    /// Give up a game that is still starting.
+    CancelLaunch,
     Power(PowerAction),
     /// Restore the save version at this index of `State::versions`.
     Restore(usize),
+}
+
+/// Where the start of a game is at (loading screen).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaunchStep {
+    /// Work before the launch (save versions).
+    Preparing,
+    /// The store was asked; the game's process is not there yet.
+    Waiting,
+    /// The game's process runs, its window is not there yet.
+    Starting,
+    /// The user gave up: waiting for the game to stop.
+    Cancelling,
 }
 
 /// Open confirmation dialog; `confirm_focused` false = cancel button focused (safe default).

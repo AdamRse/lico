@@ -14,7 +14,7 @@ use lico_core::model::{GamepadSupport, PlayWith, SortOrder, Tag, VersionReason, 
 use crate::art::{self, ArtStore};
 use crate::generated::{ChipItem, ConsoleWindow, GameItem, PageInfo, PanelLine, TagItem};
 use crate::library::{Entry, Filter, Library, monogram};
-use crate::state::{Confirm, MenuItem, PanelItem, PanelKind, Screen, State, Zone};
+use crate::state::{Confirm, LaunchStep, MenuItem, PanelItem, PanelKind, Screen, State, Zone};
 
 /// Re-renders the window from `state`; `library_changed` rebuilds the card models.
 pub fn render(
@@ -53,6 +53,13 @@ pub fn render(
     if let Some(entry) = state.page.and_then(|i| state.library.entries.get(i)) {
         ui.set_page(page_info(entry, state, art, now));
     }
+    ui.set_launch_step(match state.launch {
+        None => 0,
+        Some(LaunchStep::Preparing) => 1,
+        Some(LaunchStep::Waiting) => 2,
+        Some(LaunchStep::Starting) => 3,
+        Some(LaunchStep::Cancelling) => 4,
+    });
     ui.set_menu_open(state.menu.is_some());
     if let Some(menu) = &state.menu {
         let items: Vec<i32> = menu.items.iter().map(|i| menu_code(*i)).collect();
@@ -67,6 +74,7 @@ pub fn render(
             Confirm::Power(PowerAction::Reboot) => 2,
             Confirm::Power(PowerAction::PowerOff) => 3,
             Confirm::Restore(_) => 4,
+            Confirm::CancelLaunch => 5,
         });
         ui.set_dialog_confirm_focused(dialog.confirm_focused);
     }
@@ -363,6 +371,7 @@ fn menu_code(item: MenuItem) -> i32 {
         MenuItem::Suspend => 4,
         MenuItem::Reboot => 5,
         MenuItem::PowerOff => 6,
+        MenuItem::CancelLaunch => 7,
     }
 }
 

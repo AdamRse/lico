@@ -13,6 +13,8 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 2. **Windows game with Proton** (backend checked by the agent on 2026-12-21 with `Ixion.exe` + GE-Proton: followed and closed; still to do through the editor UI): same with a `.exe` and *Lancer avec* = a detected Proton build (e.g. GE-Proton10-34); the first start creates `<data>/lico/prefixes/<id>`. A wrong runner path (*Autre Proton* = `/tmp/rien`) gives the error toast, not a crash.
 3. **Look of the editor**: the user reviews the form (mouse and keyboard) and the wording of the runner choices.
 
+4. **Loading screen** (D060; the agent checked a native and a Proton game, not Steam): start a Steam game from the console. Expected: « Steam prépare le jeu… », then « Le jeu démarre… », then the game; Steam's own small window must not end the loading screen long before the game. The user approves the look.
+
 ## Heroic
 1. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.
 

@@ -78,6 +78,8 @@ export global Theme {
     out property <length> control-height: console ? 56px * scale : 32px;
     out property <length> chip-height: console ? 44px * scale : 26px;
     out property <length> glyph-size: console ? 36px * scale : 20px;
+    out property <length> spinner-size: console ? 48px * scale : 24px;
+    out property <length> spinner-width: console ? 5px * scale : 3px;
     out property <length> card-width: console ? 200px * scale : 120px;
 
     // Focus: scale 1.09, lift 4 px, 2 px outline offset 3 px, halo blur 26 px.
@@ -95,6 +97,7 @@ export global Theme {
     out property <duration> duration-screen: 350ms;
     out property <duration> duration-press: 150ms;
     out property <duration> duration-fade: 400ms;
+    out property <duration> duration-spin: 1100ms; // one turn of the loading spinner
     out property <easing> easing-focus: cubic-bezier(0.2, 0.8, 0.3, 1.2);
     out property <easing> easing-out: ease-out;
 }

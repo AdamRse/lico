@@ -142,8 +142,10 @@ impl SteamGame {
         let deadline = Instant::now() + self.start_timeout;
         let mut phase = shared.phase();
         loop {
-            if *phase == Phase::Cancelled {
-                return Ok(None);
+            match *phase {
+                Phase::Cancelled => return Ok(None),
+                Phase::Running(pid) => return Ok(Some(pid)),
+                Phase::Starting => {}
             }
             if let Some(pid) = self.procs.find_app(&self.appid) {
                 *phase = Phase::Running(pid);
@@ -176,6 +178,10 @@ impl RunningProcess for SteamGame {
             Phase::Running(pid) => Some(pid),
             _ => None,
         }
+    }
+
+    fn wait_started(&mut self) -> CoreResult<()> {
+        self.wait_start().map(|_| ())
     }
 
     fn wait(&mut self) -> CoreResult<ExitStatus> {

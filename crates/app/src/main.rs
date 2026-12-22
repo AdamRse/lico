@@ -166,6 +166,7 @@ fn run_console(
         ),
         dedicated_session: startup.config.general.switch_mode
             == storage::config::SwitchMode::DedicatedSession,
+        start_timeout: std::time::Duration::from_secs(startup.config.general.game_start_timeout_s),
     };
     ui_console::run(
         services,

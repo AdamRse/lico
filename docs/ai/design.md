@@ -43,6 +43,7 @@ Rules: accent is reserved for focus and the main action (never decoration). Dest
 - Unfocused elements stay at full opacity (no dimming).
 - Durations: 250 ms for focus/state, 350 ms for screen transitions, 150 ms for presses. Easing: ease-out with slight overshoot for focus (`cubic-bezier(.2,.8,.3,1.2)`), plain ease-out elsewhere.
 - Artwork/background changes cross-fade (400 ms).
+- Work in progress the user waits for (game starting): `Spinner`, an `accent` arc on a `surface-2` ring, one turn in 1.1 s; removed as soon as the wait ends.
 - No decorative animation; nothing moves when idle (resource rule).
 
 ## Not allowed

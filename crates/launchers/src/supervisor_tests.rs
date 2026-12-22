@@ -60,6 +60,7 @@ fn next(events: &Receiver<GameEvent>) -> GameEvent {
 fn records_session_and_reports_end() {
     let s = setup(RecordingRunner::blocking(), WAIT);
     s.supervisor.launch(&game()).unwrap();
+    assert_eq!(next(&s.events), GameEvent::Launching(game().id));
     assert_eq!(next(&s.events), GameEvent::Started(game().id));
     assert_eq!(s.supervisor.running(), Some(game().id));
     assert_eq!(s.runner.spawned()[0].program, "/bin/game");
@@ -108,6 +109,7 @@ fn quit_terminates_without_kill_when_game_closes() {
     let s = setup(RecordingRunner::blocking(), Duration::from_millis(200));
     s.supervisor.launch(&game()).unwrap();
     next(&s.events);
+    next(&s.events);
     s.supervisor.quit().unwrap();
     assert!(matches!(
         next(&s.events),
@@ -125,6 +127,7 @@ fn stuck_game_is_killed_after_grace() {
     runner.ignore_terminate = true;
     let s = setup(runner, Duration::from_millis(100));
     s.supervisor.launch(&game()).unwrap();
+    next(&s.events);
     next(&s.events);
     s.supervisor.quit().unwrap();
     s.supervisor.quit().unwrap();

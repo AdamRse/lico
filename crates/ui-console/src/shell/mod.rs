@@ -1,17 +1,19 @@
 //! Console shell: creates the window, forwards input and game events to `State::handle` and shows
-//! the result. `events` = channel to the UI thread, `effects` = what actions do, `data` = what is
+//! the result. `events` = channel to the UI thread, `effects` = what actions do, `launch` = start
+//! and end of games, `data` = what is
 //! read from the repositories, `window` + `overlay` = window placement over a running game.
 
 mod data;
 mod effects;
 mod events;
+mod launch;
 mod overlay;
 mod window;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use input::{InputEvent, InputService, Modifiers, NavAction, RemoteCommand};
@@ -29,6 +31,7 @@ use crate::state::{Effect, State, Zone};
 use crate::view;
 use data::{load_entries, nas_states, views};
 use events::{UiEvent, forward, listen_nas};
+use launch::LaunchTimers;
 use overlay::Placement;
 
 /// Services the console needs.
@@ -69,6 +72,8 @@ pub struct ConsoleOptions {
     pub recent: Duration,
     /// Switch method from config (`true` = dedicated session).
     pub dedicated_session: bool,
+    /// Longest time the loading screen stays without seeing the game's window.
+    pub start_timeout: Duration,
 }
 
 /// Errors that stop the console UI.
@@ -99,7 +104,7 @@ pub fn run(
     forward(&ui, input_events, sender.clone(), UiEvent::Input);
     forward(&ui, game_events, sender.clone(), UiEvent::Game);
     forward(&ui, art_events, sender.clone(), UiEvent::Art);
-    listen_nas(&ui, &services, sender);
+    listen_nas(&ui, &services, sender.clone());
 
     let library = Library::with_views(
         load_entries(&services),
@@ -115,6 +120,8 @@ pub fn run(
         services,
         input,
         events: receiver,
+        sender,
+        launch_timers: LaunchTimers::new(options.start_timeout),
         toast_timer: Timer::default(),
         art: ArtStore::default(),
         placement: Rc::new(Cell::new(Placement::Normal)),
@@ -150,6 +157,10 @@ fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
         }
         !actions.is_empty()
     });
+    let s = Rc::clone(shell);
+    ui.on_window_active(move |active| s.borrow_mut().on_window_active(active));
+    let s = Rc::clone(shell);
+    ui.on_game_shown(move || s.borrow_mut().on_game_shown());
     let s = Rc::clone(shell);
     ui.on_clicked(move |zone, index| {
         let zone = match zone {
@@ -199,6 +210,9 @@ struct Shell {
     services: ConsoleServices,
     input: InputService,
     events: Receiver<UiEvent>,
+    /// For work done in other threads (starting a game).
+    sender: Sender<UiEvent>,
+    launch_timers: LaunchTimers,
     toast_timer: Timer,
     art: ArtStore,
     /// Window placement relative to the running game (see `overlay`).
@@ -303,30 +317,6 @@ impl Shell {
             InputEvent::GamepadDisconnected { id } => tracing::info!(id, "gamepad disconnected"),
             InputEvent::BatteryChanged { .. } => {}
         }
-    }
-
-    fn on_game(&mut self, event: GameEvent) {
-        if !matches!(event, GameEvent::Started(_)) {
-            self.quitting = false;
-        }
-        match event {
-            GameEvent::Started(id) => self.state.set_running(Some(id)),
-            GameEvent::Ended { game, played, code } => {
-                tracing::info!(%game, ?played, ?code, "game ended");
-                self.state.set_running(None);
-                if code.is_some_and(|c| c != 0) && played < Duration::from_secs(10) {
-                    self.toast(4, &code.unwrap_or_default().to_string());
-                }
-                self.reload();
-            }
-            GameEvent::Failed { game, error } => {
-                tracing::warn!(%game, error, "game failed");
-                self.state.set_running(None);
-                self.toast(2, &error);
-                self.reload();
-            }
-        }
-        self.render(false);
     }
 
     fn reload(&mut self) {

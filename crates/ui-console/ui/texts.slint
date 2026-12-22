@@ -59,7 +59,8 @@ export global Texts {
         Sources.name(chip.source)
     }
 
-    // Menu item codes: 0 library, 1 settings, 2 quit game, 3 desktop, 4 sleep, 5 restart, 6 shut down.
+    // Menu item codes: 0 library, 1 settings, 2 quit game, 3 desktop, 4 sleep, 5 restart, 6 shut down,
+    // 7 cancel the start of a game.
     public pure function menu-label(item: int) -> string {
         if item == 0 { return @tr("Library"); }
         if item == 1 { return @tr("Settings"); }
@@ -67,6 +68,7 @@ export global Texts {
         if item == 3 { return @tr("Back to desktop"); }
         if item == 4 { return @tr("Sleep"); }
         if item == 5 { return @tr("Restart"); }
+        if item == 7 { return @tr("Cancel the launch"); }
         @tr("Shut down")
     }
 
@@ -84,20 +86,30 @@ export global Texts {
         @tr("{n} day ago" | "{n} days ago" % days)
     }
 
-    // Dialog codes: 0 quit game, 1 sleep, 2 restart, 3 shut down, 4 restore a save version.
+    // Dialog codes: 0 quit game, 1 sleep, 2 restart, 3 shut down, 4 restore a save version,
+    // 5 cancel the start of a game.
     public pure function dialog-title(kind: int) -> string {
         if kind == 0 { return @tr("Quit the game?"); }
         if kind == 4 { return @tr("Restore this save version?"); }
+        if kind == 5 { return @tr("Cancel the launch?"); }
         if kind == 1 { return @tr("Put the PC to sleep?"); }
         if kind == 2 { return @tr("Restart the PC?"); }
         @tr("Shut down the PC?")
     }
 
+    // Also 6: cancel while the store starts the game (lico cannot take the request back).
     public pure function dialog-message(kind: int) -> string {
         if kind == 0 { return @tr("The game is asked to close; unsaved progress may be lost."); }
         if kind == 1 { return @tr("The game in progress stays open."); }
         if kind == 4 { return @tr("The current saves are kept as a new version first, so you can go back."); }
+        if kind == 5 { return @tr("The game will be stopped."); }
+        if kind == 6 { return @tr("The store has already been asked: the game may still open."); }
         @tr("Open games and applications will be closed.")
+    }
+
+    public pure function dialog-cancel(kind: int) -> string {
+        if kind == 5 { return @tr("Wait"); }
+        @tr("Cancel")
     }
 
     public pure function dialog-confirm(kind: int) -> string {
@@ -105,7 +117,17 @@ export global Texts {
         if kind == 1 { return @tr("Sleep"); }
         if kind == 2 { return @tr("Restart"); }
         if kind == 4 { return @tr("Restore"); }
+        if kind == 5 { return @tr("Stop"); }
         @tr("Shut down")
+    }
+
+    // Steps of a start: 1 preparing, 2 asked to the store, 3 process running, 4 cancelling.
+    public pure function launch-step(step: int, source: string) -> string {
+        if step == 1 { return @tr("Preparing the saves…"); }
+        if step == 2 { return @tr("{} is preparing the game…", Sources.name(source)); }
+        if step == 3 { return @tr("The game is starting…"); }
+        if step == 4 { return @tr("Cancelling…"); }
+        ""
     }
 
     // Toast codes: 1 another game runs, 2 launch failed, 3 power action failed, 4 game crashed,

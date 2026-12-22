@@ -1,0 +1,88 @@
+// Loading screen shown while a game starts: its artwork over the whole window, title, spinner and
+// current step. Covers the other screens; Rust decides when it goes away (`step` back to 0).
+
+import { Theme, HeroText, BodyText, GameCard, HintBar, Spinner } from "@lico-ui";
+import { PageInfo } from "game-page.slint";
+import { Texts } from "texts.slint";
+
+export component LaunchScreen inherits Rectangle {
+    // The game being started (the one of the game page).
+    in property <PageInfo> info;
+    // Codes of `Texts.launch-step`; 0 = no start in progress.
+    in property <int> step;
+
+    background: Theme.bg;
+    opacity: root.step > 0 ? 1 : 0;
+    animate opacity { duration: Theme.duration-screen; easing: Theme.easing-out; }
+    visible: self.opacity > 0.01;
+
+    // Nothing underneath can be clicked.
+    TouchArea { }
+
+    if root.info.hero.width > 0: Image {
+        width: root.width;
+        height: root.height;
+        source: root.info.hero;
+        image-fit: cover;
+        opacity: Theme.hero-opacity;
+    }
+
+    Rectangle {
+        width: root.width;
+        height: root.height;
+        background: Theme.hero-fade;
+    }
+
+    // At the bottom, where the artwork has faded: it often holds the game's logo in the middle.
+    VerticalLayout {
+        alignment: root.info.hero.width > 0 ? end : center;
+        spacing: Theme.space-6;
+        padding: Theme.space-7 * 2;
+        padding-bottom: Theme.space-7 * 2.5;
+
+        // Without wide artwork, the card tells which game it is.
+        if root.info.hero.width == 0: HorizontalLayout {
+            alignment: center;
+            GameCard {
+                width: Theme.card-width * 1.4;
+                title: "";
+                monogram: root.info.monogram;
+                artwork: root.info.artwork;
+                focused: false;
+            }
+        }
+
+        HeroText {
+            text: root.info.title;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-5;
+
+            Rectangle {
+                width: Theme.spinner-size;
+                height: Theme.spinner-size;
+                if root.step > 0: Spinner { }
+            }
+
+            BodyText {
+                text: Texts.launch-step(root.step, root.info.source);
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    HintBar {
+        x: Theme.space-7;
+        y: root.height - self.height - Theme.space-5;
+        width: root.width - 2 * Theme.space-7;
+        visible: root.step != 4;
+        hints: [
+            { glyph: "B", label: @tr("Cancel the launch") },
+            { glyph: "Start", label: @tr("Menu") },
+        ];
+    }
+}

@@ -26,3 +26,10 @@ User choices: desktop editor with ready-made templates; clean titles (`(…)`/`[
 
 ## D059 — System libxkbcommon preloaded for Proton (2026-12-22, B06)
 Proton outside Steam's container puts its own libraries first (`LD_LIBRARY_PATH`); its old `libxkbcommon.so.0` stops the system's SDL 3 from loading (`version V_1.10.0 not found`, then "Failed loading SDL3 library." in `last-game.log`). Wine reads evdev gamepads through SDL only, so games saw none. `launchers::proton` adds the system's 64-bit copy to `LD_PRELOAD` for every Proton launch (Heroic stores and store-less); not found = no change. Checked with REANIMAL and a virtual pad: A works in its menus. Rejected: umu / Steam runtime (D027).
+
+## D060 — Loading screen while a game starts (2026-12-22, B04)
+User choices: full-screen loading screen with a spinner and the current step; B cancels (always confirmed). "Quit game" exists only once the game is there. Steps: saves being copied (the launch now runs in a thread, the UI used to freeze), store asked (`GameEvent::Launching`, visible with Steam only), process running (`Started`, after `RunningProcess::wait_started`), cancelling.
+- **"There" = lico's window lost the focus for 1 s** while the game's process runs. Works on any compositor, event-driven, no new dependency. Checked in a virtual Plasma and a headless gamescope; REANIMAL (Proton): 24 s, no earlier window. Rejected: asking KWin or gamescope (one way per compositor, and KWin can only answer through a D-Bus service of ours).
+- Focus never lost: the screen goes away after `game_start_timeout_s`. A launcher window that takes the focus counts as the game.
+- Gamepad: ignored by lico as soon as it loses the focus, so B is not received twice.
+- Cancelling a Steam game before its process exists only stops lico's wait: Steam cannot be asked to forget it, and the dialog says so. Proton ignores SIGTERM while starting, so cancelling can take `quit_game_timeout_s`.

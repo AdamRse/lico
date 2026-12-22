@@ -33,6 +33,11 @@ pub trait ProcessControl: Send + Sync {
 pub trait RunningProcess: Send {
     /// OS process id, if there is a single known process.
     fn pid(&self) -> Option<u32>;
+    /// Blocks until the game's own process exists (at once unless another program starts it) or
+    /// the start was cancelled. Same thread as `wait`, before it.
+    fn wait_started(&mut self) -> CoreResult<()> {
+        Ok(())
+    }
     /// Blocks until the game really ended (call from a dedicated thread, never the UI thread).
     fn wait(&mut self) -> CoreResult<ExitStatus>;
     /// Handle to stop the game ("quit game").

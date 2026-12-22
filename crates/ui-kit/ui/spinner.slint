@@ -1,0 +1,36 @@
+// Loading spinner: an accent arc turning on a faint ring. Animated, so instantiate it only while
+// something is really in progress (`if`), never hidden.
+
+import { Theme } from "theme.slint";
+
+export component Spinner inherits Rectangle {
+    width: Theme.spinner-size;
+    height: self.width;
+
+    Rectangle {
+        border-radius: self.width / 2;
+        border-width: Theme.spinner-width;
+        border-color: Theme.surface-2;
+    }
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: Theme.accent;
+        stroke-width: Theme.spinner-width;
+        stroke-line-cap: round;
+        // Half the stroke stays inside the item, like the ring's border.
+        private property <float> r: 50 - 50 * (Theme.spinner-width / Theme.spinner-size);
+        private property <angle> turn: 360deg * mod(animation-tick() / Theme.duration-spin, 1);
+        MoveTo { x: 50 + r * cos(turn); y: 50 + r * sin(turn); }
+        ArcTo {
+            x: 50 + r * cos(turn + 100deg);
+            y: 50 + r * sin(turn + 100deg);
+            radius-x: r;
+            radius-y: r;
+            sweep: true;
+        }
+    }
+}

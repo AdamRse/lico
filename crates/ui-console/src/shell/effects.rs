@@ -1,10 +1,9 @@
-//! Carries out the `Effect`s of the state machine through the services (launch, quit, power,
+//! Carries out the `Effect`s of the state machine through the services (quit, power,
 //! labels, saves, settings) and shows failures as toasts.
 
 use std::time::Duration;
 
-use lico_core::model::GameId;
-use lico_core::model::gamepad;
+use lico_core::model::{GameId, gamepad};
 use lico_core::services::{edit_game, set_label};
 use slint::TimerMode;
 
@@ -77,18 +76,6 @@ impl Shell {
         }
         self.input
             .set_navigation_paused(self.state.navigation_paused());
-    }
-
-    fn launch(&mut self, id: &GameId) {
-        let Some(entry) = self.state.library.position(id) else {
-            return;
-        };
-        let game = self.state.library.entries[entry].game.clone();
-        tracing::info!(game = %game.id, title = game.title, "launching");
-        match self.services.control.launch(&game) {
-            Ok(()) => self.state.set_running(Some(game.id)),
-            Err(err) => self.toast(2, &err.to_string()),
-        }
     }
 
     /// Puts a save version back, unless the game is running (it would overwrite it).

@@ -8,8 +8,13 @@ use super::{Confirm, Dialog, Effect, Menu, MenuItem, Screen, State};
 impl State {
     /// Opens the global menu (also from a remote `menu` command).
     pub fn open_menu(&mut self) {
-        let mut items = vec![MenuItem::Library, MenuItem::Settings];
-        if self.running.is_some() {
+        // The loading screen covers the others: no point in offering them.
+        let mut items = if self.launch.is_some() {
+            vec![MenuItem::CancelLaunch]
+        } else {
+            vec![MenuItem::Library, MenuItem::Settings]
+        };
+        if self.running.is_some() && self.launch.is_none() {
             items.push(MenuItem::QuitGame);
         }
         items.extend([
@@ -36,6 +41,7 @@ impl State {
                     self.menu = None;
                     return match dialog.kind {
                         Confirm::QuitGame => vec![Effect::QuitGame],
+                        Confirm::CancelLaunch => self.cancel_launch(),
                         Confirm::Power(p) => vec![Effect::Power(p)],
                         Confirm::Restore(i) => {
                             self.panel = None;
@@ -92,6 +98,7 @@ impl State {
                 }
             }
             MenuItem::QuitGame => self.dialog = confirm(Confirm::QuitGame),
+            MenuItem::CancelLaunch => self.dialog = confirm(Confirm::CancelLaunch),
             MenuItem::Desktop => return vec![Effect::Exit],
             MenuItem::Suspend => self.dialog = confirm(Confirm::Power(PowerAction::Suspend)),
             MenuItem::Reboot => self.dialog = confirm(Confirm::Power(PowerAction::Reboot)),

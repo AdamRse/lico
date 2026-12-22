@@ -7,6 +7,7 @@ import { GameItem, ChipItem, TagItem, Texts } from "texts.slint";
 import { SidePanel, PanelLine } from "side-panel.slint";
 import { LibraryScreen } from "library.slint";
 import { GamePage, PageInfo } from "game-page.slint";
+import { LaunchScreen } from "launch.slint";
 import { GuideMenu } from "menu.slint";
 import { SettingsScreen } from "settings.slint";
 
@@ -45,6 +46,8 @@ export component ConsoleWindow inherits Window {
     in property <int> focus-index;
     in property <string> running-title;
     in property <PageInfo> page;
+    // Start of a game: codes of `Texts.launch-step`, 0 = none.
+    in property <int> launch-step;
     in property <bool> panel-open;
     // 0 sort and filter, 1 options of the game, 2 save versions.
     in property <int> panel-kind;
@@ -54,7 +57,7 @@ export component ConsoleWindow inherits Window {
     in property <[int]> menu-items;
     in property <int> menu-index;
     in property <bool> dialog-open;
-    // 0 quit game, 1 sleep, 2 restart, 3 shut down.
+    // Codes of `Texts.dialog-title`.
     in property <int> dialog-kind;
     in property <bool> dialog-confirm-focused;
     in property <bool> toast-shown;
@@ -72,6 +75,10 @@ export component ConsoleWindow inherits Window {
     callback menu-clicked(int /* index */);
     callback menu-close-clicked();
     callback dialog-clicked(bool /* confirm */);
+    // The window got or lost the focus.
+    callback window-active(bool);
+    // The game being started is considered on screen (timers of `shell/launch.rs`).
+    callback game-shown();
     // Wakes Rust up to process queued events (called from other threads via the event loop).
     callback pump();
 
@@ -85,6 +92,8 @@ export component ConsoleWindow inherits Window {
 
     forward-focus: keys;
     keys := FocusScope {
+        // The only element taking the focus: it loses it only when the window does.
+        changed has-focus => { root.window-active(self.has-focus); }
         key-pressed(event) => {
             if root.key(event.text, event.modifiers.control, event.modifiers.alt,
                 event.modifiers.shift, event.modifiers.meta) {
@@ -138,6 +147,13 @@ export component ConsoleWindow inherits Window {
         close-clicked => { root.panel-clicked(-1); }
     }
 
+    LaunchScreen {
+        width: root.width;
+        height: root.height;
+        info: root.page;
+        step: root.launch-step;
+    }
+
     GuideMenu {
         open: root.menu-open;
         items: root.menu-items;
@@ -148,7 +164,8 @@ export component ConsoleWindow inherits Window {
 
     if root.dialog-open: ConfirmDialog {
         title: Texts.dialog-title(root.dialog-kind);
-        message: Texts.dialog-message(root.dialog-kind);
+        message: Texts.dialog-message(root.dialog-kind == 5 && root.launch-step == 2 ? 6 : root.dialog-kind);
+        cancel-text: Texts.dialog-cancel(root.dialog-kind);
         confirm-text: Texts.dialog-confirm(root.dialog-kind);
         destructive: root.dialog-kind != 1 && root.dialog-kind != 4;
         focused-button: root.dialog-confirm-focused ? 1 : 0;

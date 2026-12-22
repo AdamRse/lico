@@ -1,8 +1,9 @@
 //! Console navigation state machine. `State::handle` turns a `NavAction` into focus changes and
 //! `Effect`s for the shell. This file: the state, the dispatch, the game page and settings
-//! screens; `library` = library screen, `menu` = Guide menu and dialog, `panel` = side panels,
+//! screens; `launch` = game being started, `library` = library screen, `menu` = Guide menu and dialog, `panel` = side panels,
 //! `types` = vocabulary. Pure logic (no Slint, no I/O) so every path is unit-tested.
 
+mod launch;
 mod library;
 mod menu;
 mod panel;
@@ -15,7 +16,7 @@ use lico_core::model::{GameId, SaveVersion, SyncState};
 
 use crate::library::Library;
 pub use types::{
-    Confirm, Dialog, Effect, Menu, MenuItem, Panel, PanelItem, PanelKind, Screen, Zone,
+    Confirm, Dialog, Effect, LaunchStep, Menu, MenuItem, Panel, PanelItem, PanelKind, Screen, Zone,
 };
 
 /// Cards per grid line (user choice, step 09).
@@ -34,7 +35,12 @@ pub struct State {
     pub panel: Option<Panel>,
     pub menu: Option<Menu>,
     pub dialog: Option<Dialog>,
+    /// Game started from lico, from the moment it is asked until it ended.
     pub running: Option<GameId>,
+    /// Where the start of `running` is at; `None` once its window is there.
+    pub launch: Option<LaunchStep>,
+    /// lico's window has the focus (a game's window takes it).
+    pub window_active: bool,
     /// Settings screen: console mode uses the dedicated session (else on top of the desktop).
     pub dedicated_session: bool,
     /// Save versions of the game page's game, newest first (versions panel).
@@ -56,6 +62,8 @@ impl State {
             menu: None,
             dialog: None,
             running: None,
+            launch: None,
+            window_active: true,
             dedicated_session: true,
             versions: Vec::new(),
             nas: None,
@@ -104,6 +112,9 @@ impl State {
             self.open_menu();
             return Vec::new();
         }
+        if self.launch.is_some() {
+            return self.handle_launching(action);
+        }
         if self.panel.is_some() {
             return self.handle_panel(action);
         }
@@ -112,26 +123,6 @@ impl State {
             Screen::Game => self.handle_page(action),
             Screen::Settings => self.handle_settings(action),
         }
-    }
-
-    /// The running game changed (started, ended). Closes a now pointless "quit game" dialog.
-    pub fn set_running(&mut self, game: Option<GameId>) {
-        self.running = game;
-        if self.running.is_none() && self.dialog.map(|d| d.kind) == Some(Confirm::QuitGame) {
-            self.dialog = None;
-        }
-        if self.menu.is_some() {
-            let index = self.menu.as_ref().map_or(0, |m| m.index);
-            self.open_menu();
-            if let Some(menu) = &mut self.menu {
-                menu.index = index.min(menu.items.len() - 1);
-            }
-        }
-    }
-
-    /// Whether gamepad navigation should be paused (a game runs and lico shows no overlay).
-    pub fn navigation_paused(&self) -> bool {
-        self.running.is_some() && self.menu.is_none() && self.dialog.is_none()
     }
 
     /// Settings screen: one line (switch method), changed with Left/Right/Confirm.
@@ -210,5 +201,7 @@ impl State {
 
 #[cfg(test)]
 mod hidden_tests;
+#[cfg(test)]
+mod launch_tests;
 #[cfg(test)]
 mod tests;

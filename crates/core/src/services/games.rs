@@ -10,7 +10,9 @@ use crate::model::{Game, GameId};
 /// What happened to the running game.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameEvent {
-    /// The game process was started.
+    /// The launcher accepted the game; its process may not exist yet (Steam starts it itself).
+    Launching(GameId),
+    /// The game's process exists (its window may still take a while).
     Started(GameId),
     /// The game ended (by itself or after "quit game"); `played` was added to its play time.
     Ended {

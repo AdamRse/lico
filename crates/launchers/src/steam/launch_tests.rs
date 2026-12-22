@@ -89,6 +89,8 @@ fn asks_steam_silently_and_follows_the_reaper() {
         }
         t.end();
     });
+    game.wait_started().unwrap();
+    assert_eq!(game.pid(), Some(4242));
     assert_eq!(game.wait().unwrap().code, None);
     ender.join().unwrap();
     assert_eq!(game.pid(), Some(4242));

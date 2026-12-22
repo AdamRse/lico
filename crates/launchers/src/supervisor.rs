@@ -109,8 +109,8 @@ impl GameControl for GameSupervisor {
             ended: Some(ended_rx),
         });
         drop(running);
-        tracing::info!(game = %game.id, "game started");
-        self.inner.send(GameEvent::Started(game.id.clone()));
+        tracing::info!(game = %game.id, "game launched");
+        self.inner.send(GameEvent::Launching(game.id.clone()));
         let inner = Arc::clone(&self.inner);
         let played = game.clone();
         let spawned = std::thread::Builder::new()
@@ -167,7 +167,10 @@ fn watch(
     mut session: PlaySession,
     ended: Sender<()>,
 ) {
-    let result = process.wait();
+    let result = process.wait_started().and_then(|()| {
+        inner.send(GameEvent::Started(session.game.clone()));
+        process.wait()
+    });
     session.finish(inner.clock.now());
     inner.record(&session);
     inner.running().take();
