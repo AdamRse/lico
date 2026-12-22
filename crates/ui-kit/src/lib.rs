@@ -17,6 +17,15 @@ impl fmt::Display for UnknownLanguage {
 
 impl std::error::Error for UnknownLanguage {}
 
+/// Freedesktop application id: the name of the installed `lico.desktop` entry.
+const APP_ID: &str = "lico";
+
+/// Ties the windows to `lico.desktop` (icon and name in the task bar). To be called after the
+/// first component is created and before it is shown.
+pub fn set_app_id() -> Result<(), slint::PlatformError> {
+    slint::set_xdg_app_id(APP_ID)
+}
+
 /// Selects the UI language among the catalogs bundled at build time (`i18n/<lang>/`).
 /// `pt_BR` falls back to `pt`; `en` selects the source strings. Slint requires this to be
 /// called after the first component is created.

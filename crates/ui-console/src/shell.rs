@@ -97,6 +97,7 @@ pub fn run(
     art_events: Receiver<Vec<GameArt>>,
 ) -> Result<(), ConsoleError> {
     let ui = ConsoleWindow::new()?;
+    ui_kit::set_app_id()?;
     if let Err(err) = ui_kit::select_language(&options.language) {
         tracing::warn!(%err, "UI stays in English");
     }

@@ -9,7 +9,7 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Replaces the 
 - `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
 
 ## Bugs
-_None yet._
+- **B01** (2026-12-22) `/etc/sddm.conf` overrides lico's autologin — SDDM reads that file after `/etc/sddm.conf.d/`, so an `[Autologin]` section there makes the dedicated session fail (the desktop comes back). Only documented in the README; `SddmBackend::missing` could detect it and use the fallback.
 
 ## Ideas
 - **I01** (2026-12-21) Emulator updates — keep recent / in-development emulators up to date from lico where possible (Flatpak: `flatpak update <id>`; AppImages and others: research), else show how to update by hand; some emulators update themselves. More templates as emulators appear (one file in `crates/storage/templates/emulators`). See `decisions.md` D029. Decide with the user (form); test the update path on one Flatpak emulator. (Was roadmap step 26.)

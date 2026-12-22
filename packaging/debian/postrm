@@ -1,0 +1,14 @@
+#!/bin/sh
+# Removes lico's one-shot SDDM autologin if one is left, so the next login is the user's own.
+# User data (~/.config/lico, ~/.local/share/lico) is never touched.
+set -e
+case "$1" in
+    remove | purge)
+        rm -f /etc/sddm.conf.d/zz-lico.conf /etc/sddm.conf.d/zz-lico.conf.tmp
+        if [ -d /run/udev ] && command -v udevadm >/dev/null 2>&1; then
+            udevadm control --reload || true
+        fi
+        ;;
+esac
+#DEBHELPER#
+exit 0

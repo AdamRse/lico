@@ -1,0 +1,9 @@
+#!/bin/sh
+# Applies the gamepad rule to the pads already plugged in (menu and icon caches: dpkg triggers).
+set -e
+if [ "$1" = "configure" ] && [ -d /run/udev ] && command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload || true
+    udevadm trigger --subsystem-match=input --action=change || true
+fi
+#DEBHELPER#
+exit 0

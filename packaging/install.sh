@@ -3,7 +3,7 @@
 # Installs or upgrades lico in place; never touches user data (~/.config/lico, ~/.local/share/lico).
 # Usage: ./install.sh [--prefix DIR] [--uninstall]
 #   Default prefix: /usr/local when run as root (sudo), ~/.local otherwise.
-#   As root it also installs the dedicated console session (SDDM, gamescope).
+#   As root it also installs the dedicated console session (SDDM, gamescope) and the gamepad udev rule.
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -52,20 +52,42 @@ fi
 bin="$prefix/bin/lico"
 doc="$prefix/share/doc/lico"
 launcher="$prefix/share/applications/lico.desktop"
+icon="$prefix/share/icons/hicolor/scalable/apps/lico.svg"
 libdir="$prefix/lib/lico"
-# System files of the dedicated session: fixed paths, the display manager and polkit only look there.
+# System files: fixed paths, the display manager, polkit and udev only look there.
 session_file="/usr/share/wayland-sessions/lico.desktop"
 policy="/usr/share/polkit-1/actions/org.lico.session.policy"
 autostart="/etc/xdg/autostart/lico-session-restore.desktop"
 dropin="/etc/sddm.conf.d/zz-lico.conf"
+udev_rule="/usr/lib/udev/rules.d/70-lico-gamepads.rules"
+
+reload_udev() {
+    if [ -d /run/udev ] && command -v udevadm >/dev/null 2>&1; then
+        udevadm control --reload || true
+        udevadm trigger --subsystem-match=input --action=change || true
+    fi
+}
+
+# Refreshes the menu and icon caches where the desktop uses them (missing tools are fine).
+refresh_caches() {
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database -q "$prefix/share/applications" 2>/dev/null || true
+    fi
+    if [ -f "$prefix/share/icons/hicolor/icon-theme.cache" ] &&
+        command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -q -t -f "$prefix/share/icons/hicolor" 2>/dev/null || true
+    fi
+}
 
 if [ "$action" = "uninstall" ]; then
-    rm -f "$bin" "$launcher"
+    rm -f "$bin" "$launcher" "$icon"
     rm -rf "$doc"
     if [ "$(id -u)" -eq 0 ]; then
         rm -rf "$libdir"
-        rm -f "$session_file" "$policy" "$autostart" "$dropin"
+        rm -f "$session_file" "$policy" "$autostart" "$dropin" "$dropin.tmp" "$udev_rule"
+        reload_udev
     fi
+    refresh_caches
     echo "lico removed from $prefix (your settings and library are kept)."
     exit 0
 fi
@@ -95,6 +117,21 @@ if [ -f "$here/lico.desktop" ]; then
     chmod 644 "$launcher"
 fi
 
+if [ -f "$here/lico.svg" ]; then
+    mkdir -p "$(dirname "$icon")"
+    cp "$here/lico.svg" "$icon"
+    chmod 644 "$icon"
+fi
+refresh_caches
+
+# Gamepad access rule (root only).
+if [ "$(id -u)" -eq 0 ] && [ -f "$here/70-lico-gamepads.rules" ]; then
+    mkdir -p "$(dirname "$udev_rule")"
+    cp "$here/70-lico-gamepads.rules" "$udev_rule"
+    chmod 644 "$udev_rule"
+    reload_udev
+fi
+
 # Dedicated console session (root only); paths inside the files follow the prefix.
 if [ -d "$here/session" ]; then
     if [ "$(id -u)" -eq 0 ]; then
@@ -108,7 +145,8 @@ if [ -d "$here/session" ]; then
         sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/org.lico.session.policy" > "$policy"
         sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/lico-session-restore.desktop" > "$autostart"
         chmod 644 "$session_file" "$policy" "$autostart"
-        command -v gamescope >/dev/null 2>&1 ||
+        # sudo may leave /usr/games (Debian, Ubuntu) out of the PATH.
+        command -v gamescope >/dev/null 2>&1 || [ -x /usr/games/gamescope ] ||
             echo "Note: install gamescope to use the dedicated console session (else lico runs fullscreen on the desktop)."
     else
         echo "Note: run as root (sudo) to also install the dedicated console session."

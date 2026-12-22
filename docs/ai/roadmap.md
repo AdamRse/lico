@@ -28,8 +28,8 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 21 | Save versioning | DONE |
 | 22 | NAS backend (rsync/SSH) | DONE |
 | 23 | NAS sync features | DONE |
-| 24 | Packaging complete | TODO |
-| 25 | Beta release 0.9.0 | TODO |
+| 24 | Packaging complete | PARTIAL |
+| 25 | Beta release 0.9.0 | PARTIAL |
 
 After step 25 the roadmap is closed: fixes and new features until 1.0 (and after) live in `backlog.md`.
 
@@ -234,15 +234,21 @@ Result: user choices: one PC (the NAS is a backup and a store), saves as the com
 ## Phase 6 — Delivery
 
 ### 24 — Packaging complete
-Status: TODO · Depends: 06, 18 · Read: `release.md`
+Status: PARTIAL · Depends: 06, 18 · Read: `release.md`
 - `.deb`: binary, session file, launcher script, udev rule `packaging/70-lico-gamepads.rules` (to `/usr/lib/udev/rules.d/`, user choice in step 08), desktop entries, icons; in-place upgrade keeps user data.
 - `install.sh`: same content, install/upgrade/uninstall.
 Done when: install, upgrade and uninstall tested on the real machine.
+Handoff (2026-12-22):
+- Done: `.deb` and `install.sh` ship the icon (`packaging/lico.svg`), the udev rule and the cleanup on removal (`packaging/debian/`); windows use the app id `lico`. Install, upgrade from the published v0.1.1, uninstall and purge checked in Ubuntu 26.10 containers (user data kept, nothing left).
+- Remaining: test 1 of `scripts/beta-tests.sh` on the real machine (needs the user's sudo password), then DONE.
 
 ### 25 — Beta release 0.9.0
-Status: TODO · Depends: all · Read: `vision.md`, `release.md`, `manual-tests.md`
+Status: PARTIAL · Depends: all · Read: `vision.md`, `release.md`, `manual-tests.md`
 - With the user: run the pending manual tests of steps 18 and 19 (dedicated session switch, Guide menu over a game); fix what fails. Other pending manual tests stay for later (`backlog.md`).
 - French user README (install, usage, troubleshooting, emergency exit), stating it is a beta.
 - Release `0.9.0` via `scripts/release.sh 0.9` (0.x versions are published as GitHub pre-releases).
 - Close the roadmap: point `AGENTS.md` and `workflow.md` to `backlog.md` only.
 Done when: steps 18–19 manual tests pass and the 0.9.0 pre-release is published.
+Handoff (2026-12-22):
+- Done: beta README; guided test script `scripts/beta-tests.sh` (covers steps 18–19 of `manual-tests.md` and step 24).
+- Remaining: (1) the user runs the script (`dist/*.deb` must exist: `scripts/package.sh`); (2) read `outputs/beta-tests/` (`report.txt`, `testN.log`), fix failures; (3) delete the script and the step 18–19 entries of `manual-tests.md`; (4) close the roadmap (`AGENTS.md`, `workflow.md` → `backlog.md`), commit, push; (5) `scripts/release.sh 0.9`, the user merges the PR, check the pre-release.

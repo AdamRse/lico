@@ -85,6 +85,7 @@ pub fn run(
     events: Receiver<InputEvent>,
 ) -> Result<DesktopExit, DesktopError> {
     let ui = DesktopWindow::new()?;
+    ui_kit::set_app_id()?;
     if let Err(err) = ui_kit::select_language(&options.language) {
         tracing::warn!(%err, "UI stays in English");
     }

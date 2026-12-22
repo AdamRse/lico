@@ -7,20 +7,75 @@ lico transforme un PC Linux (KDE Plasma en priorité) en console de jeu à la de
 
 Jeux pris en charge : Steam, Heroic (Epic/GOG/Amazon), émulateurs et leurs ROM, jeux sans boutique (natifs ou Wine). lico gère aussi les sauvegardes de jeux et leur copie sur un NAS.
 
-> Projet en cours de développement : pour l'instant seule la base technique existe.
+> **Version bêta (0.9)** : tout fonctionne en principe, mais des bugs sont probables. Garde une copie de tes sauvegardes importantes et signale les problèmes dans les [Issues](https://github.com/AdamRse/lico/issues).
 
-## Compiler et lancer
+## Installer
 
-Prérequis : [Rust](https://rustup.rs) (la bonne version est installée automatiquement grâce à `rust-toolchain.toml`).
+Télécharge la dernière version dans [Releases](https://github.com/AdamRse/lico/releases) (PC 64 bits, Ubuntu/Kubuntu 24.04 ou plus récent, ou distribution équivalente).
+
+**Ubuntu, Kubuntu, Debian** : le paquet `.deb`.
 
 ```sh
-cargo build                                  # compiler
-cargo test                                   # lancer les tests
-cargo run -p app -- --help                   # afficher les options
-cargo run -p app -- --windowed --mode console --demo   # mode console avec de faux jeux
+sudo apt install ./lico_*_amd64.deb
 ```
 
-Avant chaque commit, `scripts/check.sh` vérifie le formatage, l'analyse `clippy` et les tests (la même vérification tourne sur GitHub à chaque push). Pour la lancer automatiquement à chaque commit : `scripts/install-hooks.sh`.
+**Autres distributions** : l'archive `.tar.gz`.
+
+```sh
+tar xzf lico-*-linux.tar.gz
+cd lico-*-linux
+sudo ./install.sh
+```
+
+Sans `sudo`, `./install.sh` installe lico pour toi seul (`~/.local`), mais sans la session console dédiée ni la règle d'accès aux manettes.
+
+Pour la session console dédiée, il faut aussi **gamescope** (`sudo apt install gamescope` si ton système le propose) et l'écran de connexion **SDDM** (celui de KDE). Sans eux, lico s'ouvre en plein écran par-dessus le bureau.
+
+**Mettre à jour** : installe la nouvelle version de la même façon, par-dessus l'ancienne. Bibliothèque, réglages et sauvegardes sont conservés.
+
+**Désinstaller** : `sudo apt remove lico`, ou `sudo ./install.sh --uninstall`. Tes données restent dans `~/.config/lico` et `~/.local/share/lico` ; supprime ces dossiers si tu n'en veux plus.
+
+## Utiliser
+
+1. Ouvre **lico** depuis le menu des applications. Les jeux Steam et Heroic installés apparaissent tout seuls dans *Bibliothèque*.
+2. Ajoute ce qui manque : *Ajouter un jeu sans boutique*, *Émulateurs*, *NAS*.
+3. Clique *Passer en mode console*. Avec la session dédiée, **les applications ouvertes se ferment** : enregistre ton travail avant.
+4. Pour revenir : bouton **Guide** (logo Xbox) puis *Revenir au bureau*.
+
+| Manette | Clavier | Action |
+|---|---|---|
+| Croix / stick | Flèches | Se déplacer |
+| Ⓐ | Entrée | Ouvrir, valider |
+| Ⓑ | Échap | Retour |
+| Ⓧ | O | Options (versions des sauvegardes sur la page d'un jeu) |
+| Ⓨ | F | Trier et filtrer |
+| LB / RB | Page préc. / suiv. | Changer de filtre |
+| Guide ou Start | Tab | Menu |
+
+Pendant un jeu, **Guide** ouvre le menu par-dessus le jeu ; *Quitter le jeu* demande au jeu de se fermer, puis le force au bout de 10 s.
+
+lico garde une version des sauvegardes avant et après chaque partie. Pour en restaurer une : page du jeu, Ⓧ.
+
+## Sortie d'urgence
+
+Si tu es bloqué en mode console :
+
+1. **Manette** : maintiens **View + Menu** (Select + Start) 3 secondes. **Clavier** : `Ctrl+Alt+Échap`.
+2. Si rien ne se passe : `Ctrl+Alt+F3`, connecte-toi, tape `pkill -9 -x lico`. Le bureau revient ; sinon, `Ctrl+Alt+F1` ou `F2` permet de l'afficher.
+3. En dernier recours, redémarre le PC : le mode console n'est jamais relancé automatiquement au démarrage.
+
+## Dépannage
+
+- **Le bouton Guide ouvre Steam** : dans Steam, *Paramètres → Manette*, désactive « Le bouton Guide met Steam au premier plan ».
+- **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
+- **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
+- **Le bureau se ferme puis revient sans la console** : regarde `~/.local/state/lico/session.log`. Si `/etc/sddm.conf` contient une section `[Autologin]`, elle passe avant lico : déplace-la dans un fichier de `/etc/sddm.conf.d/`. En attendant, choisis *Par-dessus le bureau*.
+- **Un jeu ne démarre pas** : ce qu'il affiche est dans `~/.cache/lico/last-game.log`.
+- **Signaler un bug** : joins ces deux fichiers après avoir vérifié qu'ils ne contiennent rien de privé, et indique la version (`lico --version`).
+
+## Réglages avancés
+
+Au premier lancement, lico crée `~/.config/lico/config.toml` (réglages commentés, modifiables à la main) et le dossier `~/.config/lico/emulators/`. Si une section contient une erreur, seule cette section revient aux valeurs par défaut.
 
 Options de `lico` :
 
@@ -32,35 +87,24 @@ Options de `lico` :
 | `--log-level <filtre>` | Niveau de détail des journaux : `info`, `debug`, `trace`… (par défaut : `$RUST_LOG`, sinon `info`). |
 | `--action exit-console\|show\|menu` | Envoie un ordre à lico déjà lancé (quitter le mode console, afficher la fenêtre, ouvrir le menu) puis s'arrête. |
 
-lico ne tourne qu'en un seul exemplaire : le relancer ramène simplement la fenêtre existante au premier plan.
+lico ne tourne qu'en un seul exemplaire : le relancer ramène la fenêtre existante au premier plan.
 
-**Raccourci de secours KDE** : dans *Configuration du système → Raccourcis → Ajouter une commande*, utiliser la commande `lico --action exit-console` pour quitter le mode console depuis n'importe où.
+## Développement
 
-## Manette
+Prérequis : [Rust](https://rustup.rs) (la bonne version est installée grâce à `rust-toolchain.toml`).
 
-- Manette Xbox en priorité (les autres manettes reconnues par SDL fonctionnent aussi). Le clavier marche toujours.
-- **Sortie d'urgence** : `Ctrl+Alt+Échap` au clavier, ou maintenir **View + Menu** (Select + Start) 3 secondes à la manette. Réglable dans `config.toml` (`[input]`).
-- Le bouton **Guide** (logo Xbox) est lu directement sur le matériel pour fonctionner même pendant un jeu. Si les journaux indiquent « no permission to read gamepads », installer la règle fournie :
-  `sudo cp packaging/70-lico-gamepads.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger` puis rebrancher la manette.
-- Tester la manette : `cargo run -p input --example pad_monitor` affiche chaque action reçue (maintenir View + Menu 3 s pour quitter).
-
-## Interface
-
-**Mode console** (`lico --mode console`) : bibliothèque en grille (6 jeux par ligne) avec les filtres par source en haut et une rangée « Récemment joués » ; Ⓐ ouvre la page du jeu ; le bouton Xbox (ou Start) ouvre le menu (Bibliothèque, Paramètres, Quitter le jeu, Revenir au bureau, Veille/Redémarrer/Éteindre avec confirmation) ; LB/RB changent de filtre, Ⓨ va sur les filtres. Au clavier : flèches, Entrée, Échap, Tab (menu), Page préc./suiv. (filtres), F (filtres). Tester dans gamescope : `gamescope -W 1600 -H 900 -- target/debug/lico --mode console --demo`. Une manette virtuelle peut parcourir l'interface toute seule : `cargo run -p input --example fake_pad -- console`.
-
-**Fenêtre bureau** (`lico --mode desktop`, ou « lico » dans le menu des applications une fois installé) : barre latérale Bibliothèque, Émulateurs, Sauvegardes, NAS, Paramètres. Dans *Bibliothèque*, *Ajouter un jeu sans boutique* permet d'ajouter un jeu installé à la main : exécutable, arguments, et pour un jeu Windows le Wine ou Proton à utiliser (ceux installés sont détectés tout seuls). Dans *Paramètres*, on choisit les boutons de la sortie d'urgence à la manette et la durée d'appui (les commentaires de `config.toml` sont conservés).
-
-**Lancer un jeu** : en mode console, Ⓐ sur un jeu puis *Jouer*. *Quitter le jeu* (menu du bouton Xbox) demande au jeu de se fermer, puis le force au bout de 10 s (`quit_game_timeout_s` dans `config.toml`). Ce que le jeu affiche dans le terminal est écrit dans `~/.cache/lico/last-game.log`.
+```sh
+cargo run -p app -- --windowed --mode console --demo   # mode console avec de faux jeux
+cargo run -p input --example pad_monitor               # affiche chaque action de la manette
+scripts/check.sh                                       # formatage, clippy et tests
+scripts/package.sh                                     # paquets .deb et .tar.gz dans dist/
+```
 
 Galerie des composants graphiques (charte « Nocturne ») : `cargo run -p ui-kit --example gallery`. Flèches pour se déplacer, Entrée pour activer, `D` pour voir les tailles du mode bureau ; ajouter `-- en` pour l'anglais.
 
-## Publier une version
+### Publier une version
 
 `scripts/release.sh` demande le nouveau numéro, vérifie tout, puis pousse une branche `release/vX.Y.Z`. Il suffit ensuite d'ouvrir la *pull request* de cette branche sur GitHub et de la fusionner : la version (paquet `.deb` et archive `.tar.gz` avec `install.sh`) est publiée automatiquement dans *Releases*.
-
-## Configuration
-
-Au premier lancement, lico crée `~/.config/lico/config.toml` (réglages commentés, modifiables à la main) et le dossier `~/.config/lico/emulators/` avec un exemple d'émulateur désactivé. Si une section du fichier contient une erreur, seule cette section revient aux valeurs par défaut et le problème est indiqué dans les journaux.
 
 ## Licence
 
