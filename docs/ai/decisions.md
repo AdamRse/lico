@@ -1,7 +1,7 @@
 # Decisions log
 
 Append-only. One entry per decision, newest last. Format:
-`## D### — Title (YYYY-MM-DD, step XX)` then 1–4 lines: choice, why, consequences/rejected alternatives.
+`## D### — Title (YYYY-MM-DD, area or backlog ID)` (older entries: roadmap step) then 1–4 lines: choice, why, consequences/rejected alternatives.
 
 ## D001 — AI docs layout (2026-12-20, setup)
 `AGENTS.md` is the single entry point (`CLAUDE.md` imports it); all agent docs in `docs/ai/`. Original brief archived in `docs/history/` and must not be read: its content was rewritten into `vision.md`, `stack.md`, `workflow.md`, `conventions.md`, `release.md`.
@@ -144,3 +144,6 @@ gamescope drives one screen and picked a connected 4K screen disabled in Plasma.
 
 ## D046 — No gamescope Steam mode in the lico session (2026-12-22, step 25)
 With `-e`, gamescope shows only the window Steam designates (app id atoms); lico has none, so the dedicated session ran but stayed black. Reproduced nested on the desktop (`gamescope --backend wayland -e`: no window; without `-e`: lico shown). Default arguments are now `-f`; the Guide menu relies on "newest window gets the focus", which does not need `-e` (D037, checked without it). gamescope 3.16.24 aborts (double free) while closing: harmless, the session script goes on and the desktop comes back.
+
+## D047 — Work from the discussion or the backlog, roadmap as history (2026-12-22, AI docs)
+User choice, completes D043: a task is an instruction in the discussion or a backlog entry; agents pick the docs the task needs from the map in `AGENTS.md`. `roadmap.md` stays in `docs/ai/` (not `docs/history/`, which is never read) but is opened only when needed and no longer updated. An unfinished discussion task gets a backlog entry to hold its handoff.

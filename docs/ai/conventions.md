@@ -29,7 +29,7 @@ lico must stay very light: no polling loops (block on events/channels), lazy loa
 ## Tests
 - Unit tests next to the code; integration tests in `crates/<name>/tests/`. Mock external tools via the traits.
 - Keep context small: run the targeted crate/test first (`cargo test -p <crate> <filter> -q`), read only failing output.
-- Real-world checks are done by the agent itself whenever possible (see `workflow.md` § Real-world checks); the user tests only what the agent cannot. Real session switching logs the user out, so it is checked with the user; document it in the step `Result:`.
+- Real-world checks are done by the agent itself whenever possible (see `workflow.md` § Real-world checks); the user tests only what the agent cannot. Real session switching logs the user out, so it is checked with the user; if the user is away, list it in `manual-tests.md`.
 
 ## Git
 - Before each commit: `scripts/check.sh` must pass (fmt check, clippy, tests).

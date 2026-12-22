@@ -1,6 +1,6 @@
 # Roadmap
 
-**Closed on 2026-12-22 (beta 0.9.0): work now goes through `backlog.md`. Kept as a record of what each step built.**
+**HISTORY, closed on 2026-12-22 (beta 0.9.0). Not a source of tasks or instructions: work comes from the discussion or `backlog.md`. Open it only when needed to understand why something was built the way it is, and read only the step concerned. Don't update it.**
 
 Statuses: `TODO` · `PARTIAL` (see Handoff) · `DONE`. Do steps in order unless `Depends` allows otherwise.
 Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI layout of each screen is decided with the user during the step (form), the charter only fixes look.

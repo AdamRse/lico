@@ -2,28 +2,31 @@
 
 lico: Linux app that switches the PC between a gamepad-driven **console mode** and the normal **desktop mode**, and launches/manages games (Steam, Heroic, emulators, store-less games), saves and NAS backups. Rust + Slint. The owner is not a developer: you are the expert, explain choices simply.
 
-## When told "Do B07" / work on the backlog (« Fais B07 »)
-1. Read the entry in `docs/ai/backlog.md` (and its rules).
-2. Read `docs/ai/workflow.md` and `docs/ai/conventions.md` (always), then only the docs and code the entry touches.
-3. Follow `workflow.md` from start to finish, with the entry as the task.
+## Where work comes from
+- **An instruction in the discussion** (the usual case): the user's message is the task. It needs no backlog entry; if an existing entry covers it, use its details.
+- **The backlog** (« Fais B07 »): the entry in `docs/ai/backlog.md` is the task.
+- « Ajoute au backlog : … »: only add an entry, following the rules in `backlog.md`; don't start the work.
 
-« Ajoute au backlog : … » = add an entry following the rules in `backlog.md`.
+For any task that changes the repo:
+1. Read `docs/ai/workflow.md` and `docs/ai/conventions.md` (always).
+2. Pick in the map below the docs the task needs, then read only the code it touches.
+3. Follow `workflow.md` from start to finish.
 
-Any other request: same rules, pick the relevant docs from the map below.
+A simple question: read what is needed to answer correctly, change nothing.
 
 ## Doc map (`docs/ai/`)
 | File | Content | Read when |
 |---|---|---|
-| `backlog.md` | Bugs and ideas (beta → 1.0 → later), handoffs | Every task (your entry only), or the user reports a bug/idea |
-| `roadmap.md` | Closed: what steps 01–25 built | Only the `Result` of a step whose area you change |
 | `workflow.md` | Mandatory task protocol | Every task |
 | `conventions.md` | Code, tests, git, i18n rules | Every task |
-| `vision.md` | Goals and features | Step requires it / scope doubt |
-| `stack.md` | Technical decisions and architecture | Step requires it |
+| `decisions.md` | Log of decisions made by agents | Search it for the area you touch, before changing an existing design choice; append yours |
+| `stack.md` | Technical decisions and architecture | The task touches architecture, a dependency, or how crates/backends fit together |
 | `design.md` | Graphic charter "Nocturne" | Any UI work |
+| `vision.md` | Goals and features | New feature, or doubt about the scope |
 | `release.md` | Versioning, packaging, CI release | Release/packaging work |
-| `decisions.md` | Log of decisions made by agents | Before changing an existing design choice; append yours |
-| `manual-tests.md` | Checks only the user can do, still pending | When the user is present: run pending ones first |
+| `backlog.md` | Bugs and ideas (beta → 1.0 → later), handoffs | The task is an entry, resumes a handoff, or the user reports a bug/idea |
+| `manual-tests.md` | Checks only the user can do, still pending | You touch an area listed there, or the user wants to run them |
+| `roadmap.md` | History: what steps 01–25 built, up to the beta | Not by default: only if the code, `decisions.md` and git history don't explain why something is as it is; then only the step concerned |
 
 ## Hard rules
 - Talk to the user **in French**. Code, comments, commits, AI docs: **English**.
