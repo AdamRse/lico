@@ -12,6 +12,8 @@ For any task that changes the repo:
 2. Find the files to change with `docs/ai/code-map.md`, pick in the map below the other docs the task needs, then read only the code it touches.
 3. Follow `workflow.md` from start to finish.
 
+Root docs for humans, in French: `README.md` (users, beginners: purpose, install, features) and `DEVELOPMENT.md` (developers: build, CLI options, release). Keep them up to date.
+
 A simple question: start from `code-map.md`, read what is needed to answer correctly, change nothing.
 
 ## Doc map (`docs/ai/`)
@@ -30,7 +32,7 @@ A simple question: start from `code-map.md`, read what is needed to answer corre
 | `roadmap.md` | History: what steps 01–25 built, up to the beta | Not by default: only if the code, `decisions/` and git history don't explain why something is as it is; then only the step concerned |
 
 ## Hard rules
-- Talk to the user **in French**. Code, comments, commits, AI docs: **English**.
+- Talk to the user **in French** (`README.md` and `DEVELOPMENT.md` too). Code, comments, commits, AI docs: **English**.
 - Never read `docs/history/` (archived, outdated). `docs/design/*.html` is a human preview: don't read it, use `design.md`.
 - Decisions in `stack.md`/`design.md` are settled: don't change them without asking the user; log any approved change in `decisions/`.
 - Never commit if `scripts/check.sh` (fmt + clippy + tests) fails.

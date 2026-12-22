@@ -29,3 +29,6 @@ User choice, completes D043: a task is an instruction in the discussion or a bac
 
 ## D048 — Repo organised for low-context work (2026-12-22, cleanup)
 User goal: agents find what to change without reading much. `code-map.md` gives feature → files and recipes; file lists are generated from the headers (`scripts/map.sh`), so they cannot go stale. The decisions log is split by area. `scripts/check-structure.sh` (in `check.sh`) refuses a source file without header or over 450 lines, and doc paths or decision ids that do not exist.
+
+## D057 — README for newcomers, developer part in `DEVELOPMENT.md` (2026-12-22, docs)
+User choice: the README addresses non-technical users (purpose, install, features with screenshots); build, CLI options and release go to `DEVELOPMENT.md` at the root. Both in French. Screenshots (`docs/images/*.webp`, 1600 px at most) show an invented library with generated covers: no private data, no copyrighted artwork. Taken in a nested `kwin_wayland --virtual` with a temporary `HOME`, so the user's desktop is untouched. The packages ship the README without the images (alt text shown): not worth the size.
