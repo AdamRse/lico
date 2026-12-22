@@ -1,5 +1,5 @@
 //! Sections of `config.toml` besides input: general (language, modes, quit delay), sources,
-//! emulators, nas, metadata.
+//! emulators, metadata (`[nas]` lives in `nas.rs`, `[saves]` in `saves.rs`).
 //! Each section has serde defaults (missing keys keep their default) and its own `validate`.
 //! Must not do I/O: paths are only stored as written by the user.
 
@@ -156,61 +156,6 @@ impl Section for Emulators {
     const NAME: &'static str = "emulators";
 }
 
-/// `[nas]`: remote backup target.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Nas {
-    pub enabled: bool,
-    /// Backend id (`rsync` for now).
-    pub backend: String,
-    pub host: String,
-    pub port: u16,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user: Option<String>,
-    /// Directory on the NAS where lico stores its data.
-    pub remote_path: String,
-    /// Private key file; default SSH key when absent.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ssh_key: Option<String>,
-}
-
-impl Default for Nas {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            backend: "rsync".into(),
-            host: String::new(),
-            port: 22,
-            user: None,
-            remote_path: String::new(),
-            ssh_key: None,
-        }
-    }
-}
-
-impl Section for Nas {
-    const NAME: &'static str = "nas";
-
-    fn validate(&self) -> Result<(), String> {
-        if self.backend.trim().is_empty() {
-            return Err("`backend` must not be empty".into());
-        }
-        if !self.enabled {
-            return Ok(());
-        }
-        if self.host.trim().is_empty() {
-            return Err("`host` is required when the NAS is enabled".into());
-        }
-        if self.remote_path.trim().is_empty() {
-            return Err("`remote_path` is required when the NAS is enabled".into());
-        }
-        if self.port == 0 {
-            return Err("`port` must be between 1 and 65535".into());
-        }
-        Ok(())
-    }
-}
-
 /// `[metadata]`: API keys of online metadata sources (never stored in the repo) and how often
 /// a game is looked up again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -294,20 +239,6 @@ mod tests {
         assert!(quit(120).validate().is_ok());
         assert!(quit(0).validate().is_err());
         assert!(quit(121).validate().is_err());
-    }
-
-    #[test]
-    fn nas_checks_only_when_enabled() {
-        let mut nas = Nas::default();
-        assert!(nas.validate().is_ok());
-        nas.enabled = true;
-        assert!(nas.validate().unwrap_err().contains("host"));
-        nas.host = "nas.local".into();
-        assert!(nas.validate().unwrap_err().contains("remote_path"));
-        nas.remote_path = "/volume1/lico".into();
-        assert!(nas.validate().is_ok());
-        nas.port = 0;
-        assert!(nas.validate().is_err());
     }
 
     #[test]

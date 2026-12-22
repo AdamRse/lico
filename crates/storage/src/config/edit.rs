@@ -18,6 +18,8 @@ pub enum EditValue {
     Bool(bool),
     Str(String),
     StrList(Vec<String>),
+    /// Removes the key (optional settings back to their default).
+    Unset,
 }
 
 impl EditValue {
@@ -29,6 +31,8 @@ impl EditValue {
             Self::StrList(items) => {
                 Value::Array(items.iter().map(String::as_str).collect::<Array>())
             }
+            // Never written: `edit_text` removes the key instead.
+            Self::Unset => Value::from(""),
         }
     }
 }
@@ -68,6 +72,10 @@ pub fn edit_text(text: &str, section: &str, values: &[(&str, EditValue)]) -> Sto
             .ok_or_else(|| StorageError::InvalidEdit(format!("`{part}` is not a table")))?;
     }
     for (key, value) in values {
+        if *value == EditValue::Unset {
+            table.remove(key);
+            continue;
+        }
         match table.get_mut(key).and_then(Item::as_value_mut) {
             // Keep the comment/spacing around the old value.
             Some(old) => {
@@ -105,6 +113,17 @@ mod tests {
         .unwrap();
         assert!(out.contains("# top\n[input]\n# hold\nemergency_exit_hold_ms = 5000 # ms\n"));
         assert!(out.contains("emergency_exit_gamepad = [\"Select\", \"Start\"]"));
+    }
+
+    #[test]
+    fn unset_removes_a_key() {
+        let out = edit_text(
+            "[nas]\nport = 22\nhost = \"x\"\n",
+            "nas",
+            &[("port", EditValue::Unset), ("user", EditValue::Unset)],
+        )
+        .unwrap();
+        assert_eq!(out, "[nas]\nhost = \"x\"\n");
     }
 
     #[test]

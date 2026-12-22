@@ -83,13 +83,22 @@ enabled = true
 # profiles_dir = "~/.config/lico/emulators"
 
 [nas]
+# NAS reached with rsync over SSH (key login, no password prompt). `host` may be an alias of
+# ~/.ssh/config: then port, user and key can stay unset.
 enabled = false
 backend = "rsync"
 host = ""
-port = 22
-remote_path = ""
+# port = 22
 # user = "me"
 # ssh_key = "~/.ssh/id_ed25519"
+# Folder of save versions on the NAS (relative = inside the SSH user's home).
+saves_path = "lico/saves"
+# Shared folder for store-less games, ROMs and emulators (empty = not used), e.g. "/volume1/games".
+library_path = ""
+# Seconds without any answer before giving up (1 to 600).
+timeout_secs = 15
+# Save versions kept per game on the NAS.
+keep_versions = 30
 
 [metadata]
 # Days before lico asks the online sources again about a game it already looked up (1 to 3650).

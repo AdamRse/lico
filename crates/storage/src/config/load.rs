@@ -134,7 +134,8 @@ mod tests {
         cfg.emulators.profiles_dir = Some("/emus".into());
         cfg.nas.enabled = true;
         cfg.nas.host = "nas.local".into();
-        cfg.nas.remote_path = "/volume1/lico".into();
+        cfg.nas.saves_path = "/volume1/lico".into();
+        cfg.nas.port = Some(6032);
         cfg.nas.user = Some("me".into());
         cfg.metadata.steamgriddb_api_key = Some("key".into());
         let text = toml::to_string_pretty(&cfg).unwrap();

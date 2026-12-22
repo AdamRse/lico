@@ -6,6 +6,7 @@ mod edit;
 mod emulator;
 mod input;
 mod load;
+mod nas;
 mod saves;
 mod sections;
 
@@ -22,10 +23,10 @@ pub use emulator::{
 };
 pub use input::{Bindings, Input};
 pub use load::{load_or_init, parse, save};
+pub use nas::{DEFAULT_SAVES_PATH, Nas};
 pub use saves::{MANIFEST_URL, Saves};
 pub use sections::{
-    Emulators, General, MetadataKeys, Nas, SourceConfig, Sources, StartMode, SwitchMode,
-    default_sources,
+    Emulators, General, MetadataKeys, SourceConfig, Sources, StartMode, SwitchMode, default_sources,
 };
 
 /// Version of the config schema written by this build.
