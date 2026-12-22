@@ -1,5 +1,7 @@
 # Roadmap
 
+**Closed on 2026-12-22 (beta 0.9.0): work now goes through `backlog.md`. Kept as a record of what each step built.**
+
 Statuses: `TODO` · `PARTIAL` (see Handoff) · `DONE`. Do steps in order unless `Depends` allows otherwise.
 Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI layout of each screen is decided with the user during the step (form), the charter only fixes look.
 
@@ -29,7 +31,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 22 | NAS backend (rsync/SSH) | DONE |
 | 23 | NAS sync features | DONE |
 | 24 | Packaging complete | DONE |
-| 25 | Beta release 0.9.0 | PARTIAL |
+| 25 | Beta release 0.9.0 | DONE |
 
 After step 25 the roadmap is closed: fixes and new features until 1.0 (and after) live in `backlog.md`.
 
@@ -241,14 +243,10 @@ Done when: install, upgrade and uninstall tested on the real machine.
 Result: `.deb` and `install.sh` ship the icon (`packaging/lico.svg`), the udev rule and the cleanup on removal (`packaging/debian/`); windows use the app id `lico` (D044). Install, upgrade from v0.1.1, uninstall and purge checked in Ubuntu 26.10 containers; install, removal and reinstall of the `.deb` done on the real machine (2026-12-22).
 
 ### 25 — Beta release 0.9.0
-Status: PARTIAL · Depends: all · Read: `vision.md`, `release.md`, `manual-tests.md`
+Status: DONE · Depends: all · Read: `vision.md`, `release.md`, `manual-tests.md`
 - With the user: run the pending manual tests of steps 18 and 19 (dedicated session switch, Guide menu over a game); fix what fails. Other pending manual tests stay for later (`backlog.md`).
 - French user README (install, usage, troubleshooting, emergency exit), stating it is a beta.
 - Release `0.9.0` via `scripts/release.sh 0.9` (0.x versions are published as GitHub pre-releases).
 - Close the roadmap: point `AGENTS.md` and `workflow.md` to `backlog.md` only.
 Done when: steps 18–19 manual tests pass and the 0.9.0 pre-release is published.
-Handoff (2026-12-22):
-- Done: beta README; guided test script `scripts/beta-tests.sh` (covers steps 18–19 of `manual-tests.md` and step 24).
-- First run by the user (2026-12-22): switch froze (SDDM + `terminate-session`), console shown on a disabled screen; both fixed (D045), not yet confirmed by a real switch. Guide "failure" = the user pressed Start; the real pad sends Guide correctly (045e:02ea through the `xdongled` service), and the menu over Spelunky was checked with an identical virtual pad and Steam running.
-- Second run (2026-12-22): tests 1, 2, 6 pass; the switch works both ways and the gamepad emergency exit too, but the console was black: gamescope `-e`, removed (D046). Tests 3–4 proved nothing (fallback mode was still set; the script now sets the mode itself).
-- Remaining: (1) the user runs the script (`dist/*.deb` must exist: `scripts/package.sh`); (2) read `outputs/beta-tests/` (`report.txt`, `testN.log`), fix failures; (3) delete the script and the step 18–19 entries of `manual-tests.md`; (4) close the roadmap (`AGENTS.md`, `workflow.md` → `backlog.md`), commit, push; (5) `scripts/release.sh 0.9`, the user merges the PR, check the pre-release.
+Result: beta README; roadmap closed; `scripts/release.sh 0.9` pushed `release/v0.9.0` (published when the user merges the pull request). User tests on the real machine (2026-12-22, three rounds): `.deb` install/removal, Guide menu over Spelunky on the desktop, desktop → console → desktop with a Steam game, lico killed in console mode, console failing to start, reboot. Bugs found and fixed: D045 (frozen switch, wrong screen), D046 (black console). Known limit: backlog B02.

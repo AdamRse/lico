@@ -66,6 +66,7 @@ Si tu es bloqué en mode console :
 
 ## Dépannage
 
+- **L'écran reste noir une trentaine de secondes en revenant au bureau** : c'est normal pour l'instant avec la session dédiée, attends sans rien toucher.
 - **Le bouton Guide ouvre Steam** : dans Steam, *Paramètres → Manette*, désactive « Le bouton Guide met Steam au premier plan ».
 - **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
 - **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, le bureau n'est pas KDE Plasma, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.

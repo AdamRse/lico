@@ -3,7 +3,7 @@
 Work on `main` directly (release branches are created only by `scripts/release.sh`). You have no access to past conversations: everything you need is in the repo, everything the next agent needs must be in the repo.
 
 ## 1. Analyse
-- Read the roadmap step (or the `backlog.md` entry), then only the files it concerns (module `//!` headers first, full files only if needed).
+- Read the `backlog.md` entry, then only the files it concerns (module `//!` headers first, full files only if needed).
 - Check `decisions.md` for entries touching the same area.
 
 ## 2. Questions (form)
@@ -26,7 +26,7 @@ For each sub-step: code → tests → `scripts/check.sh` → commit (see `conven
 - User not available (said so): list the remaining user-only checks (numbered, command + expected result) in `manual-tests.md` under the step. When the user is back, first re-check whether you can now do some yourself, then run the rest with them.
 
 ## 5. If you stop before the end (checkpoint)
-In the step section of `roadmap.md`: set `Status: PARTIAL` and add a `Handoff` block:
+Under the entry in `backlog.md`, add a `Handoff` sub-list:
 ```
 Handoff (YYYY-MM-DD):
 - Done: <sub-steps, key files>
@@ -37,7 +37,7 @@ Commit and push it. The next agent must be able to finish with only this block.
 
 ## 6. Finish
 1. Delete `outputs/**` and any temporary test script.
-2. Roadmap: set `Status: DONE`, remove the `Handoff` block, add one `Result:` line (what exists now). Backlog entry: delete it (a partly done entry keeps a `Handoff` sub-list instead).
+2. Backlog entry: delete it (a partly done entry keeps its `Handoff` sub-list instead).
 3. `decisions.md`: append the technical choices you made (concise, with the why).
 4. Update any other doc you made outdated.
 5. Final commit, then `git push`.
