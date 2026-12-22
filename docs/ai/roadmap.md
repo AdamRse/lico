@@ -27,7 +27,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 20 | Save location | DONE |
 | 21 | Save versioning | DONE |
 | 22 | NAS backend (rsync/SSH) | DONE |
-| 23 | NAS sync features | TODO |
+| 23 | NAS sync features | DONE |
 | 24 | Packaging complete | TODO |
 | 25 | Resource audit and 1.0 | TODO |
 | 26 | Emulator updates (after 1.0) | TODO |
@@ -224,10 +224,11 @@ Done when: tests with mocked command runner; manual test against the NAS.
 Result: core `RemoteStorage` = folder push/pull (content, never deletes the other side), `list`, `delete`, `check`, dry run, progress callback, `RemoteError` with a `RemoteProblem` the UI can explain (unreachable, login, host key, no rsync, no space, local, failed). `sync::RsyncRemote` (ssh `BatchMode`, `accept-new`, `ConnectTimeout`/`ServerAlive*` + rsync `--timeout` from `[nas] timeout_secs`, `--partial-dir=.lico-partial`, `-rlpt`, progress from `--info=progress2`, counts from `--stats`) behind `CommandRunner`; `sync::FolderRemote` (backend `folder`: a mounted share, also the test double). `[nas]`: optional port/user/key (so `~/.ssh/config` aliases work), `saves_path` (default `lico/saves`, former `remote_path`), `library_path`, `timeout_secs` 15, `keep_versions` 30; `EditValue::Unset`. Tests: scripted runner, real rsync through a fake ssh (`tests/rsync_local.rs`), and `tests/real_nas.rs` (ignored; `LICO_NAS_HOST=… cargo test -p sync --test real_nas -- --ignored`) passed 2026-12-22 on the user's Asustor NAS (check 0.2 s, 4 MB push 0.8 s).
 
 ### 23 — NAS sync features
-Status: TODO · Depends: 21, 22, 14 · Read: `vision.md`
+Status: DONE · Depends: 21, 22, 14 · Read: `vision.md`
 - Sync saves (auto after session, conflict detection by timestamp/hash → ask user), store-less games, emulators, ROMs (on demand).
 - Status in console (synced/pending/error), management in desktop UI.
 Done when: conflict tests; manual sync round-trip.
+Result: user choices: one PC (the NAS is a backup and a store), saves as the compressed versions (each with a `.info` description so a reinstalled PC can import them), emulators = profiles + a per-profile BIOS folder (`bios_dir`). `sync::SaveSync` sends new versions after each game (thread `lico-nas`, `GameHooks` after the save hook), at start (`SyncWaiting`, stops at once if the NAS is off) and on demand; keeps `keep_versions` (30) on the NAS; state per game in table `nas_sync` (schema v5: synced/pending/failed/conflict). Conflict = NAS versions newer than the last sync that this PC never had (e.g. restored from another install) → sticky until *Garder ce PC* / *Prendre le NAS*. `sync::LibrarySync`: store-less games (`games/<slug>` + `.lico-info` description, fetched into `[nas] games_dir` and added with moved paths), ROM folders per platform, emulator profiles, BIOS folders; preview by dry run, then copy with progress; never deletes. Console game page: « Sauvegardes sur le NAS » line (up to date / waiting / error / conflict). Desktop section *NAS*: connection form + test, save counts, conflicts, send now / fetch back, item list. Real round trip on the Asustor NAS 2026-12-22: versions sent after a console game, NAS off → waiting → sent at next start; game sent from the desktop; then on an empty install the game was fetched (added, runs from `games_dir`) and 3 versions imported. Pending user checks: `manual-tests.md` § Steps 22–23.
 
 ## Phase 6 — Delivery
 

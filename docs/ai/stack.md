@@ -45,7 +45,7 @@ gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Ent
 Two coexisting locators: Ludusavi manifest (automatic) and user-defined/corrected paths (manual wins). Emulators: paths in their profile. Saves are versioned. Manifest: weekly download to `~/.cache/lico/ludusavi`, streamed parse (`saphyr-parser`), rules per game stored in the DB and resolved at use time through `PlacesProvider` (D039). Versions: `tar.gz` per snapshot (`tar` + `flate2`) in `<data>/lico/save-versions`, before/after each game launched by lico, last 10 kept (D040).
 
 ## NAS
-Trait `RemoteStorage`; first backend rsync over SSH (differential, key login, never deletes on the destination), plus `folder` (mounted share). SMB/rclone later. Used for saves, store-less games, emulators, ROMs (D041).
+Trait `RemoteStorage`; first backend rsync over SSH (differential, key login, never deletes on the destination), plus `folder` (mounted share). SMB/rclone later. Used for saves, store-less games, emulators, ROMs (D041). Saves: versions (+ `.info` sidecar) sent after each game by thread `lico-nas`, state per game in `nas_sync`, conflict = unknown newer NAS versions → user choice; games/ROMs/profiles/BIOS copied on demand (D042).
 
 ## Artwork and metadata
 Trait `MetadataSource`, priority chain: user override (always first) → local Steam/Heroic cache → SteamGridDB → IGDB. Local cache (`~/.cache/lico/artwork`, resized JPEGs); manual replacement in the desktop UI. API keys in user config, never in the repo. HTTP through the system `curl` (D033).

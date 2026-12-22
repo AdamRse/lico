@@ -48,3 +48,8 @@ Use a temporary config first (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOM
 2. **Restore on a real game**: in console (`cargo run -p app -- --windowed --mode console`), play a game a few minutes and save in-game, quit; page of the game → X → restore *Avant la partie* → start the game: the in-game save is the older one. Restore the newest *Après la partie* to get it back.
 3. **Look and wording**: the console *Versions des sauvegardes* panel and confirmation, the desktop *Sauvegardes* list and game view.
 
+## Steps 22–23 — NAS
+Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`) and test folders on the NAS (e.g. `lico-test/saves`, `lico-test/library`), removed afterwards.
+1. **Synology "Din"** (only when it is on): `ssh din true` must work without a password (else `ssh-copy-id`); rsync may need enabling in DSM (Panneau de configuration → Services de fichiers → rsync). Then `LICO_NAS_HOST=din cargo test -p sync --test real_nas -- --ignored`: all OK. Then in the desktop *NAS* section, address `din`, *Enregistrer et tester la connexion* → « La connexion fonctionne. ». With Din off: the test says the NAS cannot be reached within ~15 s, nothing freezes.
+2. **Look and wording**: desktop *NAS* section (form, save counts, conflict line with its two buttons, item list, copy preview and progress), console game page line « Sauvegardes sur le NAS », *Dossier BIOS* field in the emulator editor.
+
