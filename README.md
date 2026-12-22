@@ -70,7 +70,7 @@ Si tu es bloqué en mode console :
 - **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
 - **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, le bureau n'est pas KDE Plasma, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
 - **Le bureau se ferme puis revient sans la console** : regarde `~/.local/state/lico/session.log`. Si `/etc/sddm.conf` contient une section `[Autologin]`, elle passe avant lico : déplace-la dans un fichier de `/etc/sddm.conf.d/`. En attendant, choisis *Par-dessus le bureau*.
-- **La console s'affiche sur le mauvais écran** : elle s'ouvre sur l'écran principal de Plasma. Pour en imposer un autre, crée `~/.config/lico/session.env` avec `GAMESCOPE_ARGS="-O HDMI-A-1 -e -f"` (noms des écrans : `kscreen-doctor -o`).
+- **La console s'affiche sur le mauvais écran** : elle s'ouvre sur l'écran principal de Plasma. Pour en imposer un autre, crée `~/.config/lico/session.env` avec `GAMESCOPE_ARGS="-O HDMI-A-1 -f"` (noms des écrans : `kscreen-doctor -o`).
 - **Un jeu ne démarre pas** : ce qu'il affiche est dans `~/.cache/lico/last-game.log`.
 - **Signaler un bug** : joins ces fichiers (et `~/.local/state/lico/console.log`) après avoir vérifié qu'ils ne contiennent rien de privé, et indique la version (`lico --version`).
 

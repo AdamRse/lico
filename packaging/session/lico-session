@@ -5,7 +5,7 @@
 #   failed start never loops back into this session;
 # - whatever ends gamescope (lico quits, emergency exit, crash), the next autologin goes back to
 #   the desktop session lico was started from, then this session ends.
-# Optional overrides (shell syntax): ~/.config/lico/session.env, e.g. GAMESCOPE_ARGS="-e -f -r 60"
+# Optional overrides (shell syntax): ~/.config/lico/session.env, e.g. GAMESCOPE_ARGS="-f -r 60"
 here="$(cd "$(dirname "$0")" && pwd)"
 helper="$here/lico-session-helper"
 lico="$(command -v lico || echo "$here/../../bin/lico")"
@@ -19,7 +19,8 @@ mkdir -p "$state"
 log="$state/session.log"
 echo "lico session started $(date)" >"$log"
 
-GAMESCOPE_ARGS="-e -f"
+# Never -e (Steam mode): gamescope then shows only windows chosen by Steam, so lico stays black.
+GAMESCOPE_ARGS="-f"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/lico/session.env"
 # shellcheck disable=SC1090
 [ -f "$config" ] && . "$config"

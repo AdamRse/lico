@@ -61,6 +61,18 @@ begin() { # marks test $1 as running, so that a new run asks for its result
     echo "$1 asked" >"$state"
 }
 
+# Tests already passed in an earlier round.
+passed=" 2 6 "
+
+use_dedicated() { # the dedicated session must be the chosen switch method
+    local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/lico/config.toml"
+    sed -i 's/^switch_mode = .*/switch_mode = "dedicated-session"/' "$cfg"
+    grep -q '^switch_mode = "dedicated-session"' "$cfg" ||
+        { say "Choisis « Session dédiée » dans lico, Paramètres > Mode console, puis relance."; exit 1; }
+    pkill -x lico && sleep 1 # a lico still open keeps the old setting
+    return 0
+}
+
 close_warning() {
     say "" "ATTENTION : ta session va se fermer. Enregistre ton travail et ferme tout." \
         "Une fois revenu sur le bureau, relance : $PWD/scripts/beta-tests.sh"
@@ -123,6 +135,7 @@ test3() {
         "Ne touche à rien.  -> Plasma se ferme puis revient tout seul, sans boucle."
     close_warning
     pause "Entrée pour lancer."
+    use_dedicated
     begin 3
     mkdir -p "$(dirname "$env_file")"
     : >"$env_file.lico-test"
@@ -136,7 +149,11 @@ test4() {
         "Ne touche à rien.  -> la console apparaît sur l'écran LG, puis Plasma revient tout seul."
     close_warning
     pause "Entrée pour lancer (mot de passe demandé)."
+    use_dedicated
     begin 4
+    # Proof of what the console shows, taken inside gamescope.
+    systemd-run --user --collect --quiet --on-active=35 \
+        --setenv=GAMESCOPE_WAYLAND_DISPLAY=gamescope-0 gamescopectl screenshot "$out/console.png"
     # A system timer: survives the end of the session. -x: only the process named exactly lico.
     sudo systemd-run --collect --on-active=60 /usr/bin/pkill -9 -x lico || exit 1
     lico --mode console
@@ -153,6 +170,7 @@ test5() {
         "4. Guide > Revenir au bureau.  -> Plasma revient seul en 15 s environ." "" \
         "Si tu es bloqué : maintiens View + Menu 3 s, ou Ctrl+Alt+Échap."
     close_warning
+    use_dedicated
     begin 5
     pause "Entrée, puis fais les étapes ci-dessus."
     exit 0
@@ -181,6 +199,10 @@ while true; do
         say "" "Tests terminés, merci ! Dis à l'agent : « les tests sont faits »." "" "Résultats :"
         cat "$report"
         exit 0
+    fi
+    if [[ -z "$asked" && "$passed" == *" $n "* ]]; then
+        echo "$((n + 1))" >"$state"
+        continue
     fi
     if [[ -z "$asked" ]]; then
         say "" "=== Test $n/$last : ${titles[$n]} ==="
