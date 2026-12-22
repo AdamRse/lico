@@ -69,8 +69,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
           SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        # 0.x versions are betas: published as pre-releases.
         run: |
-          gh release create "v$VERSION" dist/*.deb dist/*.tar.gz \
+          pre=""
+          case "$VERSION" in 0.*) pre="--prerelease" ;; esac
+          gh release create "v$VERSION" dist/*.deb dist/*.tar.gz $pre \
             --target "$SHA" \
             --title "lico v$VERSION" \
             --generate-notes

@@ -1,0 +1,20 @@
+# Backlog
+
+Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Replaces the roadmap once step 25 is done.
+
+## Rules
+- The user says « ajoute au backlog : … » → add one entry in the right section, in English, with the date: `- **B07** (2026-12-23) Short title — details, how to reproduce, user's words if useful.` IDs: `Bxx` bugs, `Ixx` ideas, never reused.
+- The user says « Fais B07 » (or picks items) → follow `workflow.md` with the entry as the task. When done: delete the entry (git history keeps it), log design choices in `decisions.md`.
+- Bugs before ideas unless the user says otherwise. Big ideas are split into several entries.
+- `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
+
+## Bugs
+_None yet._
+
+## Ideas
+- **I01** (2026-12-21) Emulator updates — keep recent / in-development emulators up to date from lico where possible (Flatpak: `flatpak update <id>`; AppImages and others: research), else show how to update by hand; some emulators update themselves. More templates as emulators appear (one file in `crates/storage/templates/emulators`). See `decisions.md` D029. Decide with the user (form); test the update path on one Flatpak emulator. (Was roadmap step 26.)
+
+## Before 1.0
+- **R01** Remaining manual tests — every entry still in `manual-tests.md` (steps 11, 13–16, 20–23, look and wording), run with the user.
+- **R02** Resource audit — measure idle CPU (target ~0 %), RAM, startup time; fix regressions; document numbers in `decisions.md` (see D034 for artwork memory).
+- **R03** Release `1.0.0` — README without the beta notice, `scripts/release.sh 1.0`.

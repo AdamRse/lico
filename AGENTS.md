@@ -8,12 +8,16 @@ lico: Linux app that switches the PC between a gamepad-driven **console mode** a
 3. Read only the other docs listed in the step's `Read` line, and only the code the step touches.
 4. Follow `workflow.md` from start to finish.
 
+## When told "Do B07" / work on the backlog (« Fais B07 »)
+Read the entry in `docs/ai/backlog.md` (and its rules), then `workflow.md` + `conventions.md`, and follow `workflow.md` with the entry as the task. « Ajoute au backlog : … » = add an entry following the rules in `backlog.md`.
+
 Any other request: same rules, pick the relevant docs from the map below.
 
 ## Doc map (`docs/ai/`)
 | File | Content | Read when |
 |---|---|---|
 | `roadmap.md` | Ordered steps, status, handoffs | Every task (your step only) |
+| `backlog.md` | Bugs and ideas after the roadmap (beta → 1.0 → later) | Backlog task, or the user reports a bug/idea |
 | `workflow.md` | Mandatory task protocol | Every task |
 | `conventions.md` | Code, tests, git, i18n rules | Every task |
 | `vision.md` | Goals and features | Step requires it / scope doubt |

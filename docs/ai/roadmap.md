@@ -29,8 +29,9 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 22 | NAS backend (rsync/SSH) | DONE |
 | 23 | NAS sync features | DONE |
 | 24 | Packaging complete | TODO |
-| 25 | Resource audit and 1.0 | TODO |
-| 26 | Emulator updates (after 1.0) | TODO |
+| 25 | Beta release 0.9.0 | TODO |
+
+After step 25 the roadmap is closed: fixes and new features until 1.0 (and after) live in `backlog.md`.
 
 ---
 
@@ -238,16 +239,10 @@ Status: TODO · Depends: 06, 18 · Read: `release.md`
 - `install.sh`: same content, install/upgrade/uninstall.
 Done when: install, upgrade and uninstall tested on the real machine.
 
-### 25 — Resource audit and 1.0
-Status: TODO · Depends: all · Read: `vision.md`
-- Measure idle CPU (target ~0 %), RAM, startup time; fix regressions; document numbers in `decisions.md`.
-- French user README (install, usage, troubleshooting, emergency exit). Release `1.0.0` via `scripts/release.sh`.
-Done when: targets met and release published.
-
-## Later
-
-### 26 — Emulator updates (after 1.0)
-Status: TODO · Depends: 14 · Read: `vision.md`, `decisions.md` (D029)
-- User wish (2026-12-21): keep recent / in-development emulators up to date from lico where possible (Flatpak: `flatpak update <id>`; AppImages and others: research), else show how to update by hand; some emulators update themselves.
-- More templates as emulators appear (one file in `crates/storage/templates/emulators`).
-Done when: decided with the user (form), update path tested on one Flatpak emulator.
+### 25 — Beta release 0.9.0
+Status: TODO · Depends: all · Read: `vision.md`, `release.md`, `manual-tests.md`
+- With the user: run the pending manual tests of steps 18 and 19 (dedicated session switch, Guide menu over a game); fix what fails. Other pending manual tests stay for later (`backlog.md`).
+- French user README (install, usage, troubleshooting, emergency exit), stating it is a beta.
+- Release `0.9.0` via `scripts/release.sh 0.9` (0.x versions are published as GitHub pre-releases).
+- Close the roadmap: point `AGENTS.md` and `workflow.md` to `backlog.md` only.
+Done when: steps 18–19 manual tests pass and the 0.9.0 pre-release is published.

@@ -3,7 +3,7 @@
 Work on `main` directly (release branches are created only by `scripts/release.sh`). You have no access to past conversations: everything you need is in the repo, everything the next agent needs must be in the repo.
 
 ## 1. Analyse
-- Read the roadmap step, then only the files it concerns (module `//!` headers first, full files only if needed).
+- Read the roadmap step (or the `backlog.md` entry), then only the files it concerns (module `//!` headers first, full files only if needed).
 - Check `decisions.md` for entries touching the same area.
 
 ## 2. Questions (form)
@@ -37,7 +37,7 @@ Commit and push it. The next agent must be able to finish with only this block.
 
 ## 6. Finish
 1. Delete `outputs/**` and any temporary test script.
-2. Roadmap: set `Status: DONE`, remove the `Handoff` block, add one `Result:` line (what exists now).
+2. Roadmap: set `Status: DONE`, remove the `Handoff` block, add one `Result:` line (what exists now). Backlog entry: delete it (a partly done entry keeps a `Handoff` sub-list instead).
 3. `decisions.md`: append the technical choices you made (concise, with the why).
 4. Update any other doc you made outdated.
 5. Final commit, then `git push`.

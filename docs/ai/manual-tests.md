@@ -1,5 +1,7 @@
 # Pending manual tests
 
+Steps 18 and 19 must pass before the 0.9 beta (roadmap step 25); the others are done before 1.0 (`backlog.md` R01).
+
 Checks that need the user (see `workflow.md` § Real-world checks: the agent tests itself by
 default) and could not be done because the user was absent. The next agent first re-checks which
 ones it can now do alone, then, with the user present, runs the rest (as a protocol script writing to `./outputs/`, see `workflow.md`), records the

@@ -7,7 +7,7 @@
   2. Runs `scripts/check.sh`, builds release if needed, bumps the version, commits `chore(release): vX.Y.Z`.
   3. Creates branch `release/vX.Y.Z` and pushes it. The user then opens the PR to `main`.
   Also accepts the version as argument (`scripts/release.sh 0.2`).
-- GitHub Actions (`release.yml`), **on merge** of `release/vX.Y.Z` → default branch (`master` on GitHub, `main` locally), only if `scripts/check.sh` passes: build with `scripts/package.sh`, then `gh release create vX.Y.Z` (creates the tag) with the `.deb` and `.tar.gz` attached.
+- GitHub Actions (`release.yml`), **on merge** of `release/vX.Y.Z` → default branch (`master` on GitHub, `main` locally), only if `scripts/check.sh` passes: build with `scripts/package.sh`, then `gh release create vX.Y.Z` (creates the tag) with the `.deb` and `.tar.gz` attached. `0.x` versions are betas, published as GitHub pre-releases (`--prerelease`); `1.0.0` and later are normal releases.
 
 ## Packages
 - `.deb` (cargo-deb): binary, app menu entry `packaging/lico.desktop` (desktop mode + "console mode" action), Wayland session file, required system config. Installing over an existing version upgrades in place; never touches user data/config (SQLite migrations run at next start).
