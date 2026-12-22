@@ -75,13 +75,14 @@ fn main() -> Result<()> {
             let active = (!dev)
                 .then(|| setup::enter(&startup.config, desktop_setup))
                 .flatten();
+            let hide_cursor_s = startup.config.general.hide_cursor_s;
             run_console(
                 startup,
                 cli.windowed,
                 modes::stacking(&sessions.env),
                 // `--windowed` keeps the desktop usable: games there may be windows too.
                 (!dev)
-                    .then(|| modes::keep_fullscreen(&sessions.env))
+                    .then(|| modes::plasma_help(&sessions.env, hide_cursor_s))
                     .flatten()
                     .map(Arc::new),
                 active,
@@ -111,7 +112,7 @@ fn run_console(
     mut startup: startup::Startup,
     windowed: bool,
     stacking: Option<Arc<dyn lico_core::services::WindowStacking>>,
-    fullscreen: Option<Arc<session::KeepFullscreen>>,
+    plasma: Option<Arc<session::PlasmaHelp>>,
     active: Option<Arc<session::setup::Active>>,
 ) -> Result<()> {
     let input = startup
@@ -122,12 +123,12 @@ fn run_console(
     let control = games::supervisor(&startup, game_sender)?;
     let save_service = Arc::new(saves::service(&startup));
     let nas = nas::start(&startup, save_service.clone());
-    // The game's window kept fullscreen, versions before and after each game, then sent to the NAS (not in demo: its games are
-    // not real).
+    // KWin's help, versions before and after each game, then sent to the NAS (not in demo: its
+    // games are not real).
     if !startup.demo {
         let mut hooks: Vec<Arc<dyn lico_core::services::GameHooks>> = Vec::new();
-        if let Some(fullscreen) = &fullscreen {
-            hooks.push(fullscreen.clone());
+        if let Some(plasma) = &plasma {
+            hooks.push(plasma.clone());
         }
         hooks.push(save_service.clone());
         if let Some(worker) = &nas {
@@ -176,8 +177,8 @@ fn run_console(
         game_events,
         art_events,
     )?;
-    if let Some(fullscreen) = fullscreen {
-        fullscreen.stop();
+    if let Some(plasma) = plasma {
+        plasma.stop();
     }
     if let Some(active) = active {
         active.leave();

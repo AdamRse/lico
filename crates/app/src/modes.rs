@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ::session::{
-    Environment, FallbackBackend, KeepFullscreen, KwinStacking, Preference, SddmBackend, SddmFiles,
-    SystemProbe, SystemRunner, SystemSpawner,
+    DuringGame, Environment, FallbackBackend, HideCursor, KeepFullscreen, KwinStacking, PlasmaHelp,
+    Preference, SddmBackend, SddmFiles, SystemProbe, SystemRunner, SystemSpawner,
 };
 use lico_core::services::{SessionBackend, WindowStacking};
 use storage::config::{self, SwitchMode};
@@ -120,15 +120,22 @@ pub fn stacking(env: &Environment) -> Option<Arc<dyn WindowStacking>> {
     Some(Arc::new(kwin))
 }
 
-/// Keeps games fullscreen where lico runs on top of Plasma (gamescope does it by itself).
-pub fn keep_fullscreen(env: &Environment) -> Option<KeepFullscreen> {
+/// What KWin does for games where lico runs on top of Plasma: window kept fullscreen, still mouse
+/// cursor hidden after `hide_cursor_s` (0 = never). gamescope does both by itself.
+pub fn plasma_help(env: &Environment, hide_cursor_s: u64) -> Option<PlasmaHelp> {
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
     let kwin = KwinStacking::for_environment(env, dir, std::process::id())?;
-    Some(KeepFullscreen {
+    let (dir, pid) = (kwin.dir, kwin.pid);
+    let mut help: Vec<Box<dyn DuringGame>> = vec![Box::new(KeepFullscreen {
         runner: kwin.runner,
-        dir: kwin.dir,
-        pid: kwin.pid,
-    })
+        dir: dir.clone(),
+        pid,
+    })];
+    if hide_cursor_s > 0 {
+        let runner = Box::new(SystemRunner);
+        help.push(Box::new(HideCursor::new(runner, dir, pid, hide_cursor_s)));
+    }
+    Some(PlasmaHelp(help))
 }
 
 fn log_environment(env: &Environment) {

@@ -3,14 +3,12 @@
 Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every task comes from here: the user can also give instructions directly in the discussion (see `AGENTS.md`).
 
 ## Rules
-- The user says « ajoute au backlog : … » → add one entry in the right section, in English, with the date: `- **B07** (2026-12-23) Short title — details, how to reproduce, user's words if useful.` IDs: `Bxx` bugs, `Ixx` ideas, never reused.
-- The user says « Fais B07 » (or picks items) → follow `workflow.md` with the entry as the task. When done: delete the entry (git history keeps it), log design choices in `decisions/`.
+- The user says « ajoute au backlog : … » → add one entry in the right section, in English, with the date: `- The user says « Fais B07 » (or picks items) → follow `workflow.md` with the entry as the task. When done: delete the entry (git history keeps it), log design choices in `decisions/`.
 - A task from the discussion gets an entry only if it stops before the end (`Handoff`, see `workflow.md`) or the user asks for one.
 - Bugs before ideas unless the user says otherwise. Big ideas are split into several entries.
 - `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
 
 ## Bugs
-- **B07** (2026-12-23) Mouse cursor stays visible in the middle of some games — seen by the user with REANIMAL (Heroic/GOG, Proton). Wanted: hide it completely, without moving it. Lead: KWin's built-in `hidecursor` effect (off by default; `isEffectSupported` is true on the user's PC), loaded while a game runs through D-Bus (`org.kde.KWin /Effects`, `loadEffect`/`unloadEffect`) as a `GameHooks` like `session::fullscreen`; leave it as it was if the user already enabled it, restore it after a lico crash. The cursor should come back when the mouse moves (mouse games). To check: the delay before hiding (5 s by default?) and whether it hides if the mouse never moved. Dedicated session: gamescope `--hide-cursor-delay`.
 
 ## Ideas
 - **I07** (2026-12-23) Script updating the installed lico with the local dev version — new file in `scripts/`: release build, `.deb` (`cargo deb`, see `scripts/package.sh`), install over the current one (the version number is often the same: must reinstall anyway), restart lico as it was running (`--background --replace`). User data and config untouched; asks for the password (sudo) only to install; refuses to stop lico while a game runs. Document it in `DEVELOPMENT.md`.

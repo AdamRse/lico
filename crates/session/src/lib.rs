@@ -3,10 +3,12 @@
 //! (dedicated session: `sddm`, else `fallback`), `setup` changes screens and sound for console
 //! mode, `autostart` starts the background helper, `lock` guards the gamepad combo. KDE-specific
 //! code is limited to `plasma` (logout, main screen), `kwin` (Guide menu over a game),
-//! `fullscreen` (game window) and `setup` (screens). Rule for every backend: `switch_to` prepares the other mode,
+//! `during_game` (`fullscreen`: game window, `cursor`: mouse cursor) and `setup` (screens). Rule for every backend: `switch_to` prepares the other mode,
 //! then the caller quits lico.
 
 pub mod autostart;
+pub mod cursor;
+pub mod during_game;
 pub mod env;
 pub mod fallback;
 pub mod fullscreen;
@@ -20,6 +22,8 @@ mod sddm_conf;
 pub mod select;
 pub mod setup;
 
+pub use cursor::HideCursor;
+pub use during_game::{DuringGame, PlasmaHelp};
 pub use env::{Environment, Probe, SystemProbe, detect};
 pub use fallback::{FallbackBackend, Spawner, SystemSpawner};
 pub use fullscreen::KeepFullscreen;

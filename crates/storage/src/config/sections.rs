@@ -23,6 +23,8 @@ pub struct General {
     pub quit_game_timeout_s: u64,
     /// Seconds a store (Steam) gets to start a game before lico reports a failure.
     pub game_start_timeout_s: u64,
+    /// Seconds without a move before the mouse cursor is hidden in a game (0 = never hidden).
+    pub hide_cursor_s: u64,
     /// Days a game counts as "recently played" (filters).
     pub recently_played_days: u64,
 }
@@ -31,6 +33,8 @@ pub struct General {
 const QUIT_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 1..=120;
 /// Accepted range for `game_start_timeout_s`.
 const START_TIMEOUT_RANGE_S: std::ops::RangeInclusive<u64> = 10..=900;
+/// Longest `hide_cursor_s`.
+const HIDE_CURSOR_MAX_S: u64 = 600;
 /// Accepted range for `recently_played_days`.
 const RECENT_DAYS_RANGE: std::ops::RangeInclusive<u64> = 1..=365;
 
@@ -42,6 +46,7 @@ impl Default for General {
             start_mode: StartMode::Desktop,
             quit_game_timeout_s: 10,
             game_start_timeout_s: 120,
+            hide_cursor_s: 3,
             recently_played_days: 14,
         }
     }
@@ -70,6 +75,11 @@ impl Section for General {
                 "`game_start_timeout_s` must be between {} and {}",
                 START_TIMEOUT_RANGE_S.start(),
                 START_TIMEOUT_RANGE_S.end()
+            ));
+        }
+        if self.hide_cursor_s > HIDE_CURSOR_MAX_S {
+            return Err(format!(
+                "`hide_cursor_s` must be between 0 and {HIDE_CURSOR_MAX_S}"
             ));
         }
         if !RECENT_DAYS_RANGE.contains(&self.recently_played_days) {

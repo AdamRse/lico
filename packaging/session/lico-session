@@ -22,7 +22,8 @@ log="$state/session.log"
 echo "lico session started $(date)" >"$log"
 
 # Never -e (Steam mode): gamescope then shows only windows chosen by Steam, so lico stays black.
-GAMESCOPE_ARGS="-f"
+# --hide-cursor-delay: milliseconds without a move before the mouse cursor is hidden.
+GAMESCOPE_ARGS="-f --hide-cursor-delay 3000"
 GAMESCOPE_CLOSE_DELAY=2
 config="${XDG_CONFIG_HOME:-$HOME/.config}/lico/session.env"
 # shellcheck disable=SC1090

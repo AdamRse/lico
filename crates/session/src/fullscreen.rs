@@ -1,4 +1,4 @@
-//! `KeepFullscreen` (implements `GameHooks`): while a game runs on top of Plasma, a KWin script
+//! `KeepFullscreen` (implements `DuringGame`): while a game runs on top of Plasma, a KWin script
 //! puts the game's window back to fullscreen whenever it is not (a panel stays visible
 //! otherwise). KWin tells it about changes: nothing runs in lico. Must not touch windows that
 //! were open before the game.
@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use lico_core::model::Game;
-use lico_core::services::GameHooks;
 
+use crate::during_game::DuringGame;
 use crate::kwin_script;
 use crate::sddm::Runner;
 
@@ -58,22 +58,17 @@ impl KeepFullscreen {
     pub fn script(&self) -> String {
         format!("const pid = {};\n{SCRIPT}", self.pid)
     }
-
-    /// Unloads the script (game over, or console mode left during a game).
-    pub fn stop(&self) {
-        kwin_script::unload(self.runner.as_ref(), NAME);
-    }
 }
 
-impl GameHooks for KeepFullscreen {
-    fn before_launch(&self, _: &Game) {
+impl DuringGame for KeepFullscreen {
+    fn start(&self, _: &Game) {
         if let Err(err) = kwin_script::load(self.runner.as_ref(), &self.dir, NAME, &self.script()) {
             tracing::warn!(err, "the game may not stay fullscreen");
         }
     }
 
-    fn after_end(&self, _: &Game) {
-        self.stop();
+    fn stop(&self) {
+        kwin_script::unload(self.runner.as_ref(), NAME);
     }
 }
 
@@ -104,7 +99,7 @@ mod tests {
         };
         assert!(keep.script().starts_with("const pid = 4242;\n"));
         let game = Game::new(SourceId::NATIVE, "g", "G");
-        keep.before_launch(&game);
+        keep.start(&game);
         let file = dir.path().join("lico-fullscreen.js");
         let method = |m: &str| format!("org.kde.kwin.Scripting.{m}");
         let mut expected = vec![
@@ -114,7 +109,7 @@ mod tests {
         ];
         assert_eq!(*calls.0.lock().unwrap(), expected);
         assert!(!file.exists());
-        keep.after_end(&game);
+        keep.stop();
         expected.push(method("unloadScript lico-fullscreen"));
         assert_eq!(*calls.0.lock().unwrap(), expected);
     }

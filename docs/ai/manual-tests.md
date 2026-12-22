@@ -40,7 +40,7 @@ Checked by the agent on 2026-12-22 on top of the desktop (TV alone, crash, two s
 2. **Power off from the console** (on top of the desktop): at the next start the three screens are on, not the TV.
 3. **By ear**: a game's sound really comes out of the TV. Look and wording of the section.
 
-4. **Game on the TV** (D058, D059, new version installed): start REANIMAL from the console with the real pad. Expected: no Plasma panel, the pad works in the game, Guide still opens lico's menu.
+4. **Game on the TV** (D058, D059, D061, new version installed): start REANIMAL from the console with the real pad. Expected: no Plasma panel, the pad works in the game, Guide still opens lico's menu. The mouse cursor disappears after 3 s without a move (D061).
 
 ## Icon at login and gamepad combo
 Checked by the agent on 2026-12-22 with a virtual pad, on top of the desktop. Still to do with the new version installed (the login entry points to the program that saved the settings):
