@@ -54,4 +54,10 @@ pub trait SaveManager: Send + Sync {
     fn restore(&self, game: &Game, version: &SaveVersion) -> CoreResult<()>;
     /// Deletes a version.
     fn delete_version(&self, version: &SaveVersion) -> CoreResult<()>;
+    /// Folder holding the game's version archives and their descriptions (copied to the NAS).
+    fn versions_folder(&self, game: &GameId) -> PathBuf;
+    /// Makes that folder self-describing (a description per archive) before it is copied.
+    fn describe_versions(&self, game: &GameId) -> CoreResult<()>;
+    /// Lists the archives copied back into that folder that are not known yet; returns how many.
+    fn import_versions(&self, game: &Game) -> CoreResult<usize>;
 }

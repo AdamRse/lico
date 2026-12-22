@@ -14,6 +14,7 @@ tracing.workspace = true
 
 [dev-dependencies]
 lico-core = { path = "../core", features = ["testing"] }
+saves = { path = "../saves" }
 tempfile.workspace = true
 
 [lints]

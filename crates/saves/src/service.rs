@@ -92,6 +92,18 @@ impl SaveManager for SaveService {
     fn delete_version(&self, version: &SaveVersion) -> CoreResult<()> {
         self.versioner.delete(version).map_err(core_err)
     }
+
+    fn versions_folder(&self, game: &GameId) -> PathBuf {
+        self.versioner.folder(game)
+    }
+
+    fn describe_versions(&self, game: &GameId) -> CoreResult<()> {
+        self.versioner.describe(game).map_err(core_err)
+    }
+
+    fn import_versions(&self, game: &Game) -> CoreResult<usize> {
+        self.versioner.import(game).map_err(core_err)
+    }
 }
 
 impl GameHooks for SaveService {

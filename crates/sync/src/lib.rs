@@ -5,7 +5,9 @@
 mod folder;
 mod rsync;
 mod runner;
+mod saves;
 
 pub use folder::FolderRemote;
 pub use rsync::{PARTIAL_DIR, RsyncRemote, RsyncSettings, sh_quote};
 pub use runner::{CommandOutput, CommandRunner, SystemRunner};
+pub use saves::SaveSync;

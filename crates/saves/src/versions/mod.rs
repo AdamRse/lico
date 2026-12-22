@@ -1,9 +1,13 @@
 //! Save versions of a game: `Versioner::snapshot` copies its save locations into a compressed
 //! archive (skipped when nothing changed since the last version or when too big), keeps the
 //! newest `keep` versions; `restore` first versions the current state, then puts an old one
-//! back; `delete` removes one. Archives: `<versions dir>/<game folder>/<time>-<reason>.tar.gz`.
+//! back; `delete` removes one. Archives: `<versions dir>/<game folder>/<time>-<reason>.tar.gz`,
+//! each with its description `<archive>.info` (see `info`, `import`: folders copied back from
+//! the NAS are imported).
 
 pub mod archive;
+mod import;
+pub mod info;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -47,7 +51,7 @@ pub struct Versioner {
 
 impl Versioner {
     /// Folder of `game`'s archives (slug of the id, readable and stable).
-    fn game_dir(&self, game: &GameId) -> PathBuf {
+    pub fn folder(&self, game: &GameId) -> PathBuf {
         let slug = text::slug(game.as_str());
         self.dir
             .join(if slug.is_empty() { "game".into() } else { slug })
@@ -55,7 +59,7 @@ impl Versioner {
 
     /// Archive path of `version`.
     pub fn archive(&self, version: &SaveVersion) -> PathBuf {
-        self.game_dir(&version.game).join(&version.file)
+        self.folder(&version.game).join(&version.file)
     }
 
     /// Versions of `game`, newest first.
@@ -93,7 +97,7 @@ impl Versioner {
         let now = self.clock.now();
         let millis = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
         let file = format!("{millis}-{}.tar.gz", reason.as_str());
-        let dir = self.game_dir(&game.id);
+        let dir = self.folder(&game.id);
         std::fs::create_dir_all(&dir)?;
         let path = dir.join(&file);
         archive::pack(&existing, &path)?;
@@ -114,6 +118,7 @@ impl Versioner {
                 return Err(err.into());
             }
         };
+        write_info(&path, &version);
         tracing::info!(game = %game.id, reason = reason.as_str(), size = version.size, "save version made");
         self.prune(&game.id);
         Ok(Snapshot::Created(version))
@@ -158,7 +163,9 @@ impl Versioner {
     /// Removes a version and its archive.
     pub fn delete(&self, version: &SaveVersion) -> Result<(), VersionError> {
         self.repo.delete_version(version.id)?;
-        remove_file(&self.archive(version));
+        let archive = self.archive(version);
+        remove_file(&archive);
+        remove_file(&info::path_of(&archive));
         Ok(())
     }
 
@@ -176,6 +183,14 @@ impl Versioner {
                 tracing::warn!(%err, version = old.id, "cannot delete an old save version");
             }
         }
+    }
+}
+
+/// Writes the description of an archive (a missing one only prevents importing it later).
+fn write_info(archive: &Path, version: &SaveVersion) {
+    let path = info::path_of(archive);
+    if let Err(err) = std::fs::write(&path, info::render(version)) {
+        tracing::warn!(%err, path = %path.display(), "cannot write a save version description");
     }
 }
 
