@@ -168,7 +168,7 @@ msgstr "Aujourd'hui"
 msgid "Yesterday"
 msgstr "Hier"
 
-#: crates/ui-console/ui/texts.slint:68 crates/ui-console/ui/texts.slint:114
+#: crates/ui-console/ui/texts.slint:68 crates/ui-kit/ui/versions.slint:23
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "Il y a {n} jour"
@@ -208,19 +208,19 @@ msgstr "Les jeux et applications ouverts seront fermés."
 msgid "Quit"
 msgstr "Quitter"
 
-#: crates/ui-console/ui/texts.slint:120
+#: crates/ui-console/ui/texts.slint:98
 msgid "Another game is already running. Quit it from the menu first."
 msgstr "Un autre jeu est déjà lancé. Quitte-le d'abord depuis le menu."
 
-#: crates/ui-console/ui/texts.slint:121
+#: crates/ui-console/ui/texts.slint:99
 msgid "The game could not be started: {}"
 msgstr "Le jeu n'a pas pu démarrer : {}"
 
-#: crates/ui-console/ui/texts.slint:122
+#: crates/ui-console/ui/texts.slint:100
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-console/ui/texts.slint:123
+#: crates/ui-console/ui/texts.slint:101
 msgid "The game stopped with an error (code {})."
 msgstr "Le jeu s'est arrêté sur une erreur (code {})."
 
@@ -375,55 +375,55 @@ msgstr ""
 "Les sauvegardes actuelles sont d'abord gardées dans une version : tu "
 "pourras revenir en arrière."
 
-#: crates/ui-console/ui/texts.slint:97
+#: crates/ui-kit/ui/versions.slint:6
 msgid "Before playing"
 msgstr "Avant la partie"
 
-#: crates/ui-console/ui/texts.slint:98
+#: crates/ui-kit/ui/versions.slint:7
 msgid "After playing"
 msgstr "Après la partie"
 
-#: crates/ui-console/ui/texts.slint:99
+#: crates/ui-kit/ui/versions.slint:8
 msgid "Before a restore"
 msgstr "Avant une restauration"
 
-#: crates/ui-console/ui/texts.slint:100
+#: crates/ui-kit/ui/versions.slint:9
 msgid "Made by hand"
 msgstr "Faite à la main"
 
-#: crates/ui-console/ui/texts.slint:105
+#: crates/ui-kit/ui/versions.slint:14
 msgid "{} KB"
 msgstr "{} Ko"
 
-#: crates/ui-console/ui/texts.slint:106
+#: crates/ui-kit/ui/versions.slint:15
 msgid "{} MB"
 msgstr "{} Mo"
 
-#: crates/ui-console/ui/texts.slint:111
+#: crates/ui-kit/ui/versions.slint:20
 msgid "Just now"
 msgstr "À l'instant"
 
-#: crates/ui-console/ui/texts.slint:112
+#: crates/ui-kit/ui/versions.slint:21
 msgid "{n} minute ago"
 msgid_plural "{n} minutes ago"
 msgstr[0] "Il y a {n} minute"
 msgstr[1] "Il y a {n} minutes"
 
-#: crates/ui-console/ui/texts.slint:113
+#: crates/ui-kit/ui/versions.slint:22
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "Il y a {n} heure"
 msgstr[1] "Il y a {n} heures"
 
-#: crates/ui-console/ui/texts.slint:124
+#: crates/ui-console/ui/texts.slint:102
 msgid "Saves restored."
 msgstr "Sauvegardes restaurées."
 
-#: crates/ui-console/ui/texts.slint:125
+#: crates/ui-console/ui/texts.slint:103
 msgid "Saves: {}"
 msgstr "Sauvegardes : {}"
 
-#: crates/ui-console/ui/texts.slint:126
+#: crates/ui-console/ui/texts.slint:104
 msgid "Quit the game before restoring its saves."
 msgstr "Quitte le jeu avant de restaurer ses sauvegardes."
 

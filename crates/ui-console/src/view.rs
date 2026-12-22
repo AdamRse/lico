@@ -209,7 +209,7 @@ fn render_panel(ui: &ConsoleWindow, state: &State, now: SystemTime) {
     ui.set_panel_index(index(panel.index));
 }
 
-/// Code understood by `Texts.version-reason`.
+/// Code understood by `VersionTexts.reason`.
 fn reason_code(reason: VersionReason) -> i32 {
     match reason {
         VersionReason::BeforeGame => 0,
@@ -219,7 +219,7 @@ fn reason_code(reason: VersionReason) -> i32 {
     }
 }
 
-/// Archive size in KiB, rounded up (shown by `Texts.size`).
+/// Archive size in KiB, rounded up (shown by `VersionTexts.size`).
 pub fn size_kb(bytes: u64) -> i32 {
     i32::try_from(bytes.div_ceil(1024)).unwrap_or(i32::MAX)
 }

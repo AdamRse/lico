@@ -286,7 +286,7 @@ msgstr ""
 
 #: crates/ui-desktop/ui/emulators.slint:193
 #: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:249
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:249 crates/ui-desktop/ui/saves.slint:222
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:249 crates/ui-desktop/ui/saves.slint:203
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -881,99 +881,99 @@ msgstr "Profil d'émulateur"
 msgid "Ludusavi database"
 msgstr "Base Ludusavi"
 
-#: crates/ui-desktop/ui/saves.slint:76
+#: crates/ui-kit/ui/versions.slint:6
 msgid "Before playing"
 msgstr "Avant la partie"
 
-#: crates/ui-desktop/ui/saves.slint:77
+#: crates/ui-kit/ui/versions.slint:7
 msgid "After playing"
 msgstr "Après la partie"
 
-#: crates/ui-desktop/ui/saves.slint:78
+#: crates/ui-kit/ui/versions.slint:8
 msgid "Before a restore"
 msgstr "Avant une restauration"
 
-#: crates/ui-desktop/ui/saves.slint:79
+#: crates/ui-kit/ui/versions.slint:9
 msgid "Made by hand"
 msgstr "Faite à la main"
 
-#: crates/ui-desktop/ui/nas.slint:105 crates/ui-desktop/ui/saves.slint:83
+#: crates/ui-desktop/ui/nas.slint:105 crates/ui-kit/ui/versions.slint:14
 msgid "{} KB"
 msgstr "{} Ko"
 
-#: crates/ui-desktop/ui/nas.slint:106 crates/ui-desktop/ui/saves.slint:84
+#: crates/ui-desktop/ui/nas.slint:106 crates/ui-kit/ui/versions.slint:15
 msgid "{} MB"
 msgstr "{} Mo"
 
-#: crates/ui-desktop/ui/saves.slint:88
+#: crates/ui-kit/ui/versions.slint:20
 msgid "Just now"
 msgstr "À l'instant"
 
-#: crates/ui-desktop/ui/saves.slint:89
+#: crates/ui-kit/ui/versions.slint:21
 msgid "{n} minute ago"
 msgid_plural "{n} minutes ago"
 msgstr[0] "Il y a {n} minute"
 msgstr[1] "Il y a {n} minutes"
 
-#: crates/ui-desktop/ui/saves.slint:90
+#: crates/ui-kit/ui/versions.slint:22
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "Il y a {n} heure"
 msgstr[1] "Il y a {n} heures"
 
-#: crates/ui-desktop/ui/saves.slint:91
+#: crates/ui-kit/ui/versions.slint:23
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "Il y a {n} jour"
 msgstr[1] "Il y a {n} jours"
 
-#: crates/ui-desktop/ui/saves.slint:95
+#: crates/ui-desktop/ui/saves.slint:76
 msgid "A new version was made."
 msgstr "Une nouvelle version a été faite."
 
-#: crates/ui-desktop/ui/saves.slint:96
+#: crates/ui-desktop/ui/saves.slint:77
 msgid "Nothing changed since the last version: no new version."
 msgstr "Rien n'a changé depuis la dernière version : pas de nouvelle version."
 
-#: crates/ui-desktop/ui/saves.slint:97
+#: crates/ui-desktop/ui/saves.slint:78
 msgid "No saves found: nothing to copy."
 msgstr "Aucune sauvegarde trouvée : rien à copier."
 
-#: crates/ui-desktop/ui/saves.slint:98
+#: crates/ui-desktop/ui/saves.slint:79
 msgid "The saves are too big ({} MB): change the limit in config.toml."
 msgstr ""
 "Les sauvegardes sont trop grosses ({} Mo) : change la limite dans "
 "config.toml."
 
-#: crates/ui-desktop/ui/saves.slint:99
+#: crates/ui-desktop/ui/saves.slint:80
 msgid "Saves restored. The previous state was kept as a version."
 msgstr "Sauvegardes restaurées. L'état précédent a été gardé dans une version."
 
-#: crates/ui-desktop/ui/saves.slint:100
+#: crates/ui-desktop/ui/saves.slint:81
 msgid "Version deleted."
 msgstr "Version supprimée."
 
-#: crates/ui-desktop/ui/saves.slint:101
+#: crates/ui-desktop/ui/saves.slint:82
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-desktop/ui/nas.slint:192 crates/ui-desktop/ui/saves.slint:102
+#: crates/ui-desktop/ui/nas.slint:192 crates/ui-desktop/ui/saves.slint:83
 msgid "No file dialog available: {}"
 msgstr "Aucune fenêtre de choix de fichier disponible : {}"
 
-#: crates/ui-desktop/ui/saves.slint:114
+#: crates/ui-desktop/ui/saves.slint:95
 msgid "Back"
 msgstr "Retour"
 
-#: crates/ui-desktop/ui/saves.slint:138
+#: crates/ui-desktop/ui/saves.slint:119
 msgid "Where the saves are"
 msgstr "Où sont les sauvegardes"
 
-#: crates/ui-desktop/ui/saves.slint:142
+#: crates/ui-desktop/ui/saves.slint:123
 msgid "You chose these locations: lico copies only them."
 msgstr "Tu as choisi ces emplacements : lico ne copie qu'eux."
 
-#: crates/ui-desktop/ui/saves.slint:143
+#: crates/ui-desktop/ui/saves.slint:124
 msgid ""
 "Found automatically. If a location is wrong or missing, add the right one: "
 "your list then replaces what lico found."
@@ -981,33 +981,33 @@ msgstr ""
 "Trouvés automatiquement. Si un emplacement est faux ou manque, ajoute le "
 "bon : ta liste remplace alors ce que lico a trouvé."
 
-#: crates/ui-desktop/ui/saves.slint:146
+#: crates/ui-desktop/ui/saves.slint:127
 msgid "No save location found for this game."
 msgstr "Aucun emplacement de sauvegarde trouvé pour ce jeu."
 
-#: crates/ui-desktop/ui/saves.slint:156
+#: crates/ui-desktop/ui/saves.slint:137
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] "{n} fichier"
 msgstr[1] "{n} fichiers"
 
-#: crates/ui-desktop/ui/saves.slint:170
+#: crates/ui-desktop/ui/saves.slint:151
 msgid "Add a folder"
 msgstr "Ajouter un dossier"
 
-#: crates/ui-desktop/ui/saves.slint:174
+#: crates/ui-desktop/ui/saves.slint:155
 msgid "Add a file"
 msgstr "Ajouter un fichier"
 
-#: crates/ui-desktop/ui/saves.slint:179
+#: crates/ui-desktop/ui/saves.slint:160
 msgid "Back to automatic"
 msgstr "Revenir en automatique"
 
-#: crates/ui-desktop/ui/saves.slint:187
+#: crates/ui-desktop/ui/saves.slint:168
 msgid "Versions ({})"
 msgstr "Versions ({})"
 
-#: crates/ui-desktop/ui/saves.slint:190
+#: crates/ui-desktop/ui/saves.slint:171
 msgid ""
 "lico copies the saves and settings before and after each game launched from "
 "console mode, and keeps the last ones. Restoring keeps the current state as "
@@ -1017,38 +1017,38 @@ msgstr ""
 "lancée en mode console, et garde les dernières copies. Restaurer garde "
 "d'abord l'état actuel dans une version."
 
-#: crates/ui-desktop/ui/saves.slint:195
+#: crates/ui-desktop/ui/saves.slint:176
 msgid "Make a version now"
 msgstr "Faire une version maintenant"
 
-#: crates/ui-desktop/ui/saves.slint:200
+#: crates/ui-desktop/ui/saves.slint:181
 msgid "No versions yet."
 msgstr "Aucune version pour l'instant."
 
-#: crates/ui-desktop/ui/saves.slint:209
+#: crates/ui-desktop/ui/saves.slint:190
 msgid "Really restore it?"
 msgstr "Vraiment la restaurer ?"
 
-#: crates/ui-desktop/ui/saves.slint:209
+#: crates/ui-desktop/ui/saves.slint:190
 msgid "Restore"
 msgstr "Restaurer"
 
-#: crates/ui-desktop/ui/saves.slint:246
+#: crates/ui-desktop/ui/saves.slint:227
 msgid ""
 "Choose a game to see where its saves are and to go back to an older version."
 msgstr ""
 "Choisis un jeu pour voir où sont ses sauvegardes et revenir à une version "
 "plus ancienne."
 
-#: crates/ui-desktop/ui/saves.slint:251
+#: crates/ui-desktop/ui/saves.slint:232
 msgid "Search a game"
 msgstr "Chercher un jeu"
 
-#: crates/ui-desktop/ui/saves.slint:255
+#: crates/ui-desktop/ui/saves.slint:236
 msgid "No matching games."
 msgstr "Aucun jeu ne correspond."
 
-#: crates/ui-desktop/ui/saves.slint:271
+#: crates/ui-desktop/ui/saves.slint:252
 msgid "More games match: type more letters to find yours."
 msgstr ""
 "D'autres jeux correspondent : tape plus de lettres pour trouver le tien."

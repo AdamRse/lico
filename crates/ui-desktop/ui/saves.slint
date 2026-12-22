@@ -3,7 +3,7 @@
 // versions (make one now, restore, delete). State lives in the `SavePage` global, filled by
 // Rust (`src/saves/`).
 
-import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, ActionButton,
+import { Sources, VersionTexts, Theme, TitleText, BodyText, MutedText, Panel, TextField, ActionButton,
     ButtonKind } from "@lico-ui";
 import { ListLine } from "common.slint";
 
@@ -70,25 +70,6 @@ export global SaveTexts {
         if code == 0 { return @tr("Set by you"); }
         if code == 1 { return @tr("Emulator profile"); }
         @tr("Ludusavi database")
-    }
-
-    public pure function reason(code: int) -> string {
-        if code == 0 { return @tr("Before playing"); }
-        if code == 1 { return @tr("After playing"); }
-        if code == 2 { return @tr("Before a restore"); }
-        @tr("Made by hand")
-    }
-
-    public pure function size(kb: int) -> string {
-        if kb < 1024 { return @tr("{} KB", kb); }
-        @tr("{} MB", round(kb * 10 / 1024) / 10)
-    }
-
-    public pure function age(minutes: int) -> string {
-        if minutes < 1 { return @tr("Just now"); }
-        if minutes < 60 { return @tr("{n} minute ago" | "{n} minutes ago" % minutes); }
-        if minutes < 1440 { return @tr("{n} hour ago" | "{n} hours ago" % floor(minutes / 60)); }
-        @tr("{n} day ago" | "{n} days ago" % floor(minutes / 1440))
     }
 
     public pure function status(code: int, detail: string) -> string {
@@ -202,8 +183,8 @@ component GameDetail inherits VerticalLayout {
             spacing: Theme.space-3;
             VerticalLayout {
                 horizontal-stretch: 1;
-                BodyText { text: SaveTexts.age(v.age); }
-                MutedText { text: SaveTexts.reason(v.reason) + "  ·  " + SaveTexts.size(v.size-kb); }
+                BodyText { text: VersionTexts.age(v.age); }
+                MutedText { text: VersionTexts.reason(v.reason) + "  ·  " + VersionTexts.size(v.size-kb); }
             }
             ActionButton {
                 text: SavePage.restoring == i ? @tr("Really restore it?") : @tr("Restore");

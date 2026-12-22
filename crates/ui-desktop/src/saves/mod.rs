@@ -286,7 +286,7 @@ fn minutes_since(time: SystemTime, now: SystemTime) -> i32 {
     count(elapsed.as_secs() / 60)
 }
 
-/// Code understood by `SaveTexts.reason`.
+/// Code understood by `VersionTexts.reason`.
 fn reason_code(reason: VersionReason) -> i32 {
     match reason {
         VersionReason::BeforeGame => 0,

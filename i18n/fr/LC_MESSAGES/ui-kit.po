@@ -133,3 +133,49 @@ msgstr "Rétro"
 #: crates/ui-kit/ui/sources.slint:12
 msgid "Store-less"
 msgstr "Sans boutique"
+
+#: crates/ui-kit/ui/versions.slint:6
+msgid "Before playing"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:7
+msgid "After playing"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:8
+msgid "Before a restore"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:9
+msgid "Made by hand"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:14
+msgid "{} KB"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:15
+msgid "{} MB"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:20
+msgid "Just now"
+msgstr ""
+
+#: crates/ui-kit/ui/versions.slint:21
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui-kit/ui/versions.slint:22
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui-kit/ui/versions.slint:23
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] ""
+msgstr[1] ""

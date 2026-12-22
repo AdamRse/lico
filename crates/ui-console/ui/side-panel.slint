@@ -2,12 +2,12 @@
 // (Y: sort orders as radio lines, then tags as check lines), the labels of the game shown (Y)
 // or its save versions (X). Lines and focus come from Rust; the list scrolls to keep the focused line visible.
 
-import { Theme, TitleText, MutedText, BodyText, FocusFrame, HintBar } from "@lico-ui";
+import { VersionTexts, Theme, TitleText, MutedText, BodyText, FocusFrame, HintBar } from "@lico-ui";
 import { Texts } from "texts.slint";
 
 export struct PanelLine {
     // 0 sort order (`code` = order), 1 tag (`code`: 0 label `text`, 1 never played, 2 recently
-    // played), 2 save version (`code` = reason as in `Texts.version-reason`, `age` in minutes,
+    // played), 2 save version (`code` = reason as in `VersionTexts.reason`, `age` in minutes,
     // `size-kb` archive size).
     kind: int,
     code: int,
@@ -146,12 +146,12 @@ export component SidePanel inherits Rectangle {
                         if line.kind == 2: VerticalLayout {
                             alignment: center;
                             BodyText {
-                                text: Texts.age(line.age);
+                                text: VersionTexts.age(line.age);
                                 font-weight: Theme.weight-medium;
                                 overflow: elide;
                             }
                             MutedText {
-                                text: Texts.version-reason(line.code) + "  ·  " + Texts.size(line.size-kb);
+                                text: VersionTexts.reason(line.code) + "  ·  " + VersionTexts.size(line.size-kb);
                                 overflow: elide;
                             }
                         }

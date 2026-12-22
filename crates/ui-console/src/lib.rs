@@ -1,11 +1,11 @@
 //! Console mode UI (gamepad-first, fullscreen): library grid with filters and recent games,
 //! game page, global (Guide) menu, settings, confirmations.
-//! `library` and `state` are pure logic; `view` and `shell` bind them to the Slint window.
+//! `library` and `state` are pure logic (what is shown, what a button does); `view` pushes them to
+//! the Slint window (`ui/console.slint`), `shell` connects input, services and window.
 //! Must not do I/O itself; talks to services through core traits.
 
 mod art;
 pub mod library;
-mod overlay;
 mod shell;
 pub mod state;
 mod view;

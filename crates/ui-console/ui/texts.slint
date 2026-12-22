@@ -92,28 +92,6 @@ export global Texts {
         @tr("Shut down")
     }
 
-    // Save version reason codes: 0 before playing, 1 after playing, 2 before a restore, 3 manual.
-    public pure function version-reason(code: int) -> string {
-        if code == 0 { return @tr("Before playing"); }
-        if code == 1 { return @tr("After playing"); }
-        if code == 2 { return @tr("Before a restore"); }
-        @tr("Made by hand")
-    }
-
-    // Size from KiB.
-    public pure function size(kb: int) -> string {
-        if kb < 1024 { return @tr("{} KB", kb); }
-        @tr("{} MB", round(kb * 10 / 1024) / 10)
-    }
-
-    // How long ago, from minutes.
-    public pure function age(minutes: int) -> string {
-        if minutes < 1 { return @tr("Just now"); }
-        if minutes < 60 { return @tr("{n} minute ago" | "{n} minutes ago" % minutes); }
-        if minutes < 1440 { return @tr("{n} hour ago" | "{n} hours ago" % floor(minutes / 60)); }
-        @tr("{n} day ago" | "{n} days ago" % floor(minutes / 1440))
-    }
-
     // Toast codes: 1 another game runs, 2 launch failed, 3 power action failed, 4 game crashed,
     // 5 save restored, 6 saves action failed, 7 cannot restore while the game runs.
     public pure function toast(kind: int, detail: string) -> string {
