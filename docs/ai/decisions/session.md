@@ -34,3 +34,13 @@ One `kscreen-doctor` call (TV on, the rest off) left the TV black although KWin 
 - Picture: main screen turned off *before* the TV comes on, another screen staying lit meanwhile; that one can go off afterwards.
 
 So `screens::steps`: main off → new screens on → the rest off, with the pauses that were tested (`SETTLE`, about 5 s in all). With no other lit screen to bridge (two-screen PC) it stays a single call, untested on such a PC. Unknown: the cause in the driver/KWin, and whether what matters is "main screen", its HDMI plug or its display head. Rejected: keeping a dimmed screen on (the user wants the others off). KWin's "couldn't parse EDID" about this TV is harmless (there since July).
+
+## D053 — Background helper: icon at login, gamepad combo (2026-12-22, user request)
+`lico --background` is a second, windowless lico: icon next to the clock and/or gamepad combo that starts console mode while lico is closed. `[background]`, edited only in the desktop window, both off by default. User choices: at login **an icon, never a window** (felt as a popup on a PC also used for work); default combo View + Menu, 2 s, like the emergency exit.
+- **Start**: `~/.config/autostart/lico.desktop`, present while one of the two is on (`TryExec`: ignored once lico is uninstalled). Saving applies at once: the helper is stopped through its own socket (`lico-background.sock`) and started again in a systemd scope that ends with the desktop session. *Quit* on the icon keeps the combo working ("even when lico is closed").
+- **Locked screen**: the combo is ignored, because the dedicated session logs in by itself and would open a locked PC. Plasma never sets logind's `LockedHint`, so `org.freedesktop.ScreenSaver` is asked too; no answer on Plasma counts as locked.
+- **Already in console mode**: the combo sends `gamepad-console`, ignored there (`console` would raise lico over the game).
+- **LT/RT** are not offered: Xbox pads report them as axes, which the evdev listener does not read.
+- **Scans** opened every `/dev/input` node (~0.2 s for 31), and one plugged pad causes several: a combo held meanwhile was missed. Nodes that are not gamepads are now remembered by inode; this also helps the emergency exit.
+- **Icon**: `ksni` (same `zbus`/`async-io` as Slint's winit backend, 5 small crates added). Rejected: Slint's tray, which would load the whole UI at login. Its three texts are in `background/tray.rs`, the only ones outside `@tr`, as Slint is not loaded. GNOME needs its tray extension.
+- **Resources** (debug build): ~40 MB RSS of which 6 MB private, blocked threads only, 0.02 s of CPU over a 6 s test with a combo.

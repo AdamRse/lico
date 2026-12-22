@@ -2,6 +2,7 @@
 //! Must not contain business logic: it only assembles crates.
 
 mod art;
+mod background;
 mod cli;
 mod demo;
 mod gamepad;
@@ -30,6 +31,9 @@ fn main() -> Result<()> {
     logging::init(cli.log_level.as_deref())?;
     if let Some(action) = cli.action {
         return instance::send(action.command());
+    }
+    if cli.background {
+        return background::run(cli.replace);
     }
     if cli.restore_setup {
         return setup::restore_and_exit(cli.wait_parent);
@@ -137,6 +141,7 @@ fn run_console(
         stacking,
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
+            background: None,
         }),
         saves: save_service,
         nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
@@ -182,6 +187,8 @@ fn run_desktop(
         scanners: Arc::new(scanners),
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
+            // Demo: the user's login entry stays as it is.
+            background: (!startup.demo).then_some(background::apply as settings::ApplyBackground),
         }),
         picker: Arc::new(picker::DialogPicker),
         runners: games::detect_runners(&startup),

@@ -10,8 +10,8 @@ use super::Section;
 /// Keyboard modifiers accepted in shortcuts.
 const MODIFIERS: [&str; 4] = ["Ctrl", "Alt", "Shift", "Super"];
 
-/// Accepted range for the gamepad emergency hold, in milliseconds.
-const HOLD_RANGE_MS: std::ops::RangeInclusive<u64> = 500..=10_000;
+/// Accepted range for a held gamepad combo, in milliseconds.
+pub(super) const HOLD_RANGE_MS: std::ops::RangeInclusive<u64> = 500..=10_000;
 /// Accepted range for repeat delay and interval, in milliseconds.
 const REPEAT_RANGE_MS: std::ops::RangeInclusive<u64> = 30..=2_000;
 

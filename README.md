@@ -41,7 +41,8 @@ Pour la session console dédiée, il faut aussi **gamescope** (`sudo apt install
 2. Ajoute ce qui manque : *Ajouter un jeu sans boutique*, *Émulateurs*, *NAS*.
 3. Clique *Passer en mode console*. Avec la session dédiée, **les applications ouvertes se ferment** (certaines demandent d'abord d'enregistrer).
 4. Pour jouer sur la TV : *Écrans et son* choisit les écrans allumés, l'écran principal, la sortie son et le volume du mode console (KDE Plasma). *Tester 10 secondes* montre le résultat ; ton bureau revient comme avant quand tu quittes la console.
-5. Pour revenir : bouton **Guide** (le bouton rond avec le logo Xbox, au centre de la manette) puis *Revenir au bureau*.
+5. *Paramètres → Démarrage* (facultatif) : une icône lico à côté de l'horloge dès l'ouverture de ta session (jamais de fenêtre), et une combinaison de boutons de la manette qui lance le mode console même quand lico est fermé (**View + Menu** 2 secondes, modifiable). Elle est ignorée quand l'écran est verrouillé.
+6. Pour revenir : bouton **Guide** (le bouton rond avec le logo Xbox, au centre de la manette) puis *Revenir au bureau*.
 
 | Manette | Clavier | Action |
 |---|---|---|
@@ -70,6 +71,7 @@ Si tu es bloqué en mode console :
 - **L'écran reste noir une trentaine de secondes en revenant au bureau** : c'est normal pour l'instant avec la session dédiée, attends sans rien toucher.
 - **Le bouton Guide ouvre Steam** : dans Steam, *Paramètres → Manette*, désactive « Le bouton Guide met Steam au premier plan ».
 - **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
+- **La combinaison de la manette ne lance pas le mode console** : vérifie que l'écran n'est pas verrouillé, puis enregistre à nouveau *Paramètres → Démarrage*.
 - **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, le bureau n'est pas KDE Plasma, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
 - **Le bureau se ferme puis revient sans la console** : regarde `~/.local/state/lico/session.log`. Si `/etc/sddm.conf` contient une section `[Autologin]`, elle passe avant lico : déplace-la dans un fichier de `/etc/sddm.conf.d/`. En attendant, choisis *Par-dessus le bureau*.
 - **La console s'affiche sur le mauvais écran** : choisis l'écran principal dans *Écrans et son*. Sans ce réglage, elle s'ouvre sur l'écran principal de Plasma.
@@ -90,6 +92,7 @@ Options de `lico` :
 | `--demo` | Utilise une bibliothèque temporaire remplie de faux jeux (rien n'est enregistré). |
 | `--log-level <filtre>` | Niveau de détail des journaux : `info`, `debug`, `trace`… (par défaut : `$RUST_LOG`, sinon `info`). |
 | `--action exit-console\|show\|menu` | Envoie un ordre à lico déjà lancé (quitter le mode console, afficher la fenêtre, ouvrir le menu) puis s'arrête. |
+| `--background` | Sans fenêtre : l'icône et la combinaison de la manette choisies dans *Paramètres → Démarrage* (lancé tout seul à l'ouverture de la session). |
 
 lico ne tourne qu'en un seul exemplaire : le relancer ramène la fenêtre existante au premier plan.
 

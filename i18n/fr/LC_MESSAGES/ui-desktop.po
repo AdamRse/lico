@@ -12,25 +12,25 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:50
+#: crates/ui-desktop/ui/desktop.slint:51
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:52
+#: crates/ui-desktop/ui/desktop.slint:53
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:53 crates/ui-desktop/ui/nas.slint:205
-#: crates/ui-desktop/ui/desktop.slint:53 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/nas.slint:205
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/nas.slint:382
+#: crates/ui-desktop/ui/desktop.slint:55 crates/ui-desktop/ui/nas.slint:382
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:56
-#: crates/ui-desktop/ui/desktop.slint:56
+#: crates/ui-desktop/ui/desktop.slint:57
+#: crates/ui-desktop/ui/desktop.slint:57
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -62,11 +62,11 @@ msgstr "Aucun jeu pour l'instant."
 msgid "This section arrives in a later version of lico."
 msgstr "Cette section arrive dans une prochaine version de lico."
 
-#: crates/ui-desktop/ui/settings.slint:45
+#: crates/ui-desktop/ui/settings.slint:49
 msgid "Emergency exit"
 msgstr "Sortie d'urgence"
 
-#: crates/ui-desktop/ui/settings.slint:48
+#: crates/ui-desktop/ui/settings.slint:52
 msgid ""
 "Leaves console mode at once, even when a game is stuck. Changes apply the "
 "next time console mode starts."
@@ -74,15 +74,15 @@ msgstr ""
 "Quitte tout de suite le mode console, même si un jeu est bloqué. Les "
 "changements s'appliquent au prochain démarrage du mode console."
 
-#: crates/ui-desktop/ui/settings.slint:52
+#: crates/ui-desktop/ui/settings.slint:56
 msgid "Keyboard: {}"
 msgstr "Clavier : {}"
 
-#: crates/ui-desktop/ui/settings.slint:55
+#: crates/ui-desktop/ui/settings.slint:59
 msgid "Gamepad: hold these buttons together"
 msgstr "Manette : maintenir ces boutons ensemble"
 
-#: crates/ui-desktop/ui/settings.slint:90
+#: crates/ui-desktop/ui/combo.slint:47
 msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
@@ -91,16 +91,19 @@ msgstr "Durée d'appui (secondes)"
 #: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
 #: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
 #: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
 msgid "Save"
 msgstr "Enregistrer"
 
 #: crates/ui-desktop/ui/mode-switch.slint:67
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:115
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:115
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:85
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:85
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:85
 msgid "Saved."
 msgstr "Enregistré."
 
-#: crates/ui-desktop/ui/settings.slint:116
+#: crates/ui-desktop/ui/settings.slint:86
+#: crates/ui-desktop/ui/settings.slint:86
 msgid "Choose at least two different buttons."
 msgstr "Choisis au moins deux boutons différents."
 
@@ -111,14 +114,15 @@ msgstr "Choisis au moins deux boutons différents."
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
-#: crates/ui-desktop/ui/settings.slint:162
+#: crates/ui-desktop/ui/settings.slint:132
 msgid "About"
 msgstr "À propos"
 
-#: crates/ui-desktop/ui/settings.slint:163
+#: crates/ui-desktop/ui/settings.slint:133
 msgid "lico version {}"
 msgstr "lico version {}"
 
@@ -531,8 +535,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:51
-#: crates/ui-desktop/ui/desktop.slint:51
+#: crates/ui-desktop/ui/desktop.slint:52
+#: crates/ui-desktop/ui/desktop.slint:52
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -759,11 +763,11 @@ msgid "No file dialog available: install kdialog or zenity."
 msgstr ""
 "Aucune fenêtre de choix de fichier disponible : installez kdialog ou zenity."
 
-#: crates/ui-desktop/ui/settings.slint:124
+#: crates/ui-desktop/ui/settings.slint:94
 msgid "Artwork and game info"
 msgstr "Images et infos des jeux"
 
-#: crates/ui-desktop/ui/settings.slint:127
+#: crates/ui-desktop/ui/settings.slint:97
 msgid ""
 "Optional. Without keys, lico uses the artwork Steam and Heroic already "
 "downloaded. With them, missing covers, background images, genres and "
@@ -776,23 +780,23 @@ msgstr ""
 "des étiquettes). Les changements s'appliquent au prochain démarrage du "
 "mode console."
 
-#: crates/ui-desktop/ui/settings.slint:131
+#: crates/ui-desktop/ui/settings.slint:101
 msgid "SteamGridDB key"
 msgstr "Clé SteamGridDB"
 
-#: crates/ui-desktop/ui/settings.slint:132
+#: crates/ui-desktop/ui/settings.slint:102
 msgid "steamgriddb.com → Preferences → API"
 msgstr "steamgriddb.com → Preferences → API"
 
-#: crates/ui-desktop/ui/settings.slint:135
+#: crates/ui-desktop/ui/settings.slint:105
 msgid "IGDB client ID"
 msgstr "Identifiant client IGDB"
 
-#: crates/ui-desktop/ui/settings.slint:136
+#: crates/ui-desktop/ui/settings.slint:106
 msgid "Twitch developer app (api-docs.igdb.com)"
 msgstr "Application développeur Twitch (api-docs.igdb.com)"
 
-#: crates/ui-desktop/ui/settings.slint:139
+#: crates/ui-desktop/ui/settings.slint:109
 msgid "IGDB client secret"
 msgstr "Secret client IGDB"
 
@@ -1477,7 +1481,7 @@ msgstr "Ce jeu est masqué en mode console."
 msgid "Hidden in console mode"
 msgstr "Masqué en mode console"
 
-#: crates/ui-desktop/ui/desktop.slint:55 crates/ui-desktop/ui/screens.slint:83
+#: crates/ui-desktop/ui/desktop.slint:56 crates/ui-desktop/ui/screens.slint:83
 msgid "Screens and sound"
 msgstr "Écrans et son"
 
@@ -1597,3 +1601,33 @@ msgstr "Allumé"
 #: crates/ui-desktop/ui/screens.slint:71
 msgid "Turned off"
 msgstr "Éteint"
+
+#: crates/ui-desktop/ui/startup.slint:23
+msgid "Startup"
+msgstr "Démarrage"
+
+#: crates/ui-desktop/ui/startup.slint:26
+msgid "Start lico with the PC"
+msgstr "Lancer lico au démarrage du PC"
+
+#: crates/ui-desktop/ui/startup.slint:30
+msgid ""
+"An icon appears next to the clock when your session opens. No window ever "
+"opens by itself."
+msgstr ""
+"Une icône apparaît à côté de l'horloge à l'ouverture de ta session. "
+"Aucune fenêtre ne s'ouvre toute seule."
+
+#: crates/ui-desktop/ui/startup.slint:35
+msgid "Gamepad: hold these buttons together to start console mode"
+msgstr "Manette : maintenir ces boutons ensemble pour lancer le mode console"
+
+#: crates/ui-desktop/ui/startup.slint:39
+msgid ""
+"Works even when lico is closed, as long as your session is open and "
+"unlocked. Also works during a game started without lico: choose buttons that "
+"game does not use together."
+msgstr ""
+"Fonctionne même quand lico est fermé, tant que ta session est ouverte et "
+"déverrouillée. Fonctionne aussi pendant un jeu lancé sans lico : choisis "
+"des boutons que ce jeu n'utilise pas ensemble."

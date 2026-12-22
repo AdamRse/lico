@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 evdev.workspace = true
 gilrs.workspace = true
+rustix.workspace = true
 storage = { path = "../storage" }
 thiserror.workspace = true
 tracing.workspace = true

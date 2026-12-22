@@ -1,5 +1,5 @@
 //! `SettingsStore`: the settings the desktop UI reads and saves, as plain types (`EmergencyExit`,
-//! `ApiKeys`, `NasSettings`, core's `ConsoleSetup`). Implemented by the app on `config.toml` (`app/src/settings.rs`).
+//! `ApiKeys`, `NasSettings`, `BackgroundSettings`, core's `ConsoleSetup`). Implemented by the app on `config.toml` (`app/src/settings.rs`).
 
 use lico_core::model::setup::ConsoleSetup;
 
@@ -34,6 +34,17 @@ pub struct NasSettings {
     pub games_dir: String,
 }
 
+/// `[background]` settings: what stays active while lico is closed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BackgroundSettings {
+    /// Icon next to the clock from login on.
+    pub start_at_login: bool,
+    /// The gamepad combo starts console mode.
+    pub gamepad_start: bool,
+    pub buttons: Vec<String>,
+    pub hold_ms: u64,
+}
+
 /// Reads and writes lico settings (implemented by the app on `config.toml`).
 pub trait SettingsStore {
     /// Current emergency exit settings.
@@ -56,4 +67,8 @@ pub trait SettingsStore {
     fn console_setup(&self) -> ConsoleSetup;
     /// Saves the console setup; the error is shown to the user.
     fn set_console_setup(&self, setup: &ConsoleSetup) -> Result<(), String>;
+    /// What stays active while lico is closed.
+    fn background(&self) -> BackgroundSettings;
+    /// Saves it and puts it into effect at once; the error is shown to the user.
+    fn set_background(&self, settings: &BackgroundSettings) -> Result<(), String>;
 }

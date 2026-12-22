@@ -1,13 +1,15 @@
 //! SessionBackend implementations and console/desktop mode switching, plus power actions
 //! (`SystemdPower`). `env` detects the session (loginctl, `XDG_*`), `select` picks the backend
 //! (dedicated session: `sddm`, else `fallback`), `setup` changes screens and sound for console
-//! mode. KDE-specific code is limited to `plasma` (logout, main screen), `kwin` (Guide menu over
+//! mode, `autostart` starts the background helper, `lock` guards the gamepad combo. KDE-specific code is limited to `plasma` (logout, main screen), `kwin` (Guide menu over
 //! a game) and `setup` (screens). Rule for every backend: `switch_to` prepares the other mode,
 //! then the caller quits lico.
 
+pub mod autostart;
 pub mod env;
 pub mod fallback;
 pub mod kwin;
+pub mod lock;
 pub mod plasma;
 pub mod power;
 pub mod sddm;

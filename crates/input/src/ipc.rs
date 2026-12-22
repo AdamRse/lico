@@ -17,6 +17,8 @@ use crate::error::InputError;
 
 /// Socket file name inside `$XDG_RUNTIME_DIR`.
 pub const SOCKET_NAME: &str = "lico.sock";
+/// Socket of the background helper (icon and gamepad combo), which runs beside the lico window.
+pub const BACKGROUND_SOCKET_NAME: &str = "lico-background.sock";
 /// A client that sends nothing is dropped after this delay.
 const READ_TIMEOUT: Duration = Duration::from_secs(1);
 /// Longest accepted command line, in bytes.
@@ -24,9 +26,18 @@ const MAX_LINE: u64 = 64;
 
 /// `$XDG_RUNTIME_DIR/lico.sock`, or `None` when the variable is missing (IPC disabled).
 pub fn socket_path() -> Option<PathBuf> {
+    runtime_file(SOCKET_NAME)
+}
+
+/// Same for the background helper.
+pub fn background_path() -> Option<PathBuf> {
+    runtime_file(BACKGROUND_SOCKET_NAME)
+}
+
+fn runtime_file(name: &str) -> Option<PathBuf> {
     std::env::var_os("XDG_RUNTIME_DIR")
         .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join(SOCKET_NAME))
+        .map(|dir| PathBuf::from(dir).join(name))
 }
 
 /// Result of trying to become the running instance.

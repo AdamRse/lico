@@ -5,13 +5,18 @@ use std::path::PathBuf;
 
 use lico_core::model::setup::ConsoleSetup;
 use storage::config::{self, EditValue};
-use storage::config::{MetadataKeys, SwitchMode};
-use ui_desktop::{ApiKeys, EmergencyExit, NasSettings, SettingsStore};
+use storage::config::{Background, MetadataKeys, SwitchMode};
+use ui_desktop::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsStore};
 
 /// Reads and edits the config file at `file`.
 pub struct ConfigSettings {
     pub file: PathBuf,
+    /// Puts a saved `[background]` into effect; `None` = only written (console, demo, tests).
+    pub background: Option<ApplyBackground>,
 }
+
+/// Starts or stops what runs in the background (`background::apply`).
+pub type ApplyBackground = fn(&Background) -> anyhow::Result<()>;
 
 impl SettingsStore for ConfigSettings {
     fn emergency_exit(&self) -> EmergencyExit {
@@ -125,6 +130,36 @@ impl SettingsStore for ConfigSettings {
     fn set_console_setup(&self, setup: &ConsoleSetup) -> Result<(), String> {
         self.write_setup(setup)
     }
+
+    fn background(&self) -> BackgroundSettings {
+        let b = config::load_or_init(&self.file).config.background;
+        BackgroundSettings {
+            start_at_login: b.start_at_login,
+            gamepad_start: b.gamepad_start,
+            buttons: b.gamepad_buttons,
+            hold_ms: b.gamepad_hold_ms,
+        }
+    }
+
+    fn set_background(&self, s: &BackgroundSettings) -> Result<(), String> {
+        let hold = i64::try_from(s.hold_ms).map_err(|e| e.to_string())?;
+        config::set_values(
+            &self.file,
+            "background",
+            &[
+                ("start_at_login", EditValue::Bool(s.start_at_login)),
+                ("gamepad_start", EditValue::Bool(s.gamepad_start)),
+                ("gamepad_buttons", EditValue::StrList(s.buttons.clone())),
+                ("gamepad_hold_ms", EditValue::Int(hold)),
+            ],
+        )
+        .map_err(|e| e.to_string())?;
+        match self.background {
+            Some(apply) => apply(&config::load_or_init(&self.file).config.background)
+                .map_err(|e| format!("{e:#}")),
+            None => Ok(()),
+        }
+    }
 }
 
 impl ConfigSettings {
@@ -164,6 +199,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            background: None,
         };
         assert_eq!(store.emergency_exit().buttons, vec!["Select", "Start"]);
         store
@@ -181,6 +217,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            background: None,
         };
         std::fs::write(
             &store.file,
@@ -213,6 +250,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            background: None,
         };
         std::fs::write(&store.file, "[general]\nlanguage = \"en\"\n").unwrap();
         assert_eq!(store.console_setup(), ConsoleSetup::default());
@@ -234,10 +272,31 @@ mod tests {
     }
 
     #[test]
+    fn background_is_saved_then_applied() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = ConfigSettings {
+            file: dir.path().join("config.toml"),
+            background: None,
+        };
+        let mut wanted = store.background();
+        assert!(!wanted.start_at_login && !wanted.gamepad_start);
+        wanted.gamepad_start = true;
+        wanted.buttons = vec!["Mode".into(), "Start".into()];
+        store.set_background(&wanted).unwrap();
+        assert_eq!(store.background(), wanted);
+        store.background = Some(|b| {
+            assert!(b.gamepad_start, "applied from the saved file");
+            anyhow::bail!("no systemd")
+        });
+        assert_eq!(store.set_background(&wanted).unwrap_err(), "no systemd");
+    }
+
+    #[test]
     fn api_keys_round_trip_and_igdb_needs_both() {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            background: None,
         };
         assert_eq!(store.api_keys(), ApiKeys::default());
         let keys = ApiKeys {

@@ -2,6 +2,7 @@
 //! A broken section falls back to its defaults and is reported as a `ConfigIssue`; lico keeps running.
 //! Must not hold business rules; consumers map these plain types to their own (e.g. core `Mode`).
 
+mod background;
 mod console_setup;
 mod edit;
 mod emulator;
@@ -17,6 +18,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+pub use background::Background;
 pub use console_setup::ConsoleSetupConfig;
 pub use edit::{EditValue, edit_text, set_values};
 pub use emulator::{
@@ -49,6 +51,7 @@ pub struct Config {
     pub metadata: MetadataKeys,
     pub saves: Saves,
     pub console_setup: ConsoleSetupConfig,
+    pub background: Background,
 }
 
 impl Default for Config {
@@ -63,6 +66,7 @@ impl Default for Config {
             metadata: MetadataKeys::default(),
             saves: Saves::default(),
             console_setup: ConsoleSetupConfig::default(),
+            background: Background::default(),
         }
     }
 }

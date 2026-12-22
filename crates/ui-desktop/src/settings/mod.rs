@@ -1,6 +1,7 @@
-//! Settings section: emergency exit form (rules in `combo`), artwork API keys, switch method and
+//! Settings section: start at login and by gamepad (`background`), emergency exit form (rules in `combo`), artwork API keys, switch method and
 //! the "switch to console mode" button. Everything is read and saved through `SettingsStore`.
 
+mod background;
 mod combo;
 mod store;
 
@@ -13,11 +14,12 @@ use slint::{ComponentHandle, SharedString};
 use crate::bind::model;
 use crate::generated::{DesktopWindow, ModeSwitch, SettingsPage};
 use combo::{BUTTONS, ComboForm, FormError};
-pub use store::{ApiKeys, EmergencyExit, NasSettings, SettingsStore};
+pub use store::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsStore};
 
-/// Fills the section and connects its two "Save" buttons.
+/// Fills the section and connects its "Save" buttons.
 pub fn connect(ui: &DesktopWindow, store: &Rc<dyn SettingsStore>) {
     load(ui, store.as_ref());
+    background::connect(ui, store);
     let page = ui.global::<SettingsPage>();
     let (weak, s) = (ui.as_weak(), Rc::clone(store));
     page.on_save_combo(move || {
@@ -74,7 +76,7 @@ fn load(ui: &DesktopWindow, store: &dyn SettingsStore) {
     let settings = store.emergency_exit();
     let names: Vec<SharedString> = BUTTONS.iter().map(|(_, label)| (*label).into()).collect();
     page.set_button_names(model(names));
-    let form = ComboForm::from_settings(&settings);
+    let form = ComboForm::from_settings(&settings.buttons, settings.hold_ms);
     page.set_combo_enabled(form.enabled);
     page.set_button_1(index(form.indexes[0]));
     page.set_button_2(index(form.indexes[1]));

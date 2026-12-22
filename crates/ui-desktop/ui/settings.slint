@@ -1,9 +1,11 @@
-// Settings section: console mode switch method, gamepad emergency exit (buttons + hold time), keyboard shortcut (read
+// Settings section: start at login and by gamepad, console mode switch method, gamepad emergency exit (buttons + hold time), keyboard shortcut (read
 // only), and About with the "Made with Slint" attribution required by the license (D004).
 
-import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, Choice, ActionButton, TextField } from "@lico-ui";
+import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, ActionButton, TextField } from "@lico-ui";
 import { FormRow } from "common.slint";
 import { SwitchSettings } from "mode-switch.slint";
+import { ComboFields } from "combo.slint";
+import { StartupSettings } from "startup.slint";
 
 // Fields and actions of the section, filled by Rust (`src/settings/`). The emergency exit and
 // the artwork keys are saved separately.
@@ -39,6 +41,8 @@ export component SettingsSection inherits VerticalLayout {
 
     TitleText { text: @tr("Settings"); }
 
+    StartupSettings { }
+
     SwitchSettings { }
 
     Panel {
@@ -56,47 +60,13 @@ export component SettingsSection inherits VerticalLayout {
             checked <=> SettingsPage.combo-enabled;
         }
 
-        HorizontalLayout {
-            spacing: Theme.space-3;
-            alignment: start;
-
-            Choice {
-                enabled: SettingsPage.combo-enabled;
-                options: SettingsPage.button-names;
-                index <=> SettingsPage.button-1;
-                width: 150px;
-            }
-            BodyText { text: "+"; vertical-alignment: center; }
-            Choice {
-                enabled: SettingsPage.combo-enabled;
-                options: SettingsPage.button-names;
-                index <=> SettingsPage.button-2;
-                width: 150px;
-            }
-            BodyText { text: "+"; vertical-alignment: center; }
-            Choice {
-                enabled: SettingsPage.combo-enabled;
-                options: SettingsPage.button-names;
-                index <=> SettingsPage.button-3;
-                width: 150px;
-            }
-        }
-
-        HorizontalLayout {
-            spacing: Theme.space-3;
-            alignment: start;
-
-            BodyText {
-                text: @tr("Hold for (seconds)");
-                vertical-alignment: center;
-            }
-            Choice {
-                enabled: SettingsPage.combo-enabled;
-                options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
-                index: SettingsPage.hold-seconds - 1;
-                changed(i) => { SettingsPage.hold-seconds = i + 1; }
-                width: 120px;
-            }
+        ComboFields {
+            enabled: SettingsPage.combo-enabled;
+            button-names: SettingsPage.button-names;
+            button-1 <=> SettingsPage.button-1;
+            button-2 <=> SettingsPage.button-2;
+            button-3 <=> SettingsPage.button-3;
+            hold-seconds <=> SettingsPage.hold-seconds;
         }
 
         HorizontalLayout {

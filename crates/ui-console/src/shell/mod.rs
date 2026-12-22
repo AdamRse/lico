@@ -296,6 +296,7 @@ impl Shell {
                     tracing::warn!(%err, "cannot show the console window");
                 }
             }
+            InputEvent::Remote(RemoteCommand::GamepadConsole | RemoteCommand::Stop) => {}
             InputEvent::GamepadConnected { name, battery, .. } => {
                 tracing::info!(name, ?battery, "gamepad connected");
             }

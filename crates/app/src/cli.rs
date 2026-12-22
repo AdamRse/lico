@@ -1,5 +1,5 @@
 //! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--demo`, `--log-level`,
-//! `--action`, `--replace`, and the internal `--restore-setup`.
+//! `--action`, `--replace`, `--background`, and the internal `--restore-setup`.
 //! Main types: `Cli`, `Mode`, `Action`. Only parses arguments; must not act on them.
 
 use clap::{Parser, ValueEnum};
@@ -69,6 +69,11 @@ pub struct Cli {
     /// Wait for the running lico to quit instead of waking it (used when switching modes).
     #[arg(long)]
     pub replace: bool,
+
+    /// Run without any window: the icon next to the clock and the gamepad combo chosen in the
+    /// settings (started at login; ends at once when both are off).
+    #[arg(long, conflicts_with_all = ["mode", "windowed", "demo", "action"])]
+    pub background: bool,
 
     /// Put back the desktop's screens and sound if console mode left them changed, and exit
     /// (run at login, and by lico itself).

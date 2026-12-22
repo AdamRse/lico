@@ -17,9 +17,9 @@ use slint::Model;
 
 use super::*;
 use crate::generated::{
-    EmulatorPage, GameSheet, LabelPage, LibraryPage, ModeSwitch, NasPage, SavePage,
+    EmulatorPage, GameSheet, LabelPage, LibraryPage, ModeSwitch, NasPage, SavePage, StartupPage,
 };
-use crate::settings::{ApiKeys, EmergencyExit, NasSettings};
+use crate::settings::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings};
 
 #[derive(Default)]
 struct Settings {
@@ -63,6 +63,18 @@ impl SettingsStore for Settings {
     }
     fn set_console_setup(&self, _: &ConsoleSetup) -> Result<(), String> {
         self.saved.borrow_mut().push("setup");
+        Ok(())
+    }
+    fn background(&self) -> BackgroundSettings {
+        BackgroundSettings {
+            buttons: vec!["Select".into(), "Start".into()],
+            hold_ms: 2000,
+            ..BackgroundSettings::default()
+        }
+    }
+    fn set_background(&self, s: &BackgroundSettings) -> Result<(), String> {
+        assert_eq!(s.buttons, ["Select", "Start"], "kept while turned off");
+        self.saved.borrow_mut().push("background");
         Ok(())
     }
 }
@@ -353,4 +365,21 @@ fn settings_are_shown_and_saved() {
     assert!(!switch.get_closes_apps());
     assert_eq!(switch.get_method_status(), 2, "the store refused");
     assert!(!d.console.load(Ordering::SeqCst));
+}
+
+#[test]
+fn startup_settings_are_checked_and_saved() {
+    let d = desktop();
+    let page = d.ui.global::<StartupPage>();
+    assert!(!page.get_start_at_login() && !page.get_combo_enabled());
+    assert_eq!((page.get_button_1(), page.get_button_2()), (1, 2));
+    assert_eq!(page.get_hold_seconds(), 2);
+    page.set_start_at_login(true);
+    page.invoke_save();
+    assert_eq!(page.get_status(), 1);
+    page.set_combo_enabled(true);
+    page.set_button_2(0);
+    page.invoke_save();
+    assert_eq!(page.get_status(), 2, "two different buttons");
+    assert_eq!(*d.settings.saved.borrow(), ["background"]);
 }

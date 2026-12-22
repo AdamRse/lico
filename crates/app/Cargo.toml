@@ -15,6 +15,7 @@ path = "src/main.rs"
 anyhow.workspace = true
 clap.workspace = true
 input = { path = "../input" }
+ksni.workspace = true
 launchers = { path = "../launchers" }
 lico-core = { path = "../core" }
 metadata = { path = "../metadata" }

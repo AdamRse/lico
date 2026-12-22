@@ -38,6 +38,12 @@ Checked by the agent on 2026-12-22 on top of the desktop (TV alone, crash, two s
 2. **Power off from the console** (on top of the desktop): at the next start the three screens are on, not the TV.
 3. **By ear**: a game's sound really comes out of the TV. Look and wording of the section.
 
+## Icon at login and gamepad combo
+Checked by the agent on 2026-12-22 with a virtual pad, on top of the desktop. Still to do with the new version installed (the login entry points to the program that saved the settings):
+1. **Login**: *Paramètres* → *Démarrage*, tick both, *Enregistrer*, log out and in: the icon is next to the clock, no window opened.
+2. **Real pad, lico closed**: hold View + Menu 2 s → console mode, with the dedicated session too; leaving it brings the desktop and the icon back, and console mode does not start again.
+3. **Locked screen** (Meta+L): the combo does nothing.
+
 ## Save locations and versions
 Use a temporary config first (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`, enable `[sources.steam]`/`[sources.heroic]` in its `config.toml`).
 1. **Locations of real games**: `cargo run -p app -- --mode desktop`, wait ~30 s (manifest download, log `save rules matched`), *Sauvegardes*: for 3–4 played games (a Steam/Proton one, a native one, a Heroic one, an emulator ROM if a profile has save paths) the listed folders really hold their saves. If one is wrong: *Ajouter un dossier* with the right one, remove the wrong one, then *Revenir en automatique*.

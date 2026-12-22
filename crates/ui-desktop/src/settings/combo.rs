@@ -1,7 +1,5 @@
-//! Emergency exit form: gamepad combo <-> combo box indexes, and the validation rule (enabled
-//! combo = at least two different buttons). Pure (no Slint, no I/O).
-
-use super::EmergencyExit;
+//! Gamepad combo form (emergency exit, start of console mode): combo <-> combo box indexes, and the
+//! validation rule (enabled combo = at least two different buttons). Pure (no Slint, no I/O).
 
 /// Config names of the selectable buttons with their label (index 0 = none).
 pub const BUTTONS: [(&str, &str); 14] = [
@@ -11,15 +9,19 @@ pub const BUTTONS: [(&str, &str); 14] = [
     ("Mode", "Xbox"),
     ("LeftTrigger", "LB"),
     ("RightTrigger", "RB"),
-    ("LeftTrigger2", "LT"),
-    ("RightTrigger2", "RT"),
     ("LeftThumb", "L3"),
     ("RightThumb", "R3"),
     ("South", "A"),
     ("East", "B"),
     ("West", "X"),
     ("North", "Y"),
+    ("LeftTrigger2", "LT"),
+    ("RightTrigger2", "RT"),
 ];
+
+/// How many of `BUTTONS` can start console mode: not LT and RT, which Xbox pads report as axes
+/// that the background listener does not read.
+pub const LAUNCH_BUTTONS: usize = 12;
 
 /// What the form shows: enabled flag, three combo indexes, hold in whole seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,18 +40,18 @@ pub enum FormError {
 
 impl ComboForm {
     /// Form values for the stored settings (unknown names show as "none").
-    pub fn from_settings(settings: &EmergencyExit) -> Self {
+    pub fn from_settings(buttons: &[String], hold_ms: u64) -> Self {
         let mut indexes = [0; 3];
-        for (slot, name) in indexes.iter_mut().zip(&settings.buttons) {
+        for (slot, name) in indexes.iter_mut().zip(buttons) {
             *slot = BUTTONS
                 .iter()
                 .position(|(n, _)| n.eq_ignore_ascii_case(name))
                 .unwrap_or(0);
         }
         Self {
-            enabled: !settings.buttons.is_empty(),
+            enabled: !buttons.is_empty(),
             indexes,
-            hold_seconds: settings.hold_ms.div_ceil(1000).clamp(1, 10),
+            hold_seconds: hold_ms.div_ceil(1000).clamp(1, 10),
         }
     }
 
@@ -77,17 +79,14 @@ impl ComboForm {
 mod tests {
     use super::*;
 
-    fn settings(buttons: &[&str], hold_ms: u64) -> EmergencyExit {
-        EmergencyExit {
-            buttons: buttons.iter().map(|b| (*b).to_owned()).collect(),
-            hold_ms,
-            keyboard: "Ctrl+Alt+Escape".into(),
-        }
+    fn form(buttons: &[&str], hold_ms: u64) -> ComboForm {
+        let buttons: Vec<String> = buttons.iter().map(|b| (*b).to_owned()).collect();
+        ComboForm::from_settings(&buttons, hold_ms)
     }
 
     #[test]
     fn default_combo_round_trips() {
-        let form = ComboForm::from_settings(&settings(&["Select", "Start"], 3000));
+        let form = form(&["Select", "Start"], 3000);
         assert_eq!(form.indexes, [1, 2, 0]);
         assert_eq!(form.hold_seconds, 3);
         assert_eq!(
@@ -98,7 +97,7 @@ mod tests {
 
     #[test]
     fn disabled_combo_is_empty() {
-        let form = ComboForm::from_settings(&settings(&[], 2500));
+        let form = form(&[], 2500);
         assert!(!form.enabled);
         assert_eq!(form.hold_seconds, 3);
         assert_eq!(form.to_settings(), Ok((Vec::new(), 3000)));
@@ -106,7 +105,7 @@ mod tests {
 
     #[test]
     fn needs_two_different_buttons() {
-        let mut form = ComboForm::from_settings(&settings(&["Select", "Start"], 3000));
+        let mut form = form(&["Select", "Start"], 3000);
         form.indexes = [1, 1, 0];
         assert_eq!(form.to_settings(), Err(FormError::TooFewButtons));
         form.indexes = [1, 0, 5];
@@ -118,7 +117,7 @@ mod tests {
 
     #[test]
     fn unknown_names_show_as_none_and_hold_is_clamped() {
-        let form = ComboForm::from_settings(&settings(&["Paddle1", "start"], 60_000));
+        let form = form(&["Paddle1", "start"], 60_000);
         assert_eq!(form.indexes, [0, 2, 0]);
         assert_eq!(form.hold_seconds, 10);
     }
@@ -128,5 +127,7 @@ mod tests {
         for (name, _) in BUTTONS.iter().skip(1) {
             assert!(input::pad::PadButton::parse(name).is_some(), "{name}");
         }
+        let launch = &BUTTONS[..LAUNCH_BUTTONS];
+        assert!(launch.iter().all(|(name, _)| !name.ends_with("Trigger2")));
     }
 }

@@ -10,6 +10,7 @@ mod gamepad;
 pub mod guide;
 pub mod ipc;
 pub mod keys;
+pub mod launch;
 pub mod pad;
 mod service;
 pub mod timing;

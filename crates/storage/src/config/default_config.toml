@@ -144,3 +144,14 @@ mode = ""
 sound = ""
 # Volume of the PC at 100 % on that output (set the real one on the TV).
 full_volume = true
+
+# What stays active while lico is closed (set it in the desktop window, "Settings": the change is
+# applied at once there, a change made here applies at the next login).
+[background]
+# Icon next to the clock when the desktop session opens. No window is ever opened.
+start_at_login = false
+# Holding these gamepad buttons together starts console mode, even when lico is closed.
+gamepad_start = false
+gamepad_buttons = ["Select", "Start"]
+# How long they must be held, in milliseconds (500 to 10000).
+gamepad_hold_ms = 2000

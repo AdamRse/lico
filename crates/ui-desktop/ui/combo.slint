@@ -1,0 +1,58 @@
+// Fields of a gamepad combo: up to three buttons held together, and for how long. Used by the
+// emergency exit and by the start of console mode.
+
+import { Theme, BodyText, Choice } from "@lico-ui";
+
+export component ComboFields inherits VerticalLayout {
+    in property <bool> enabled;
+    // Names shown in the lists (index 0 = none).
+    in property <[string]> button-names;
+    in-out property <int> button-1;
+    in-out property <int> button-2;
+    in-out property <int> button-3;
+    in-out property <int> hold-seconds;
+    spacing: Theme.space-3;
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+
+        Choice {
+            enabled: root.enabled;
+            options: root.button-names;
+            index <=> root.button-1;
+            width: 150px;
+        }
+        BodyText { text: "+"; vertical-alignment: center; }
+        Choice {
+            enabled: root.enabled;
+            options: root.button-names;
+            index <=> root.button-2;
+            width: 150px;
+        }
+        BodyText { text: "+"; vertical-alignment: center; }
+        Choice {
+            enabled: root.enabled;
+            options: root.button-names;
+            index <=> root.button-3;
+            width: 150px;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+
+        BodyText {
+            text: @tr("Hold for (seconds)");
+            vertical-alignment: center;
+        }
+        Choice {
+            enabled: root.enabled;
+            options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+            index: root.hold-seconds - 1;
+            changed(i) => { root.hold-seconds = i + 1; }
+            width: 120px;
+        }
+    }
+}

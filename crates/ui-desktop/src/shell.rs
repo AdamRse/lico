@@ -189,7 +189,7 @@ fn forward_remote(ui: &DesktopWindow, events: Receiver<InputEvent>, console: Arc
                             tracing::warn!(%err, "cannot show the desktop window");
                         }
                     }),
-                    InputEvent::Remote(RemoteCommand::Console) => {
+                    InputEvent::Remote(RemoteCommand::Console | RemoteCommand::GamepadConsole) => {
                         console.store(true, Ordering::SeqCst);
                         weak.upgrade_in_event_loop(|_| {
                             let _ = slint::quit_event_loop();

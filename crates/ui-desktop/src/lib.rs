@@ -18,7 +18,7 @@ mod shell;
 pub use emulators::InstallCheck;
 pub use library::{ArtPreview, LibraryChanged};
 pub use picker::FilePicker;
-pub use settings::{ApiKeys, EmergencyExit, NasSettings, SettingsStore};
+pub use settings::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsStore};
 pub use shell::{DesktopError, DesktopExit, DesktopOptions, DesktopServices, run};
 
 // Generated code: not subject to the workspace lints (`unsafe` comes from Slint's macros, D015).

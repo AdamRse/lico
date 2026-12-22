@@ -80,11 +80,22 @@ pub enum RemoteCommand {
     Menu,
     /// Switch to console mode (the running desktop lico hands over).
     Console,
+    /// Same from the gamepad combo: ignored in console mode (no window raised over a game).
+    GamepadConsole,
+    /// End the background helper (`background_path`); means nothing to a lico window.
+    Stop,
 }
 
 impl RemoteCommand {
     /// Every command, for help texts.
-    pub const ALL: [Self; 4] = [Self::ExitConsole, Self::Show, Self::Menu, Self::Console];
+    pub const ALL: [Self; 6] = [
+        Self::ExitConsole,
+        Self::Show,
+        Self::Menu,
+        Self::Console,
+        Self::GamepadConsole,
+        Self::Stop,
+    ];
 
     /// Name used on the command line and on the socket.
     pub fn as_str(self) -> &'static str {
@@ -93,6 +104,8 @@ impl RemoteCommand {
             Self::Show => "show",
             Self::Menu => "menu",
             Self::Console => "console",
+            Self::GamepadConsole => "gamepad-console",
+            Self::Stop => "stop",
         }
     }
 

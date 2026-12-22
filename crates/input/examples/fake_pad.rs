@@ -6,6 +6,8 @@
 //! Right, Right, Down, A (game page), B, Start (menu; not Guide, which also wakes a running
 //! Steam client), Down, A (settings), B, Y, Right, A (filter),
 //! then Select+Start held 3.5 s (lico leaves console mode).
+//! `-- combo` only holds Select+Start for 2.5 s (starts console mode through `lico --background`,
+//! too short for the emergency exit).
 #![allow(clippy::unwrap_used)] // throwaway dev tool: any failure should just stop it
 
 use std::thread::sleep;
@@ -70,7 +72,8 @@ fn main() {
         sleep(Duration::from_millis(wait_ms));
     };
 
-    if std::env::args().nth(1).as_deref() == Some("console") {
+    let scenario = std::env::args().nth(1);
+    if scenario.as_deref() == Some("console") {
         let hat_x = |v| abs(Abs::ABS_HAT0X, v);
         let hat_y = |v| abs(Abs::ABS_HAT0Y, v);
         let walk: [(&str, InputEvent, InputEvent); 12] = [
@@ -120,13 +123,17 @@ fn main() {
             step(label, &[press], 80);
             step("", &[release], 1420);
         }
-    } else {
+    } else if scenario.as_deref() != Some("combo") {
         default_scenario(&mut step, key, abs);
     }
+    let hold_ms = match scenario.as_deref() {
+        Some("combo") => 2500,
+        _ => 3500,
+    };
     step(
-        "Select+Start held 3.5 s",
+        "Select+Start held",
         &[key(KeyCode::BTN_SELECT, 1), key(KeyCode::BTN_START, 1)],
-        3500,
+        hold_ms,
     );
     step(
         "Select+Start released",

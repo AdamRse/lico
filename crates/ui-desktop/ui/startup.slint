@@ -1,0 +1,70 @@
+// Settings panel "Startup": the icon shown at login and the gamepad combo that starts console
+// mode while lico is closed. Filled by Rust (`src/settings/background.rs`).
+
+import { Theme, MutedText, Panel, CheckBox, ActionButton } from "@lico-ui";
+import { ComboFields } from "combo.slint";
+
+export global StartupPage {
+    in-out property <bool> start-at-login;
+    // Button names shown in the lists (index 0 = none).
+    in property <[string]> button-names;
+    in-out property <bool> combo-enabled;
+    in-out property <int> button-1;
+    in-out property <int> button-2;
+    in-out property <int> button-3;
+    in-out property <int> hold-seconds;
+    // 0 nothing, 1 saved, 2 need two different buttons, 3 save failed (see detail).
+    in property <int> status;
+    in property <string> detail;
+    callback save();
+}
+
+export component StartupSettings inherits Panel {
+    title: @tr("Startup");
+
+    CheckBox {
+        text: @tr("Start lico with the PC");
+        checked <=> StartupPage.start-at-login;
+    }
+    MutedText {
+        text: @tr("An icon appears next to the clock when your session opens. No window ever opens by itself.");
+        wrap: word-wrap;
+    }
+
+    CheckBox {
+        text: @tr("Gamepad: hold these buttons together to start console mode");
+        checked <=> StartupPage.combo-enabled;
+    }
+    MutedText {
+        text: @tr("Works even when lico is closed, as long as your session is open and unlocked. Also works during a game started without lico: choose buttons that game does not use together.");
+        wrap: word-wrap;
+    }
+    ComboFields {
+        enabled: StartupPage.combo-enabled;
+        button-names: StartupPage.button-names;
+        button-1 <=> StartupPage.button-1;
+        button-2 <=> StartupPage.button-2;
+        button-3 <=> StartupPage.button-3;
+        hold-seconds <=> StartupPage.hold-seconds;
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        alignment: start;
+
+        ActionButton {
+            text: @tr("Save");
+            clicked => { StartupPage.save(); }
+        }
+
+        if StartupPage.status != 0: Text {
+            vertical-alignment: center;
+            font-size: Theme.size-body;
+            color: StartupPage.status == 1 ? Theme.success : Theme.danger;
+            text: StartupPage.status == 1 ? @tr("Saved.")
+                : StartupPage.status == 2 ? @tr("Choose at least two different buttons.")
+                : @tr("Could not save: {}", StartupPage.detail);
+            wrap: word-wrap;
+        }
+    }
+}

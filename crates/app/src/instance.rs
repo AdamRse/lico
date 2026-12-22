@@ -1,11 +1,12 @@
 //! Single instance and `lico --action`: claims the IPC socket at startup (a second lico wakes
 //! the first one and exits, or with `--replace` waits for it to quit) and sends remote commands.
-//! Wraps `input::ipc`.
+//! Same for the background helper, on its own socket. Wraps `input::ipc`.
 //! Must not hold business logic.
 
 use anyhow::{Context, Result, bail};
 use input::ipc::{self, Claim, IpcServer};
 use input::{InputError, InputEvent, RemoteCommand};
+use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
@@ -29,15 +30,32 @@ pub fn claim(events: Sender<InputEvent>, wake: RemoteCommand, replace: bool) -> 
         tracing::warn!("XDG_RUNTIME_DIR not set: single instance and `--action` disabled");
         return Ok(Instance::Primary(None));
     };
+    claim_at(&path, events, Some(wake), replace)
+}
+
+/// Same for the background helper; a second one just ends.
+pub fn claim_background(events: Sender<InputEvent>, replace: bool) -> Result<Instance> {
+    let path = ipc::background_path().context("XDG_RUNTIME_DIR is not set")?;
+    claim_at(&path, events, None, replace)
+}
+
+fn claim_at(
+    path: &Path,
+    events: Sender<InputEvent>,
+    wake: Option<RemoteCommand>,
+    replace: bool,
+) -> Result<Instance> {
     let deadline = Instant::now() + REPLACE_WAIT;
     loop {
-        match ipc::claim(&path, events.clone()).context("cannot set up the lico socket")? {
+        match ipc::claim(path, events.clone()).context("cannot set up the lico socket")? {
             Claim::Primary(server) => return Ok(Instance::Primary(Some(server))),
             Claim::Secondary if replace && Instant::now() < deadline => {
                 std::thread::sleep(REPLACE_RETRY);
             }
             Claim::Secondary => {
-                if let Err(err) = ipc::send(&path, wake) {
+                if let Some(wake) = wake
+                    && let Err(err) = ipc::send(path, wake)
+                {
                     tracing::warn!(%err, "cannot wake the running lico");
                 }
                 return Ok(Instance::AlreadyRunning);

@@ -17,6 +17,7 @@ Find where to work without exploring the code. The file lists are generated, not
 | NAS | `sync`, core `model/nas_sync.rs` | `view.rs` (`nas_code`) | `nas/` | `nas.rs` | `saves-nas` |
 | Console ↔ desktop | `session`, `packaging/session/` | `shell/window.rs`, `shell/overlay.rs` | `settings/` | `modes.rs`, `main.rs` | `session` |
 | Screens and sound in console mode | core `model/setup.rs`, `services/setup.rs`, session `setup/`, storage `config/console_setup.rs` | – | `screens/` | `setup.rs`, `modes.rs` | `session` |
+| Icon at login, gamepad combo starting console mode | input `launch.rs`, session `autostart.rs`, `lock.rs`, storage `config/background.rs` | – | `settings/background.rs` | `background/` | `session` |
 | Gamepad, keyboard, `--action` | `input` | `shell/mod.rs` | – | `startup.rs`, `cli.rs`, `instance.rs` | `ui` |
 | Config, database | `storage` | – | `settings/` | `settings.rs`, `startup.rs` | `storage` |
 
