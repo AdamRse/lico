@@ -4,8 +4,10 @@
 # - the console autologin is one-shot: it is removed before anything else, so a crash or a
 #   failed start never loops back into this session;
 # - whatever ends gamescope (lico quits, emergency exit, crash), the next autologin goes back to
-#   the desktop session lico was started from, then this session ends.
-# Optional overrides (shell syntax): ~/.config/lico/session.env, e.g. GAMESCOPE_ARGS="-f -r 60"
+#   the desktop session lico was started from, then this session ends;
+# - gamescope may hang for ~30 s while closing (D055): it is killed shortly after lico ended.
+# Optional overrides (shell syntax): ~/.config/lico/session.env, e.g. GAMESCOPE_ARGS="-f -r 60",
+# GAMESCOPE_CLOSE_DELAY=5 (seconds left to gamescope to close by itself)
 here="$(cd "$(dirname "$0")" && pwd)"
 helper="$here/lico-session-helper"
 lico="$(command -v lico || echo "$here/../../bin/lico")"
@@ -21,6 +23,7 @@ echo "lico session started $(date)" >"$log"
 
 # Never -e (Steam mode): gamescope then shows only windows chosen by Steam, so lico stays black.
 GAMESCOPE_ARGS="-f"
+GAMESCOPE_CLOSE_DELAY=2
 config="${XDG_CONFIG_HOME:-$HOME/.config}/lico/session.env"
 # shellcheck disable=SC1090
 [ -f "$config" ] && . "$config"
@@ -40,9 +43,29 @@ esac
 echo "gamescope arguments: $GAMESCOPE_ARGS" >>"$log"
 
 if command -v gamescope >/dev/null 2>&1; then
-    # shellcheck disable=SC2086
-    gamescope $GAMESCOPE_ARGS -- "$lico" --mode console >>"$log" 2>&1
-    echo "gamescope ended with code $?" >>"$log"
+    gamescope_pid='' killer=''
+    # The wrapper around lico sends USR1 when lico has ended.
+    trap 'if [ -n "$gamescope_pid" ]; then
+        (sleep "$GAMESCOPE_CLOSE_DELAY" && kill -KILL "$gamescope_pid" &&
+            echo "$(date +%T) gamescope still closing: killed") >>"$log" 2>/dev/null &
+        killer=$!
+    fi' USR1
+    # shellcheck disable=SC2016,SC2086
+    gamescope $GAMESCOPE_ARGS -- sh -c '"$1" --mode console
+        code=$?
+        echo "$(date +%T) lico ended with code $code"
+        kill -USR1 "$2"' sh "$lico" "$$" >>"$log" 2>&1 &
+    gamescope_pid=$!
+    wait "$gamescope_pid"
+    code=$?
+    # USR1 interrupts `wait`: wait again while gamescope is there.
+    while kill -0 "$gamescope_pid" 2>/dev/null; do
+        wait "$gamescope_pid"
+        code=$?
+    done
+    trap '' USR1
+    [ -z "$killer" ] || kill "$killer" 2>/dev/null
+    echo "$(date +%T) gamescope ended with code $code" >>"$log"
 else
     echo "gamescope is not installed: back to the desktop" >>"$log"
 fi

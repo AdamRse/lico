@@ -47,3 +47,6 @@ So `screens::steps`: main off → new screens on → the rest off, with the paus
 
 ## D054 — Autologin in `/etc/sddm.conf`: use the fallback (2026-12-22, B01)
 SDDM reads `/etc/sddm.conf` after `/etc/sddm.conf.d/`, so `User`, `Session` or `Relogin` in its `[Autologin]` section wins over the one-shot drop-in and the desktop would just come back. `SddmBackend::missing` reports it (reason in the log, solution in the README) and console mode runs on top of the desktop. Any of the three keys counts, even empty or with the same user: simple, and a wrong guess only costs the fallback. Rejected: editing the user's file as root.
+
+## D055 — gamescope killed 2 s after lico ended (2026-12-22, B02)
+gamescope 3.16.24 hung ~30 s while closing on NVIDIA (logind did not answer its device release: `Could not close device: Connection timed out`), then crashed: black screen meanwhile. In `lico-session`, a small wrapper around lico signals its end (USR1) and the script kills gamescope if it is still there after `GAMESCOPE_CLOSE_DELAY` (2 s, `session.env`). Nothing is lost: lico has closed the game and saved before ending. A signal rather than a FIFO: it cannot block lico's end. The log now has the times of each step. Real session not tested yet (`manual-tests.md`).

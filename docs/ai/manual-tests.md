@@ -44,6 +44,10 @@ Checked by the agent on 2026-12-22 with a virtual pad, on top of the desktop. St
 2. **Real pad, lico closed**: hold View + Menu 2 s → console mode, with the dedicated session too; leaving it brings the desktop and the icon back, and console mode does not start again.
 3. **Locked screen** (Meta+L): the combo does nothing.
 
+## Return from the dedicated session
+Needs the new version installed (`sudo`) and closes the desktop, so only with the user (B02).
+1. Dedicated session → play a game → *Revenir au bureau*. Expected: the desktop comes back within ~5–10 s instead of ~30 s. In `~/.local/state/lico/session.log`: `lico ended`, then 2 s later `gamescope still closing: killed` and `gamescope ended with code 137` (or an earlier end by itself). If it is still slow, compare these times with `journalctl` (sddm, systemd-logind).
+
 ## Save locations and versions
 Use a temporary config first (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`, enable `[sources.steam]`/`[sources.heroic]` in its `config.toml`).
 1. **Locations of real games**: `cargo run -p app -- --mode desktop`, wait ~30 s (manifest download, log `save rules matched`), *Sauvegardes*: for 3–4 played games (a Steam/Proton one, a native one, a Heroic one, an emulator ROM if a profile has save paths) the listed folders really hold their saves. If one is wrong: *Ajouter un dossier* with the right one, remove the wrong one, then *Revenir en automatique*.

@@ -10,7 +10,11 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every tas
 - `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
 
 ## Bugs
-- **B02** (2026-12-22) Slow return to the desktop — leaving the dedicated session shows a black screen for ~25–30 s: gamescope 3.16.24 hangs while closing (`libseat: Could not close device: Connection timed out`), then crashes. Idea: `lico-session` kills gamescope ~2 s after lico ended; needs a real test (session closed, NVIDIA).
+- **B02** (2026-12-22) Slow return to the desktop — leaving the dedicated session shows a black screen for ~25–30 s: gamescope 3.16.24 hangs while closing (`libseat: Could not close device: Connection timed out`), then crashes.
+  Handoff (2026-12-22):
+  - Done: `packaging/session/lico-session` kills gamescope 2 s after lico ended (D055); tested with fakes (`crates/session/tests/session_script.rs`) and with the real gamescope nested in a window.
+  - Remaining: the real session, with the user (`manual-tests.md` § Return from the dedicated session); then delete this entry.
+  - Notes: unproven that the kill is enough: logind itself did not answer for 25 s, so the wait may move to `pkexec` or to the next login. The times in `session.log` tell which.
 
 ## Ideas
 - **I03** (2026-12-22) Dedicated session outside Plasma — needs a clean logout command per desktop (D045); other desktops use the fallback.
