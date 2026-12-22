@@ -8,9 +8,11 @@ mod library;
 mod rsync;
 mod runner;
 mod saves;
+mod worker;
 
 pub use folder::FolderRemote;
-pub use library::{Direction, GameInfo, ItemKind, LibraryItem, LibrarySync};
+pub use library::{GameInfo, LibrarySync};
 pub use rsync::{PARTIAL_DIR, RsyncRemote, RsyncSettings, sh_quote};
 pub use runner::{CommandOutput, CommandRunner, SystemRunner};
 pub use saves::SaveSync;
+pub use worker::{NasBuild, NasSetup, NasWorker};

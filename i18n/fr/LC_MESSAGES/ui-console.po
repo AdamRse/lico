@@ -12,44 +12,44 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-console/ui/game-page.slint:97 crates/ui-console/ui/texts.slint:29
+#: crates/ui-console/ui/game-page.slint:99 crates/ui-console/ui/texts.slint:29
 msgid "Play time"
 msgstr "Temps de jeu"
 
-#: crates/ui-console/ui/game-page.slint:102
-#: crates/ui-console/ui/game-page.slint:102
+#: crates/ui-console/ui/game-page.slint:104
+#: crates/ui-console/ui/game-page.slint:104
 msgid "Last played"
 msgstr "Dernière partie"
 
-#: crates/ui-console/ui/game-page.slint:107
+#: crates/ui-console/ui/game-page.slint:109
 msgid "Sessions"
 msgstr "Sessions"
 
-#: crates/ui-console/ui/game-page.slint:139
-#: crates/ui-console/ui/game-page.slint:139 crates/ui-console/ui/texts.slint:50
+#: crates/ui-console/ui/game-page.slint:158
+#: crates/ui-console/ui/game-page.slint:158 crates/ui-console/ui/texts.slint:50
 msgid "Quit game"
 msgstr "Quitter le jeu"
 
-#: crates/ui-console/ui/game-page.slint:139
-#: crates/ui-console/ui/game-page.slint:139
+#: crates/ui-console/ui/game-page.slint:158
+#: crates/ui-console/ui/game-page.slint:158
 msgid "Play"
 msgstr "Jouer"
 
-#: crates/ui-console/ui/game-page.slint:147
+#: crates/ui-console/ui/game-page.slint:166
 msgid "The game is running. Press the Xbox button to open the menu."
 msgstr "Le jeu est lancé. Appuie sur le bouton Xbox pour ouvrir le menu."
 
-#: crates/ui-console/ui/game-page.slint:148
+#: crates/ui-console/ui/game-page.slint:167
 msgid "Another game is running."
 msgstr "Un autre jeu est en cours."
 
-#: crates/ui-console/ui/game-page.slint:160
-#: crates/ui-console/ui/game-page.slint:160
+#: crates/ui-console/ui/game-page.slint:179
+#: crates/ui-console/ui/game-page.slint:179
 msgid "Back"
 msgstr "Retour"
 
-#: crates/ui-console/ui/game-page.slint:161
-#: crates/ui-console/ui/game-page.slint:161
+#: crates/ui-console/ui/game-page.slint:180
+#: crates/ui-console/ui/game-page.slint:180
 msgid "Menu"
 msgstr "Menu"
 
@@ -232,17 +232,17 @@ msgstr "Confirmer"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: crates/ui-console/ui/game-page.slint:113
+#: crates/ui-console/ui/game-page.slint:132
 msgid "File"
 msgstr "Fichier"
 
-#: crates/ui-console/ui/game-page.slint:126
-#: crates/ui-console/ui/game-page.slint:126
-#: crates/ui-console/ui/game-page.slint:126
+#: crates/ui-console/ui/game-page.slint:145
+#: crates/ui-console/ui/game-page.slint:145
+#: crates/ui-console/ui/game-page.slint:145
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: crates/ui-console/ui/game-page.slint:128
+#: crates/ui-console/ui/game-page.slint:147
 msgid "None (Y to add)"
 msgstr "Aucune (Y pour en ajouter)"
 
@@ -344,7 +344,7 @@ msgstr "Les autres réglages se changent dans la fenêtre bureau de lico."
 msgid "Change"
 msgstr "Changer"
 
-#: crates/ui-console/ui/game-page.slint:159
+#: crates/ui-console/ui/game-page.slint:178
 msgid "Saves"
 msgstr "Sauvegardes"
 
@@ -426,3 +426,29 @@ msgstr "Sauvegardes : {}"
 #: crates/ui-console/ui/texts.slint:126
 msgid "Quit the game before restoring its saves."
 msgstr "Quitte le jeu avant de restaurer ses sauvegardes."
+
+#: crates/ui-console/ui/game-page.slint:114
+msgid "Saves on the NAS"
+msgstr "Sauvegardes sur le NAS"
+
+#: crates/ui-console/ui/game-page.slint:116
+msgid "Up to date"
+msgstr "À jour"
+
+#: crates/ui-console/ui/game-page.slint:117
+msgid "Waiting"
+msgstr "En attente"
+
+#: crates/ui-console/ui/game-page.slint:118
+msgid "Error"
+msgstr "Erreur"
+
+#: crates/ui-console/ui/game-page.slint:119
+msgid "Conflict"
+msgstr "Conflit"
+
+#: crates/ui-console/ui/game-page.slint:127
+msgid ""
+"The NAS has newer saves made elsewhere: choose which to keep in lico's "
+"desktop window (NAS)."
+msgstr "Le NAS a des sauvegardes plus récentes faites ailleurs : choisis lesquelles garder dans la fenêtre bureau de lico (NAS)."

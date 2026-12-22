@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use lico_core::model::{EmulatorProfile, Game, ProfileCommand, SourceId};
+use lico_core::model::{Direction, EmulatorProfile, Game, ItemKind, ProfileCommand, SourceId};
 use lico_core::services::GameRepository;
 use lico_core::testing::{MemoryProfiles, MemoryRepos};
 

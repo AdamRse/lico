@@ -24,6 +24,8 @@ export struct PageInfo {
     labels: string,
     // ROM games: file name as on disk ("" for other games).
     file: string,
+    // NAS state of the saves: -1 nothing to show, 0 synced, 1 waiting, 2 error, 3 conflict.
+    nas: int,
 }
 
 export component GamePage inherits Rectangle {
@@ -107,6 +109,23 @@ export component GamePage inherits Rectangle {
                     MutedText { text: @tr("Sessions"); }
                     BodyText { text: root.info.sessions; }
                 }
+
+                if root.info.nas >= 0: VerticalLayout {
+                    MutedText { text: @tr("Saves on the NAS"); }
+                    BodyText {
+                        text: root.info.nas == 0 ? @tr("Up to date")
+                            : root.info.nas == 1 ? @tr("Waiting")
+                            : root.info.nas == 2 ? @tr("Error")
+                            : @tr("Conflict");
+                        color: root.info.nas == 0 ? Theme.success
+                            : root.info.nas == 2 ? Theme.danger : Theme.warning;
+                    }
+                }
+            }
+
+            if root.info.nas == 3: MutedText {
+                text: @tr("The NAS has newer saves made elsewhere: choose which to keep in lico's desktop window (NAS).");
+                wrap: word-wrap;
             }
 
             if root.info.file != "": VerticalLayout {

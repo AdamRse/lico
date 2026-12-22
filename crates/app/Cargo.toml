@@ -21,6 +21,7 @@ metadata = { path = "../metadata" }
 saves = { path = "../saves" }
 session = { path = "../session" }
 storage = { path = "../storage" }
+sync = { path = "../sync" }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 ui-console = { path = "../ui-console" }

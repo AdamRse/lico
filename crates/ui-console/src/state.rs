@@ -4,7 +4,9 @@
 //! and `Effect`s for the shell. Pure logic (no Slint, no I/O) so every path is unit-tested.
 
 use input::NavAction;
-use lico_core::model::{GameId, SaveVersion, SortOrder, Tag};
+use std::collections::BTreeMap;
+
+use lico_core::model::{GameId, SaveVersion, SortOrder, SyncState, Tag};
 use lico_core::services::PowerAction;
 
 use crate::library::Library;
@@ -137,6 +139,8 @@ pub struct State {
     pub dedicated_session: bool,
     /// Save versions of the game page's game, newest first (versions panel).
     pub versions: Vec<SaveVersion>,
+    /// NAS state of each game's saves; `None` when no NAS is used.
+    pub nas: Option<BTreeMap<GameId, SyncState>>,
 }
 
 impl State {
@@ -154,6 +158,7 @@ impl State {
             running: None,
             dedicated_session: true,
             versions: Vec::new(),
+            nas: None,
         };
         state.zone = state.default_zone();
         state

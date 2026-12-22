@@ -88,10 +88,10 @@ msgstr "Manette : maintenir ces boutons ensemble"
 msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
-#: crates/ui-desktop/ui/emulators.slint:182
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:115
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:115
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:115
+#: crates/ui-desktop/ui/emulators.slint:189
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -105,12 +105,12 @@ msgstr "Enregistré."
 msgid "Choose at least two different buttons."
 msgstr "Choisis au moins deux boutons différents."
 
-#: crates/ui-desktop/ui/emulators.slint:174
-#: crates/ui-desktop/ui/emulators.slint:174
-#: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:174 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:181
+#: crates/ui-desktop/ui/emulators.slint:181
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
@@ -126,10 +126,10 @@ msgstr "lico version {}"
 msgid "Confirm"
 msgstr "Confirmer"
 
-#: crates/ui-desktop/ui/emulators.slint:95
-#: crates/ui-desktop/ui/emulators.slint:95
-#: crates/ui-desktop/ui/emulators.slint:95 crates/ui-desktop/ui/labels.slint:225
-#: crates/ui-desktop/ui/emulators.slint:95 crates/ui-desktop/ui/labels.slint:225 crates/ui-kit/ui/dialog.slint:13
+#: crates/ui-desktop/ui/emulators.slint:97
+#: crates/ui-desktop/ui/emulators.slint:97
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225 crates/ui-kit/ui/dialog.slint:13
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -182,9 +182,9 @@ msgstr "Ajouter un jeu sans boutique"
 msgid "Edit the game"
 msgstr "Modifier le jeu"
 
-#: crates/ui-desktop/ui/emulators.slint:104
-#: crates/ui-desktop/ui/emulators.slint:104 crates/ui-desktop/ui/labels.slint:93
-#: crates/ui-desktop/ui/emulators.slint:104 crates/ui-desktop/ui/labels.slint:93
+#: crates/ui-desktop/ui/emulators.slint:106
+#: crates/ui-desktop/ui/emulators.slint:106 crates/ui-desktop/ui/labels.slint:93
+#: crates/ui-desktop/ui/emulators.slint:106 crates/ui-desktop/ui/labels.slint:93
 msgid "Name"
 msgstr "Nom"
 
@@ -200,10 +200,11 @@ msgstr "Exécutable"
 msgid "/path/to/the/game or C:/.../game.exe"
 msgstr "/chemin/vers/le/jeu ou C:/.../jeu.exe"
 
-#: crates/ui-desktop/ui/emulators.slint:122
-#: crates/ui-desktop/ui/emulators.slint:122
-#: crates/ui-desktop/ui/emulators.slint:122 crates/ui-desktop/ui/library.slint:76
-#: crates/ui-desktop/ui/emulators.slint:122 crates/ui-desktop/ui/library.slint:76 crates/ui-desktop/ui/library.slint:90
+#: crates/ui-desktop/ui/emulators.slint:124
+#: crates/ui-desktop/ui/emulators.slint:124
+#: crates/ui-desktop/ui/emulators.slint:124
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76 crates/ui-desktop/ui/library.slint:90
 msgid "Browse…"
 msgstr "Parcourir…"
 
@@ -219,8 +220,8 @@ msgstr "Wine ou Proton"
 msgid "Program or folder"
 msgstr "Programme ou dossier"
 
-#: crates/ui-desktop/ui/emulators.slint:129
-#: crates/ui-desktop/ui/emulators.slint:129
+#: crates/ui-desktop/ui/emulators.slint:131
+#: crates/ui-desktop/ui/emulators.slint:131
 msgid "Arguments"
 msgstr "Arguments"
 
@@ -244,8 +245,8 @@ msgstr "Dossier de travail"
 msgid "Optional: the executable's folder"
 msgstr "Facultatif : le dossier de l'exécutable"
 
-#: crates/ui-desktop/ui/emulators.slint:154
-#: crates/ui-desktop/ui/emulators.slint:154
+#: crates/ui-desktop/ui/emulators.slint:161
+#: crates/ui-desktop/ui/emulators.slint:161
 msgid "Environment"
 msgstr "Environnement"
 
@@ -265,32 +266,32 @@ msgstr "Choisis l'exécutable du jeu."
 msgid "Choose the Wine program or the Proton folder."
 msgstr "Choisis le programme Wine ou le dossier de Proton."
 
-#: crates/ui-desktop/ui/emulators.slint:168
-#: crates/ui-desktop/ui/emulators.slint:168
+#: crates/ui-desktop/ui/emulators.slint:175
+#: crates/ui-desktop/ui/emulators.slint:175
 msgid "Arguments: {}"
 msgstr "Arguments : {}"
 
-#: crates/ui-desktop/ui/emulators.slint:170
-#: crates/ui-desktop/ui/emulators.slint:170
+#: crates/ui-desktop/ui/emulators.slint:177
+#: crates/ui-desktop/ui/emulators.slint:177
 msgid "Environment: {}"
 msgstr "Environnement : {}"
 
-#: crates/ui-desktop/ui/emulators.slint:173
-#: crates/ui-desktop/ui/emulators.slint:173
+#: crates/ui-desktop/ui/emulators.slint:180
+#: crates/ui-desktop/ui/emulators.slint:180
 msgid "No file dialog found (kdialog or zenity): type the path."
 msgstr ""
 "Aucune fenêtre de choix de fichier trouvée (kdialog ou zenity) : tape le "
 "chemin."
 
-#: crates/ui-desktop/ui/emulators.slint:186
-#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/labels.slint:247
-#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/labels.slint:247 crates/ui-desktop/ui/saves.slint:222
+#: crates/ui-desktop/ui/emulators.slint:193
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:247
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:247 crates/ui-desktop/ui/saves.slint:222
 msgid "Delete"
 msgstr "Supprimer"
 
-#: crates/ui-desktop/ui/emulators.slint:186
-#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/library.slint:120
-#: crates/ui-desktop/ui/emulators.slint:186 crates/ui-desktop/ui/library.slint:120
+#: crates/ui-desktop/ui/emulators.slint:193
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:120
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:120
 msgid "Really delete it?"
 msgstr "Vraiment le supprimer ?"
 
@@ -311,32 +312,32 @@ msgstr ""
 "détails sont dans le journal."
 
 #. Translated texts Rust needs.
-#: crates/ui-desktop/ui/emulators.slint:56
+#: crates/ui-desktop/ui/emulators.slint:57
 msgid "Choose the emulator's program"
 msgstr "Choisis le programme de l'émulateur"
 
-#: crates/ui-desktop/ui/emulators.slint:57
+#: crates/ui-desktop/ui/emulators.slint:58
 msgid "Choose the ROM folder"
 msgstr "Choisis le dossier des ROM"
 
-#: crates/ui-desktop/ui/emulators.slint:72
+#: crates/ui-desktop/ui/emulators.slint:74
 msgid "Installed"
 msgstr "Installé"
 
-#: crates/ui-desktop/ui/emulators.slint:73
+#: crates/ui-desktop/ui/emulators.slint:75
 msgid "Installed (Flatpak)"
 msgstr "Installé (Flatpak)"
 
-#: crates/ui-desktop/ui/emulators.slint:74
+#: crates/ui-desktop/ui/emulators.slint:76
 msgid "Not installed"
 msgstr "Non installé"
 
-#: crates/ui-desktop/ui/emulators.slint:78
-#: crates/ui-desktop/ui/emulators.slint:78
+#: crates/ui-desktop/ui/emulators.slint:80
+#: crates/ui-desktop/ui/emulators.slint:80
 msgid "Add an emulator"
 msgstr "Ajouter un émulateur"
 
-#: crates/ui-desktop/ui/emulators.slint:81
+#: crates/ui-desktop/ui/emulators.slint:83
 msgid ""
 "Pick a ready-made template, then check the fields. Not installed yet? "
 "Install the emulator from your software center (Flatpak works)."
@@ -344,72 +345,72 @@ msgstr ""
 "Choisis un modèle prêt à l'emploi, puis vérifie les champs. Pas encore "
 "installé ? Installe l'émulateur depuis ta logithèque (Flatpak convient)."
 
-#: crates/ui-desktop/ui/emulators.slint:91
+#: crates/ui-desktop/ui/emulators.slint:93
 msgid "Empty profile (another emulator)"
 msgstr "Profil vide (autre émulateur)"
 
-#: crates/ui-desktop/ui/emulators.slint:100
+#: crates/ui-desktop/ui/emulators.slint:102
 msgid "New emulator"
 msgstr "Nouvel émulateur"
 
-#: crates/ui-desktop/ui/emulators.slint:100
+#: crates/ui-desktop/ui/emulators.slint:102
 msgid "Edit the emulator"
 msgstr "Modifier l'émulateur"
 
-#: crates/ui-desktop/ui/emulators.slint:105
+#: crates/ui-desktop/ui/emulators.slint:107
 msgid "e.g. Super Nintendo (RetroArch)"
 msgstr "ex. Super Nintendo (RetroArch)"
 
-#: crates/ui-desktop/ui/emulators.slint:108
+#: crates/ui-desktop/ui/emulators.slint:110
 msgid "Console"
 msgstr "Console"
 
-#: crates/ui-desktop/ui/emulators.slint:109
+#: crates/ui-desktop/ui/emulators.slint:111
 msgid "e.g. Super Nintendo: shown on its games"
 msgstr "ex. Super Nintendo : affichée sur ses jeux"
 
-#: crates/ui-desktop/ui/emulators.slint:111
+#: crates/ui-desktop/ui/emulators.slint:113
 msgid "Use this emulator"
 msgstr "Utiliser cet émulateur"
 
-#: crates/ui-desktop/ui/emulators.slint:113
+#: crates/ui-desktop/ui/emulators.slint:115
 msgid "Installed as"
 msgstr "Installé comme"
 
-#: crates/ui-desktop/ui/emulators.slint:115
+#: crates/ui-desktop/ui/emulators.slint:117
 msgid "Program on the system"
 msgstr "Programme du système"
 
-#: crates/ui-desktop/ui/emulators.slint:115
-#: crates/ui-desktop/ui/emulators.slint:115
+#: crates/ui-desktop/ui/emulators.slint:117
+#: crates/ui-desktop/ui/emulators.slint:117
 msgid "Flatpak app"
 msgstr "Application Flatpak"
 
-#: crates/ui-desktop/ui/emulators.slint:120
+#: crates/ui-desktop/ui/emulators.slint:122
 msgid "Program"
 msgstr "Programme"
 
-#: crates/ui-desktop/ui/emulators.slint:121
+#: crates/ui-desktop/ui/emulators.slint:123
 msgid "Command name or full path, e.g. retroarch"
 msgstr "Nom de commande ou chemin complet, ex. retroarch"
 
-#: crates/ui-desktop/ui/emulators.slint:126
+#: crates/ui-desktop/ui/emulators.slint:128
 msgid "App id, e.g. org.libretro.RetroArch"
 msgstr "Identifiant de l'app, ex. org.libretro.RetroArch"
 
-#: crates/ui-desktop/ui/emulators.slint:130
+#: crates/ui-desktop/ui/emulators.slint:132
 msgid "Must contain {{rom}}, e.g. --fullscreen {{rom}}"
 msgstr "Doit contenir {{rom}}, ex. --fullscreen {{rom}}"
 
-#: crates/ui-desktop/ui/emulators.slint:133
+#: crates/ui-desktop/ui/emulators.slint:135
 msgid "Variables"
 msgstr "Variables"
 
-#: crates/ui-desktop/ui/emulators.slint:134
+#: crates/ui-desktop/ui/emulators.slint:136
 msgid "Optional, e.g. core=snes9x_libretro gives {{core}}"
 msgstr "Facultatif, ex. core=snes9x_libretro donne {{core}}"
 
-#: crates/ui-desktop/ui/emulators.slint:137
+#: crates/ui-desktop/ui/emulators.slint:139
 msgid ""
 "In the arguments, {{rom}} is the ROM file, {{rom_dir}} its folder, "
 "{{rom_name}} its name without extension, and each variable gives its own "
@@ -419,79 +420,79 @@ msgstr ""
 "dossier, {{rom_name}} son nom sans extension, et chaque variable donne son "
 "propre {{nom}}."
 
-#: crates/ui-desktop/ui/emulators.slint:141
+#: crates/ui-desktop/ui/emulators.slint:143
 msgid "ROM extensions"
 msgstr "Extensions des ROM"
 
-#: crates/ui-desktop/ui/emulators.slint:142
+#: crates/ui-desktop/ui/emulators.slint:144
 msgid "e.g. sfc, smc"
 msgstr "ex. sfc, smc"
 
-#: crates/ui-desktop/ui/emulators.slint:145
+#: crates/ui-desktop/ui/emulators.slint:147
 msgid "ROM folder"
 msgstr "Dossier des ROM"
 
-#: crates/ui-desktop/ui/emulators.slint:146
+#: crates/ui-desktop/ui/emulators.slint:148
 msgid "Sub-folders are scanned too"
 msgstr "Les sous-dossiers sont aussi parcourus"
 
-#: crates/ui-desktop/ui/emulators.slint:150
+#: crates/ui-desktop/ui/emulators.slint:152
 msgid "Save folders"
 msgstr "Dossiers de sauvegarde"
 
-#: crates/ui-desktop/ui/emulators.slint:151
+#: crates/ui-desktop/ui/emulators.slint:153
 msgid "Optional: where the emulator writes its saves"
 msgstr "Facultatif : où l'émulateur écrit ses sauvegardes"
 
-#: crates/ui-desktop/ui/emulators.slint:155
+#: crates/ui-desktop/ui/emulators.slint:162
 msgid "Optional, e.g. MANGOHUD=1"
 msgstr "Facultatif, ex. MANGOHUD=1"
 
-#: crates/ui-desktop/ui/emulators.slint:162
+#: crates/ui-desktop/ui/emulators.slint:169
 msgid "Give the emulator a name."
 msgstr "Donne un nom à l'émulateur."
 
-#: crates/ui-desktop/ui/emulators.slint:163
+#: crates/ui-desktop/ui/emulators.slint:170
 msgid "Choose the emulator's program."
 msgstr "Choisis le programme de l'émulateur."
 
-#: crates/ui-desktop/ui/emulators.slint:164
+#: crates/ui-desktop/ui/emulators.slint:171
 msgid "Give the Flatpak app id."
 msgstr "Indique l'identifiant de l'app Flatpak."
 
-#: crates/ui-desktop/ui/emulators.slint:165
+#: crates/ui-desktop/ui/emulators.slint:172
 msgid "Give at least one ROM extension."
 msgstr "Indique au moins une extension de ROM."
 
-#: crates/ui-desktop/ui/emulators.slint:166
+#: crates/ui-desktop/ui/emulators.slint:173
 msgid "Choose the ROM folder."
 msgstr "Choisis le dossier des ROM."
 
-#: crates/ui-desktop/ui/emulators.slint:167
+#: crates/ui-desktop/ui/emulators.slint:174
 msgid "The arguments must contain {{rom}}, the ROM file."
 msgstr "Les arguments doivent contenir {{rom}}, le fichier de la ROM."
 
-#: crates/ui-desktop/ui/emulators.slint:169
+#: crates/ui-desktop/ui/emulators.slint:176
 msgid "Variables: {}"
 msgstr "Variables : {}"
 
-#: crates/ui-desktop/ui/emulators.slint:171
+#: crates/ui-desktop/ui/emulators.slint:178
 msgid "Save folders: {}"
 msgstr "Dossiers de sauvegarde : {}"
 
-#: crates/ui-desktop/ui/emulators.slint:172
+#: crates/ui-desktop/ui/emulators.slint:179
 msgid "This profile is not valid: {}"
 msgstr "Ce profil n'est pas valide : {}"
 
-#: crates/ui-desktop/ui/emulators.slint:206
+#: crates/ui-desktop/ui/emulators.slint:213
 msgid "Emulators ({})"
 msgstr "Émulateurs ({})"
 
-#: crates/ui-desktop/ui/emulators.slint:211
+#: crates/ui-desktop/ui/emulators.slint:218
 msgid "Look for ROMs"
 msgstr "Chercher les ROM"
 
-#: crates/ui-desktop/ui/emulators.slint:222
+#: crates/ui-desktop/ui/emulators.slint:229
 msgid ""
 "One emulator per console. lico looks for ROMs in its folder (sub-folders "
 "too) at each start and when you press Look for ROMs."
@@ -500,7 +501,7 @@ msgstr ""
 "dossiers compris) à chaque démarrage et quand tu appuies sur Chercher les "
 "ROM."
 
-#: crates/ui-desktop/ui/emulators.slint:226
+#: crates/ui-desktop/ui/emulators.slint:233
 msgid ""
 "Something could not be read during the scan: its games were left as they "
 "were. Details are in the logs."
@@ -508,19 +509,19 @@ msgstr ""
 "Quelque chose n'a pas pu être lu pendant la recherche : ses jeux sont "
 "restés tels quels. Les détails sont dans le journal."
 
-#: crates/ui-desktop/ui/emulators.slint:233
+#: crates/ui-desktop/ui/emulators.slint:240
 msgid "These profile files could not be read and are ignored:\n{}"
 msgstr "Ces fichiers de profil sont illisibles et ignorés :\n{}"
 
-#: crates/ui-desktop/ui/emulators.slint:241
+#: crates/ui-desktop/ui/emulators.slint:248
 msgid "No emulator yet."
 msgstr "Aucun émulateur pour l'instant."
 
-#: crates/ui-desktop/ui/emulators.slint:251
+#: crates/ui-desktop/ui/emulators.slint:258
 msgid "Off"
 msgstr "Désactivé"
 
-#: crates/ui-desktop/ui/emulators.slint:253
+#: crates/ui-desktop/ui/emulators.slint:260
 msgid "{n} ROM"
 msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
@@ -1050,3 +1051,15 @@ msgstr "Aucun jeu ne correspond."
 msgid "More games match: type more letters to find yours."
 msgstr ""
 "D'autres jeux correspondent : tape plus de lettres pour trouver le tien."
+
+#: crates/ui-desktop/ui/emulators.slint:59
+msgid "Choose the BIOS folder"
+msgstr "Choisir le dossier BIOS"
+
+#: crates/ui-desktop/ui/emulators.slint:156
+msgid "BIOS folder"
+msgstr "Dossier BIOS"
+
+#: crates/ui-desktop/ui/emulators.slint:157
+msgid "Optional: BIOS/firmware files, copied to the NAS on demand"
+msgstr "Facultatif : fichiers BIOS/firmware, copiés sur le NAS à la demande"

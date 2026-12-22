@@ -260,6 +260,19 @@ fn game_item(entry: &Entry, artwork: slint::Image) -> GameItem {
     }
 }
 
+/// NAS state of a game's saves for the page: -1 nothing to show, 0 synced, 1 waiting,
+/// 2 error, 3 conflict.
+fn nas_code(state: &State, game: &lico_core::model::GameId) -> i32 {
+    use lico_core::model::SyncState;
+    match state.nas.as_ref().and_then(|m| m.get(game)) {
+        None => -1,
+        Some(SyncState::Synced) => 0,
+        Some(SyncState::Pending) => 1,
+        Some(SyncState::Failed) => 2,
+        Some(SyncState::Conflict) => 3,
+    }
+}
+
 fn page_info(entry: &Entry, state: &State, art: &ArtStore, now: SystemTime) -> PageInfo {
     let running = state.running.as_ref();
     PageInfo {
@@ -291,6 +304,7 @@ fn page_info(entry: &Entry, state: &State, art: &ArtStore, now: SystemTime) -> P
             .attribute(attr::ROM_FILE)
             .unwrap_or_default()
             .into(),
+        nas: nas_code(state, &entry.game.id),
     }
 }
 

@@ -3,16 +3,17 @@
 //! Events from other threads go through a channel; `invoke_pump` wakes the event loop (no polling).
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use input::{InputEvent, InputService, Modifiers, RemoteCommand};
-use lico_core::model::{GameArt, GameId, TagContext};
+use lico_core::model::{GameArt, GameId, GameSync, SyncState, TagContext};
 use lico_core::services::{
-    Clock, FilterRepository, GameControl, GameEvent, GameRepository, PlayHistory, PowerControl,
-    SaveManager, WindowStacking, set_label,
+    Clock, FilterRepository, GameControl, GameEvent, GameRepository, NasControl, NasEvent,
+    PlayHistory, PowerControl, SaveManager, SyncRepository, WindowStacking, set_label,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
@@ -44,6 +45,10 @@ pub struct ConsoleServices {
     pub settings: Rc<dyn ConsoleSettings>,
     /// Save versions shown and restored from the game page.
     pub saves: Arc<dyn SaveManager>,
+    /// NAS thread (its save states shown on the game page); `None` when not running.
+    pub nas: Option<Arc<dyn NasControl>>,
+    /// NAS state of each game's saves, read at start.
+    pub nas_states: Arc<dyn SyncRepository>,
 }
 
 /// Settings the console can change (implemented by the app on `config.toml`).
@@ -78,6 +83,8 @@ enum UiEvent {
     Input(InputEvent),
     Game(GameEvent),
     Art(Vec<GameArt>),
+    /// A game's NAS state changed.
+    Nas(GameSync),
 }
 
 /// Runs the console UI until the user leaves console mode.
@@ -99,7 +106,8 @@ pub fn run(
     let (sender, receiver) = mpsc::channel();
     forward(&ui, input_events, sender.clone(), UiEvent::Input);
     forward(&ui, game_events, sender.clone(), UiEvent::Game);
-    forward(&ui, art_events, sender, UiEvent::Art);
+    forward(&ui, art_events, sender.clone(), UiEvent::Art);
+    listen_nas(&ui, &services, sender);
 
     let library = Library::with_views(
         load_entries(&services),
@@ -107,6 +115,7 @@ pub fn run(
     );
     let mut state = State::new(library);
     state.dedicated_session = options.dedicated_session;
+    state.nas = nas_states(&services);
     let shell = Rc::new(RefCell::new(Shell {
         recent: options.recent,
         ui: ui.as_weak(),
@@ -155,6 +164,31 @@ fn forward<T: Send + 'static>(
     if let Err(err) = spawned {
         tracing::error!(%err, "cannot start the UI event forwarder");
     }
+}
+
+/// NAS states known at start (`None` when the NAS thread does not run).
+fn nas_states(services: &ConsoleServices) -> Option<BTreeMap<GameId, SyncState>> {
+    services.nas.as_ref()?;
+    let states = services.nas_states.sync_states().unwrap_or_else(|err| {
+        tracing::warn!(%err, "cannot read the NAS states");
+        Vec::new()
+    });
+    Some(states.into_iter().map(|s| (s.game, s.state)).collect())
+}
+
+/// Moves NAS state changes to the UI thread (the NAS thread calls the listener).
+fn listen_nas(ui: &ConsoleWindow, services: &ConsoleServices, sender: Sender<UiEvent>) {
+    let Some(nas) = &services.nas else {
+        return;
+    };
+    let weak = ui.as_weak();
+    nas.listen(Box::new(move |event| {
+        if let NasEvent::State(sync) = event
+            && sender.send(UiEvent::Nas(sync)).is_ok()
+        {
+            let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_pump());
+        }
+    }));
 }
 
 fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
@@ -260,6 +294,11 @@ impl Shell {
             match event {
                 UiEvent::Input(event) => self.on_input(event),
                 UiEvent::Game(event) => self.on_game(event),
+                UiEvent::Nas(sync) => {
+                    if let Some(states) = &mut self.state.nas {
+                        states.insert(sync.game, sync.state);
+                    }
+                }
                 UiEvent::Art(batch) => {
                     art = true;
                     for found in batch {

@@ -8,6 +8,7 @@ mod games;
 mod instance;
 mod logging;
 mod modes;
+mod nas;
 mod picker;
 mod saves;
 mod settings;
@@ -86,9 +87,15 @@ fn run_console(
     let (game_sender, game_events) = mpsc::channel();
     let control = games::supervisor(&startup, game_sender)?;
     let save_service = Arc::new(saves::service(&startup));
-    // Versions before and after each game (not in demo: its games are not real).
+    let nas = nas::start(&startup, save_service.clone());
+    // Versions before and after each game, then sent to the NAS (not in demo: its games are
+    // not real).
     if !startup.demo {
-        control.set_hooks(save_service.clone());
+        let mut hooks: Vec<Arc<dyn lico_core::services::GameHooks>> = vec![save_service.clone()];
+        if let Some(worker) = &nas {
+            hooks.push(worker.clone());
+        }
+        control.set_hooks(Arc::new(lico_core::services::HookChain(hooks)));
     }
     let (art_sender, art_events) = mpsc::channel();
     // Kept alive while the UI runs; dropping it ends the metadata thread.
@@ -105,6 +112,8 @@ fn run_console(
             file: startup.paths.config_file(),
         }),
         saves: save_service,
+        nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
+        nas_states: startup.database.clone(),
     };
     let options = ui_console::ConsoleOptions {
         windowed,
@@ -134,6 +143,8 @@ fn run_desktop(
     scanners: lico_core::services::Registry<dyn lico_core::services::LibraryScanner>,
     dedicated_available: bool,
 ) -> Result<ui_desktop::DesktopExit> {
+    let save_service = Arc::new(saves::service(&startup));
+    let nas = nas::start(&startup, save_service.clone());
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
         filters: startup.database.clone(),
@@ -148,7 +159,9 @@ fn run_desktop(
         installed: games::install_check(&startup),
         artwork: startup.database.clone(),
         art_preview: art::preview(&startup),
-        saves: Arc::new(saves::service(&startup)),
+        saves: save_service.clone(),
+        nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
+        nas_states: startup.database.clone(),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),

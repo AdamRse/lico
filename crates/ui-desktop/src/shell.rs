@@ -11,7 +11,7 @@ use input::{InputEvent, RemoteCommand};
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
     ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner,
-    Registry, SaveManager,
+    NasControl, Registry, SaveManager, SyncRepository,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -47,6 +47,10 @@ pub struct DesktopServices {
     pub art_preview: ArtPreview,
     /// Save locations and versions (Saves section).
     pub saves: Arc<dyn SaveManager>,
+    /// NAS thread (NAS section, saves sync); `None` in demo.
+    pub nas: Option<Arc<dyn NasControl>>,
+    /// NAS state of each game's saves.
+    pub nas_states: Arc<dyn SyncRepository>,
 }
 
 /// Desktop start options.

@@ -42,3 +42,50 @@ pub trait GameHooks: Send + Sync {
     /// After the game ended, in the thread that watched it.
     fn after_end(&self, game: &Game);
 }
+
+/// Several hooks run in order (save versions first, then sending them to the NAS).
+pub struct HookChain(pub Vec<std::sync::Arc<dyn GameHooks>>);
+
+impl GameHooks for HookChain {
+    fn before_launch(&self, game: &Game) {
+        self.0.iter().for_each(|h| h.before_launch(game));
+    }
+
+    fn after_end(&self, game: &Game) {
+        self.0.iter().for_each(|h| h.after_end(game));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::SourceId;
+    use std::sync::{Arc, Mutex};
+
+    struct Log(&'static str, Arc<Mutex<Vec<String>>>);
+
+    impl GameHooks for Log {
+        fn before_launch(&self, _: &Game) {
+            self.1.lock().unwrap().push(format!("{} before", self.0));
+        }
+        fn after_end(&self, _: &Game) {
+            self.1.lock().unwrap().push(format!("{} after", self.0));
+        }
+    }
+
+    #[test]
+    fn chain_runs_hooks_in_order() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let chain = HookChain(vec![
+            Arc::new(Log("saves", log.clone())),
+            Arc::new(Log("nas", log.clone())),
+        ]);
+        let game = Game::new(SourceId::NATIVE, "g", "G");
+        chain.before_launch(&game);
+        chain.after_end(&game);
+        assert_eq!(
+            *log.lock().unwrap(),
+            ["saves before", "nas before", "saves after", "nas after"]
+        );
+    }
+}

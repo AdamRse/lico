@@ -52,6 +52,8 @@ pub enum RemoteProblem {
     NoSpace,
     /// A local file or folder could not be read or written.
     Local,
+    /// The NAS (or its shared folder) is not set up in the settings.
+    NotConfigured,
     /// Anything else (detail in the message).
     Failed,
 }
