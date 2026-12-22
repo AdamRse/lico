@@ -34,7 +34,7 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 ## Screens and sound in console mode
 Checked by the agent on 2026-12-22 on top of the desktop (TV alone, crash, two screens, test button), but only from the PC's side: a black TV cannot be seen from there (D052). Still to do, with the new version installed (`sudo`):
 0. **Picture on the TV** after D052 (no install needed): `cargo run -p app -- --mode desktop` → *Écrans et son* → 10-second test, then *Passer en mode console*. Expected: lico on the TV after about 5 s, the other screens off, then the desktop back.
-1. **Dedicated session**: *Écrans et son* → tick, *Enregistrer*; *Paramètres* → *Session dédiée*; *Passer en mode console*. Expected: only the TV is on **with a picture** (gamescope lights it alone, which may hit D052), in 1080p 60 Hz, sound on the TV; back on the desktop: three screens, analog sound. `~/.local/state/lico/session.log` shows `-O DP-3 -W 1920 -H 1080 -r 60`.
+1. **Dedicated session**: *Écrans et son* → tick, *Enregistrer*; *Paramètres* → *Session dédiée*; *Passer en mode console*. Blocked by B03 (black TV). Expected: only the TV is on **with a picture**, in 1080p 60 Hz, sound on the TV; back on the desktop: three screens, analog sound. `~/.local/state/lico/session.log` shows `-O DP-3 -W 1920 -H 1080 -r 60`.
 2. **Power off from the console** (on top of the desktop): at the next start the three screens are on, not the TV.
 3. **By ear**: a game's sound really comes out of the TV. Look and wording of the section.
 
@@ -43,10 +43,6 @@ Checked by the agent on 2026-12-22 with a virtual pad, on top of the desktop. St
 1. **Login**: *Paramètres* → *Démarrage*, tick both, *Enregistrer*, log out and in: the icon is next to the clock, no window opened.
 2. **Real pad, lico closed**: hold View + Menu 2 s → console mode, with the dedicated session too; leaving it brings the desktop and the icon back, and console mode does not start again.
 3. **Locked screen** (Meta+L): the combo does nothing.
-
-## Return from the dedicated session
-Needs the new version installed (`sudo`) and closes the desktop, so only with the user (B02).
-1. Dedicated session → play a game → *Revenir au bureau*. Expected: the desktop comes back within ~5–10 s instead of ~30 s. In `~/.local/state/lico/session.log`: `lico ended`, then 2 s later `gamescope still closing: killed` and `gamescope ended with code 137` (or an earlier end by itself). If it is still slow, compare these times with `journalctl` (sddm, systemd-logind).
 
 ## Save locations and versions
 Use a temporary config first (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`, enable `[sources.steam]`/`[sources.heroic]` in its `config.toml`).
