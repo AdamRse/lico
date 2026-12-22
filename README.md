@@ -29,7 +29,7 @@ sudo ./install.sh
 
 Sans `sudo`, `./install.sh` installe lico pour toi seul (`~/.local`), mais sans la session console dédiée ni la règle d'accès aux manettes.
 
-Pour la session console dédiée, il faut aussi **gamescope** (`sudo apt install gamescope` si ton système le propose) et l'écran de connexion **SDDM** (celui de KDE). Sans eux, lico s'ouvre en plein écran par-dessus le bureau.
+Pour la session console dédiée, il faut aussi **gamescope** (`sudo apt install gamescope` si ton système le propose) le bureau **KDE Plasma** et l'écran de connexion **SDDM**. Sans eux, lico s'ouvre en plein écran par-dessus le bureau.
 
 **Mettre à jour** : installe la nouvelle version de la même façon, par-dessus l'ancienne. Bibliothèque, réglages et sauvegardes sont conservés.
 
@@ -39,8 +39,8 @@ Pour la session console dédiée, il faut aussi **gamescope** (`sudo apt install
 
 1. Ouvre **lico** depuis le menu des applications. Les jeux Steam et Heroic installés apparaissent tout seuls dans *Bibliothèque*.
 2. Ajoute ce qui manque : *Ajouter un jeu sans boutique*, *Émulateurs*, *NAS*.
-3. Clique *Passer en mode console*. Avec la session dédiée, **les applications ouvertes se ferment** : enregistre ton travail avant.
-4. Pour revenir : bouton **Guide** (logo Xbox) puis *Revenir au bureau*.
+3. Clique *Passer en mode console*. Avec la session dédiée, **les applications ouvertes se ferment** (certaines demandent d'abord d'enregistrer).
+4. Pour revenir : bouton **Guide** (le bouton rond avec le logo Xbox, au centre de la manette) puis *Revenir au bureau*.
 
 | Manette | Clavier | Action |
 |---|---|---|
@@ -68,10 +68,11 @@ Si tu es bloqué en mode console :
 
 - **Le bouton Guide ouvre Steam** : dans Steam, *Paramètres → Manette*, désactive « Le bouton Guide met Steam au premier plan ».
 - **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
-- **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
+- **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, le bureau n'est pas KDE Plasma, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
 - **Le bureau se ferme puis revient sans la console** : regarde `~/.local/state/lico/session.log`. Si `/etc/sddm.conf` contient une section `[Autologin]`, elle passe avant lico : déplace-la dans un fichier de `/etc/sddm.conf.d/`. En attendant, choisis *Par-dessus le bureau*.
+- **La console s'affiche sur le mauvais écran** : elle s'ouvre sur l'écran principal de Plasma. Pour en imposer un autre, crée `~/.config/lico/session.env` avec `GAMESCOPE_ARGS="-O HDMI-A-1 -e -f"` (noms des écrans : `kscreen-doctor -o`).
 - **Un jeu ne démarre pas** : ce qu'il affiche est dans `~/.cache/lico/last-game.log`.
-- **Signaler un bug** : joins ces deux fichiers après avoir vérifié qu'ils ne contiennent rien de privé, et indique la version (`lico --version`).
+- **Signaler un bug** : joins ces fichiers (et `~/.local/state/lico/console.log`) après avoir vérifié qu'ils ne contiennent rien de privé, et indique la version (`lico --version`).
 
 ## Réglages avancés
 

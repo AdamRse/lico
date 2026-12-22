@@ -2,6 +2,7 @@
 //! session per display manager: SDDM; fallback) and picks one from `[general] switch_mode`, falling
 //! back automatically. Must not hold business logic: it only assembles `session`.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use ::session::{
@@ -24,6 +25,15 @@ pub struct Sessions {
     dev: bool,
 }
 
+/// Log of a console started over the desktop, next to the dedicated session's `session.log`.
+fn console_log() -> Option<PathBuf> {
+    let state = std::env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".local/state")))?;
+    Some(state.join("lico/console.log"))
+}
+
 impl Sessions {
     /// Detects the graphical environment and builds the backends.
     pub fn detect(startup: &Startup, forwarded: Vec<String>, dev: bool) -> Self {
@@ -37,7 +47,7 @@ impl Sessions {
             env.graphical,
             program,
             forwarded,
-            Box::new(SystemSpawner),
+            Box::new(SystemSpawner { log: console_log() }),
             startup.mode,
         ));
         let sddm = SddmBackend {

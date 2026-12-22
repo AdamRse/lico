@@ -19,6 +19,13 @@ impl Runner for Log {
             _ => Ok(()),
         }
     }
+
+    fn output(&self, program: &str, _args: &[&str]) -> Option<String> {
+        (program == "kscreen-doctor").then(|| {
+            r#"{"outputs":[{"name":"HDMI-A-3","enabled":true,"connected":true,"priority":1}]}"#
+                .into()
+        })
+    }
 }
 
 struct Setup {
@@ -36,6 +43,7 @@ fn setup(fail_on: Option<&'static str>) -> Setup {
         "bin/pkexec",
         "bin/gamescope",
         "bin/loginctl",
+        "bin/gdbus",
     ] {
         let p = root.join(f);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -61,6 +69,7 @@ fn setup(fail_on: Option<&'static str>) -> Setup {
             ],
             session_dirs: vec![root.join("sessions")],
             return_session: root.join("data/return-session"),
+            console_screen: root.join("data/console-screen"),
         },
         path: vec![root.join("bin")],
         runner: Box::new(log.clone()),
@@ -76,6 +85,9 @@ fn setup(fail_on: Option<&'static str>) -> Setup {
 fn available_only_with_sddm_and_installed_files() {
     let mut s = setup(None);
     assert!(s.backend.is_available(), "{:?}", s.backend.missing());
+    s.backend.env.desktop = Some("gnome".into());
+    assert!(s.backend.missing().unwrap().contains("Plasma"));
+    s.backend.env.desktop = Some("kde".into());
     s.backend.path.clear();
     assert!(s.backend.missing().unwrap().contains("pkexec"));
     s.backend.env.display_manager = Some("gdm".into());
@@ -88,19 +100,24 @@ fn console_prepares_autologin_then_ends_the_session() {
     assert_eq!(s.backend.current_mode().unwrap(), Mode::Desktop);
     s.backend.switch_to(Mode::Console).unwrap();
     let calls = s.log.calls.lock().unwrap().clone();
-    assert_eq!(calls.len(), 2);
+    assert_eq!(calls.len(), 3);
     assert!(calls[0].starts_with("pkexec ") && calls[0].ends_with("lico-session-helper console"));
-    assert_eq!(calls[1], "loginctl terminate-session 3");
+    assert!(calls[1].starts_with("systemd-run --user") && calls[1].contains(" sh 3 "));
+    assert!(calls[2].ends_with("org.kde.Shutdown.logout"));
+    // SDDM starts nothing after a terminated session (D045).
+    assert!(!calls.iter().any(|c| c.contains("terminate-session")));
+    let screen = std::fs::read_to_string(&s.backend.files.console_screen).unwrap();
+    assert_eq!(screen, "HDMI-A-3\n");
     let saved = std::fs::read_to_string(&s.backend.files.return_session).unwrap();
     assert_eq!(saved.trim(), "plasma");
 }
 
 #[test]
 fn failed_logout_undoes_the_autologin() {
-    let s = setup(Some("terminate-session"));
+    let s = setup(Some("Shutdown.logout"));
     assert!(s.backend.switch_to(Mode::Console).is_err());
     let calls = s.log.calls.lock().unwrap().clone();
-    assert!(calls[2].ends_with("lico-session-helper restore"));
+    assert!(calls[3].ends_with("lico-session-helper restore"));
 }
 
 #[test]

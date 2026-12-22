@@ -44,7 +44,7 @@ section = "games"
 priority = "optional"
 depends = "$auto, curl"
 # Dedicated console session (step 18): without them lico falls back to fullscreen on the desktop.
-recommends = "gamescope, pkexec | policykit-1"
+recommends = "gamescope, pkexec | policykit-1, libglib2.0-bin, libkscreen-bin"
 # Reload udev (gamepad rule); clean lico's SDDM autologin on removal.
 maintainer-scripts = "../../packaging/debian"
 assets = [

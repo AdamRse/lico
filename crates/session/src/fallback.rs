@@ -3,6 +3,8 @@
 //! or broken). Entering console starts a new `lico --mode console --replace` (the caller then
 //! quits); leaving it needs nothing: the desktop is still underneath.
 
+use std::fs::File;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
@@ -16,17 +18,24 @@ pub trait Spawner: Send + Sync {
     fn spawn(&self, program: &str, args: &[&str]) -> std::io::Result<()>;
 }
 
-/// `Spawner` on the real system: own process group, no inherited output.
-pub struct SystemSpawner;
+/// `Spawner` on the real system: own process group, output written to `log`.
+pub struct SystemSpawner {
+    /// Replaced at each start; `None` or not writable = output dropped.
+    pub log: Option<PathBuf>,
+}
 
 impl Spawner for SystemSpawner {
     fn spawn(&self, program: &str, args: &[&str]) -> std::io::Result<()> {
         use std::os::unix::process::CommandExt;
+        let log = self.log.as_ref().and_then(|path| {
+            std::fs::create_dir_all(path.parent()?).ok()?;
+            File::create(path).ok()
+        });
         Command::new(program)
             .args(args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(log.map_or_else(Stdio::null, Stdio::from))
             .process_group(0)
             .spawn()
             .map(|_| ())

@@ -1,7 +1,8 @@
 //! `SddmBackend` (implements `SessionBackend`): console mode as a dedicated Wayland session
 //! ("lico": gamescope + lico) started by SDDM. Entering it: remember the desktop session, ask
-//! the helper (through pkexec) for a one-shot autologin into lico, end the current session with
-//! `loginctl terminate-session`. Leaving it: lico quits; the session script sets the one-shot
+//! the helper (through pkexec) for a one-shot autologin into lico, then ask Plasma to log out.
+//! Never `loginctl terminate-session`: it kills `sddm-helper`, which SDDM takes for a refused
+//! password, so it starts nothing and the screen stays frozen (D045). Leaving it: lico quits; the session script sets the one-shot
 //! autologin back to the remembered desktop session (D036). Files are installed by packaging.
 
 use std::path::{Path, PathBuf};
@@ -12,11 +13,17 @@ use lico_core::services::SessionBackend;
 use lico_core::{CoreError, CoreResult};
 
 use crate::env::Environment;
+use crate::plasma;
 
 /// Runs the commands of a switch (mocked in tests).
 pub trait Runner: Send + Sync {
     /// Runs `program args`; `Err` carries its error output.
     fn run(&self, program: &str, args: &[&str]) -> Result<(), String>;
+
+    /// Standard output of `program args`, `None` if it failed.
+    fn output(&self, _program: &str, _args: &[&str]) -> Option<String> {
+        None
+    }
 }
 
 /// `Runner` on the real system.
@@ -34,6 +41,13 @@ impl Runner for SystemRunner {
             Err(String::from_utf8_lossy(&out.stderr).trim().to_owned())
         }
     }
+
+    fn output(&self, program: &str, args: &[&str]) -> Option<String> {
+        let out = Command::new(program).args(args).output().ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    }
 }
 
 /// Where the installed pieces are.
@@ -45,6 +59,8 @@ pub struct SddmFiles {
     pub session_dirs: Vec<PathBuf>,
     /// File remembering the desktop session to go back to (read by the session script).
     pub return_session: PathBuf,
+    /// File naming the screen for gamescope (read by the session script).
+    pub console_screen: PathBuf,
 }
 
 impl SddmFiles {
@@ -66,6 +82,7 @@ impl SddmFiles {
                 PathBuf::from("/usr/local/share/wayland-sessions"),
             ],
             return_session: data_dir.join("return-session"),
+            console_screen: data_dir.join("console-screen"),
         }
     }
 
@@ -93,7 +110,12 @@ pub struct SddmBackend {
 }
 
 /// Programs a switch needs.
-const PROGRAMS: [&str; 3] = ["pkexec", "gamescope", "loginctl"];
+const PROGRAMS: [&str; 4] = ["pkexec", "gamescope", "loginctl", "gdbus"];
+
+/// The logout may be cancelled (an application asks to save): after this delay, if the desktop
+/// session is still there, the prepared autologin is removed.
+const CANCEL_CHECK: &str = "--on-active=120";
+const CANCEL_SCRIPT: &str = r#"case "$(loginctl show-session "$1" -p State --value 2>/dev/null)" in active|online) exec pkexec "$2" restore ;; esac"#;
 
 impl SddmBackend {
     fn has_program(&self, name: &str) -> bool {
@@ -108,6 +130,10 @@ impl SddmBackend {
                 self.env.display_manager.as_deref().unwrap_or("unknown")
             ));
         }
+        // Each desktop has its own clean logout; only Plasma's is known.
+        if self.env.desktop.as_deref() != Some("kde") && !self.env.in_lico_session() {
+            return Some("the desktop is not KDE Plasma".into());
+        }
         if self.files.helper().is_none() || !self.files.session_installed() {
             return Some(
                 "the lico session is not installed (use the .deb or install.sh as root)".into(),
@@ -117,6 +143,30 @@ impl SddmBackend {
             .iter()
             .find(|p| !self.has_program(p))
             .map(|p| format!("{p} is not installed"))
+    }
+}
+
+impl SddmBackend {
+    /// Writes the main screen of the desktop for the session script: left alone, gamescope may
+    /// pick a screen the user has turned off.
+    fn remember_screen(&self) {
+        let (program, args) = plasma::SCREENS;
+        let screen = self
+            .runner
+            .output(program, args)
+            .and_then(|json| plasma::main_screen(&json));
+        let file = &self.files.console_screen;
+        let done = match &screen {
+            Some(name) => std::fs::write(file, format!("{name}\n")),
+            None => match std::fs::remove_file(file) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            },
+        };
+        match done {
+            Ok(()) => tracing::info!(?screen, "console screen"),
+            Err(err) => tracing::warn!(%err, "cannot remember the console screen"),
+        }
     }
 }
 
@@ -161,15 +211,32 @@ impl SessionBackend for SddmBackend {
             std::fs::write(&self.files.return_session, format!("{name}\n"))
                 .map_err(|e| CoreError::backend("cannot remember the desktop session", e))?;
         }
+        self.remember_screen();
         let helper = helper.to_string_lossy();
         self.runner
             .run("pkexec", &[&helper, "console"])
             .map_err(|e| fail("cannot prepare the console session", e))?;
         tracing::info!(
             session,
-            "console session prepared: ending the desktop session"
+            "console session prepared: asking Plasma to log out"
         );
-        if let Err(err) = self.runner.run("loginctl", &["terminate-session", session]) {
+        let check = [
+            "--user",
+            "--collect",
+            "--quiet",
+            CANCEL_CHECK,
+            "sh",
+            "-c",
+            CANCEL_SCRIPT,
+            "sh",
+            session,
+            &helper,
+        ];
+        if let Err(err) = self.runner.run("systemd-run", &check) {
+            tracing::warn!(%err, "a cancelled logout will not be noticed");
+        }
+        let (program, args) = plasma::LOGOUT;
+        if let Err(err) = self.runner.run(program, args) {
             // Undo, so the next login is not unexpectedly the console.
             let _ = self.runner.run("pkexec", &[&helper, "restore"]);
             return Err(fail("cannot end the desktop session", err));

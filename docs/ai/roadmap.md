@@ -28,7 +28,7 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 21 | Save versioning | DONE |
 | 22 | NAS backend (rsync/SSH) | DONE |
 | 23 | NAS sync features | DONE |
-| 24 | Packaging complete | PARTIAL |
+| 24 | Packaging complete | DONE |
 | 25 | Beta release 0.9.0 | PARTIAL |
 
 After step 25 the roadmap is closed: fixes and new features until 1.0 (and after) live in `backlog.md`.
@@ -234,13 +234,11 @@ Result: user choices: one PC (the NAS is a backup and a store), saves as the com
 ## Phase 6 — Delivery
 
 ### 24 — Packaging complete
-Status: PARTIAL · Depends: 06, 18 · Read: `release.md`
+Status: DONE · Depends: 06, 18 · Read: `release.md`
 - `.deb`: binary, session file, launcher script, udev rule `packaging/70-lico-gamepads.rules` (to `/usr/lib/udev/rules.d/`, user choice in step 08), desktop entries, icons; in-place upgrade keeps user data.
 - `install.sh`: same content, install/upgrade/uninstall.
 Done when: install, upgrade and uninstall tested on the real machine.
-Handoff (2026-12-22):
-- Done: `.deb` and `install.sh` ship the icon (`packaging/lico.svg`), the udev rule and the cleanup on removal (`packaging/debian/`); windows use the app id `lico`. Install, upgrade from the published v0.1.1, uninstall and purge checked in Ubuntu 26.10 containers (user data kept, nothing left).
-- Remaining: test 1 of `scripts/beta-tests.sh` on the real machine (needs the user's sudo password), then DONE.
+Result: `.deb` and `install.sh` ship the icon (`packaging/lico.svg`), the udev rule and the cleanup on removal (`packaging/debian/`); windows use the app id `lico` (D044). Install, upgrade from v0.1.1, uninstall and purge checked in Ubuntu 26.10 containers; install, removal and reinstall of the `.deb` done on the real machine (2026-12-22).
 
 ### 25 — Beta release 0.9.0
 Status: PARTIAL · Depends: all · Read: `vision.md`, `release.md`, `manual-tests.md`
@@ -251,4 +249,5 @@ Status: PARTIAL · Depends: all · Read: `vision.md`, `release.md`, `manual-test
 Done when: steps 18–19 manual tests pass and the 0.9.0 pre-release is published.
 Handoff (2026-12-22):
 - Done: beta README; guided test script `scripts/beta-tests.sh` (covers steps 18–19 of `manual-tests.md` and step 24).
+- First run by the user (2026-12-22): switch froze (SDDM + `terminate-session`), console shown on a disabled screen; both fixed (D045), not yet confirmed by a real switch. Guide "failure" = the user pressed Start; the real pad sends Guide correctly (045e:02ea through the `xdongled` service), and the menu over Spelunky was checked with an identical virtual pad and Steam running.
 - Remaining: (1) the user runs the script (`dist/*.deb` must exist: `scripts/package.sh`); (2) read `outputs/beta-tests/` (`report.txt`, `testN.log`), fix failures; (3) delete the script and the step 18–19 entries of `manual-tests.md`; (4) close the roadmap (`AGENTS.md`, `workflow.md` → `backlog.md`), commit, push; (5) `scripts/release.sh 0.9`, the user merges the PR, check the pre-release.

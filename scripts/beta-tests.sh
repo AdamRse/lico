@@ -13,10 +13,11 @@ env_file="${XDG_CONFIG_HOME:-$HOME/.config}/lico/session.env"
 titles=(""
     "Installer, désinstaller, réinstaller le paquet"
     "Bouton Guide par-dessus un vrai jeu (sur le bureau)"
-    "Aller-retour bureau / console, avec un jeu"
-    "Plantage de lico en mode console"
     "Mode console qui ne démarre pas"
+    "Plantage de lico en mode console"
+    "Aller-retour bureau / console, avec un jeu"
     "Redémarrage du PC")
+guide="Guide (bouton rond lumineux avec le logo Xbox, au centre en haut)"
 last=$((${#titles[@]} - 1))
 
 say() { printf '%s\n' "$@"; }
@@ -29,6 +30,9 @@ collect() { # logs after test $1
         cat /etc/sddm.conf.d/zz-lico.conf 2>&1
         echo "-- session.log"
         cat "${XDG_STATE_HOME:-$HOME/.local/state}/lico/session.log" 2>&1
+        echo "-- console.log"
+        cat "${XDG_STATE_HOME:-$HOME/.local/state}/lico/console.log" 2>&1
+        cat "${XDG_DATA_HOME:-$HOME/.local/share}/lico/console-screen" 2>&1
         echo "-- journal"
         journalctl --since "$(cat "$out/started" 2>/dev/null || echo '-15min')" --no-pager 2>&1 |
             grep -iE 'sddm|lico|gamescope|pkexec|polkit|logind' | tail -n 400
@@ -38,7 +42,7 @@ collect() { # logs after test $1
 ask() { # answer for test $1, then go to the next one
     local a note
     collect "$1"
-    [[ "$1" == 5 && -e "$env_file.lico-test" ]] && rm -f "$env_file" "$env_file.lico-test"
+    [[ "$1" == 3 && -e "$env_file.lico-test" ]] && rm -f "$env_file" "$env_file.lico-test"
     say "" "Test $1 : ${titles[$1]}"
     while true; do
         read -rp "Tout s'est passé comme prévu ? [o]ui / [n]on / [r]efaire : " a || exit 1
@@ -98,7 +102,7 @@ test2() {
         "1. Ouvre lico, Paramètres > Mode console : choisis « Par-dessus le bureau »." \
         "2. Clique « Passer en mode console », puis « Basculer »." \
         "   -> la console s'ouvre en plein écran, tes applications restent ouvertes." \
-        "3. Lance un jeu Steam ou Heroic, attends d'être dans le jeu, appuie sur Guide." \
+        "3. Lance un jeu Steam ou Heroic, attends d'être dans le jeu, appuie sur $guide." \
         "   -> le menu de lico apparaît par-dessus le jeu en 1 seconde environ." \
         "4. Appuie sur B.  -> le jeu revient et répond." \
         "5. Guide > Quitter le jeu > Quitter.  -> le jeu se ferme, lico réapparaît." \
@@ -109,22 +113,27 @@ test2() {
 }
 
 test3() {
-    say "1. Ouvre lico, « Passer en mode console »." \
-        "   -> le message prévient que les applications vont se fermer. Clique « Basculer »." \
-        "   -> Plasma se ferme, la console apparaît en 15 s environ, sans écran de connexion." \
-        "2. Lance un jeu, Guide -> menu par-dessus le jeu, B -> retour au jeu." \
-        "3. Guide > Quitter le jeu > Quitter." \
-        "4. Guide > Revenir au bureau.  -> Plasma revient seul en 15 s environ." "" \
-        "Si tu es bloqué : maintiens View + Menu 3 s, ou Ctrl+Alt+Échap."
+    if [[ -e "$env_file" ]]; then
+        say "$env_file existe déjà : test sauté, préviens l'agent."
+        echo "test 3 | skipped | session.env exists" >>"$report"
+        echo 4 >"$state"
+        return
+    fi
+    say "Le script provoque un échec de démarrage de la console (réglage retiré ensuite)." \
+        "Ne touche à rien.  -> Plasma se ferme puis revient tout seul, sans boucle."
     close_warning
+    pause "Entrée pour lancer."
     begin 3
-    pause "Entrée, puis fais les étapes ci-dessus."
+    mkdir -p "$(dirname "$env_file")"
+    : >"$env_file.lico-test"
+    echo 'GAMESCOPE_ARGS="--lico-invalid-option"' >"$env_file"
+    lico --mode console
     exit 0
 }
 
 test4() {
     say "Le script ouvre la console, puis fait planter lico tout seul au bout de 60 s." \
-        "Ne touche à rien.  -> la console apparaît, puis Plasma revient tout seul."
+        "Ne touche à rien.  -> la console apparaît sur l'écran LG, puis Plasma revient tout seul."
     close_warning
     pause "Entrée pour lancer (mot de passe demandé)."
     begin 4
@@ -135,21 +144,17 @@ test4() {
 }
 
 test5() {
-    if [[ -e "$env_file" ]]; then
-        say "$env_file existe déjà : test sauté, préviens l'agent."
-        echo "test 5 | skipped | session.env exists" >>"$report"
-        echo 6 >"$state"
-        return
-    fi
-    say "Le script provoque un échec de démarrage de la console (réglage retiré ensuite)." \
-        "Ne touche à rien.  -> Plasma se ferme puis revient tout seul, sans boucle."
+    say "1. Ouvre lico, « Passer en mode console »." \
+        "   -> le message prévient que les applications vont se fermer. Clique « Basculer »." \
+        "   -> Plasma se ferme, la console apparaît sur l'écran LG en 15 s environ." \
+        "      Si une application demande d'enregistrer, réponds-lui." \
+        "2. Lance un jeu, $guide -> menu par-dessus le jeu, B -> retour au jeu." \
+        "3. Guide > Quitter le jeu > Quitter." \
+        "4. Guide > Revenir au bureau.  -> Plasma revient seul en 15 s environ." "" \
+        "Si tu es bloqué : maintiens View + Menu 3 s, ou Ctrl+Alt+Échap."
     close_warning
-    pause "Entrée pour lancer."
     begin 5
-    mkdir -p "$(dirname "$env_file")"
-    : >"$env_file.lico-test"
-    echo 'GAMESCOPE_ARGS="--lico-invalid-option"' >"$env_file"
-    lico --mode console
+    pause "Entrée, puis fais les étapes ci-dessus."
     exit 0
 }
 

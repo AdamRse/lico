@@ -24,6 +24,14 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}/lico/session.env"
 # shellcheck disable=SC1090
 [ -f "$config" ] && . "$config"
 
+# Screen chosen by lico when leaving the desktop; a -O in GAMESCOPE_ARGS comes later and wins.
+screen="$(head -n1 "$data/console-screen" 2>/dev/null || true)"
+case "$screen" in
+    '' | *[!A-Za-z0-9-]*) ;;
+    *) GAMESCOPE_ARGS="-O $screen $GAMESCOPE_ARGS" ;;
+esac
+echo "gamescope arguments: $GAMESCOPE_ARGS" >>"$log"
+
 if command -v gamescope >/dev/null 2>&1; then
     # shellcheck disable=SC2086
     gamescope $GAMESCOPE_ARGS -- "$lico" --mode console >>"$log" 2>&1
