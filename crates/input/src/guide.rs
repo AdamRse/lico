@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::io::ErrorKind;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
@@ -53,6 +54,7 @@ impl GuideListener {
             dev_dir,
             tx: tx.clone(),
             watched: HashMap::new(),
+            ignored: HashMap::new(),
             next_device: 0,
             warned: false,
         };
@@ -76,6 +78,9 @@ struct Coordinator {
     dev_dir: PathBuf,
     tx: Sender<Msg>,
     watched: HashMap<PathBuf, u64>,
+    /// Nodes that are not gamepads, with their inode (a path is reused by later devices).
+    /// Opening every node takes ~0.2 s, long enough to miss a held combo when scans pile up.
+    ignored: HashMap<PathBuf, u64>,
     next_device: u64,
     warned: bool,
 }
@@ -121,7 +126,7 @@ impl Coordinator {
                 None => {}
             }
             if self.combo.fire(now) {
-                tracing::warn!("gamepad emergency combo held: leaving console mode");
+                tracing::info!("gamepad combo held");
                 if !self.emit(NavAction::EmergencyExit) {
                     return;
                 }
@@ -151,12 +156,17 @@ impl Coordinator {
                     .is_some_and(|n| n.to_string_lossy().starts_with("event"))
             })
             .filter(|p| !self.watched.contains_key(p))
+            .filter(|p| self.ignored.get(p).is_none_or(|ino| inode(p) != Some(*ino)))
             .collect();
         paths.sort();
         for path in paths {
             match Device::open(&path) {
                 Ok(device) if is_gamepad(&device, &codes) => self.watch(path, device, &codes),
-                Ok(_) => {}
+                Ok(_) => {
+                    if let Some(ino) = inode(&path) {
+                        self.ignored.insert(path, ino);
+                    }
+                }
                 Err(err) if err.kind() == ErrorKind::PermissionDenied => denied += 1,
                 Err(err) => {
                     tracing::debug!(path = %path.display(), %err, "cannot open input device")
@@ -188,7 +198,7 @@ impl Coordinator {
         tracing::info!(
             path = %path.display(),
             name = device.name().unwrap_or("?"),
-            "listening for Guide button"
+            "listening to this gamepad"
         );
         let reader = Reader {
             id,
@@ -207,6 +217,10 @@ impl Coordinator {
             Err(err) => tracing::warn!(%err, "cannot start Guide reader thread"),
         }
     }
+}
+
+fn inode(path: &Path) -> Option<u64> {
+    std::fs::metadata(path).ok().map(|m| m.ino())
 }
 
 /// A gamepad: has the standard gamepad button, a stick and at least one button we listen to,
