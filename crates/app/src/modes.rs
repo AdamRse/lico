@@ -11,6 +11,7 @@ use ::session::{
 };
 use lico_core::services::{SessionBackend, WindowStacking};
 use storage::config::{self, SwitchMode};
+use ui_desktop::DedicatedState;
 
 use crate::startup::Startup;
 
@@ -20,6 +21,7 @@ use crate::startup::Startup;
 pub struct Sessions {
     pub env: Environment,
     fallback: Arc<dyn SessionBackend>,
+    sddm: Arc<SddmBackend>,
     /// Dedicated sessions, one per display manager.
     dedicated: Vec<Arc<dyn SessionBackend>>,
     dev: bool,
@@ -50,7 +52,7 @@ impl Sessions {
             Box::new(SystemSpawner { log: console_log() }),
             startup.mode,
         ));
-        let sddm = SddmBackend {
+        let sddm = Arc::new(SddmBackend {
             env: env.clone(),
             files: SddmFiles::standard(exe.as_deref(), &startup.paths.data),
             path: std::env::var_os("PATH")
@@ -61,21 +63,33 @@ impl Sessions {
                 let file = startup.paths.config_file();
                 Box::new(move || config::load_or_init(&file).config.console_setup.setup())
             },
-        };
+            nvidia: ::session::nvidia_loaded(),
+        });
         if let Some(why) = sddm.missing() {
             tracing::info!(why, "SDDM dedicated session unavailable");
         }
         Self {
             env,
             fallback,
-            dedicated: vec![Arc::new(sddm)],
+            dedicated: vec![sddm.clone()],
+            sddm,
             dev,
         }
     }
 
-    /// Whether switching would use a dedicated session if chosen (never in dev runs).
-    pub fn dedicated_available(&self) -> bool {
-        !self.dev && self.dedicated.iter().any(|b| b.is_available())
+    /// What choosing the dedicated session would do now, for the desktop window (never used in
+    /// dev runs). Reads the screens: they and the settings may change while the window is open.
+    pub fn dedicated_state(&self) -> impl Fn() -> DedicatedState + 'static {
+        let (sddm, dev) = (Arc::clone(&self.sddm), self.dev);
+        move || {
+            if dev || sddm.not_installed().is_some() {
+                DedicatedState::Unavailable
+            } else if sddm.black_screen().is_some() {
+                DedicatedState::BlackScreen
+            } else {
+                DedicatedState::Usable
+            }
+        }
     }
 
     /// The backend for switch method `mode`, with automatic fallback.

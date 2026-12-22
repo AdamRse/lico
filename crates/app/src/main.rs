@@ -86,7 +86,7 @@ fn main() -> Result<()> {
         }
         Mode::Desktop => {
             let config_file = startup.paths.config_file();
-            let dedicated = sessions.dedicated_available();
+            let dedicated = Rc::new(sessions.dedicated_state());
             if run_desktop(startup, scanners, dedicated, desktop_setup)?
                 == ui_desktop::DesktopExit::Console
             {
@@ -176,7 +176,7 @@ fn run_console(
 fn run_desktop(
     startup: startup::Startup,
     scanners: lico_core::services::Registry<dyn lico_core::services::LibraryScanner>,
-    dedicated_available: bool,
+    dedicated: Rc<dyn Fn() -> ui_desktop::DedicatedState>,
     setup: Arc<session::setup::DesktopSetup>,
 ) -> Result<ui_desktop::DesktopExit> {
     let save_service = Arc::new(saves::service(&startup));
@@ -206,7 +206,7 @@ fn run_desktop(
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
-        dedicated_available,
+        dedicated,
     };
     let exit = ui_desktop::run(services, options, startup.events)?;
     // Free the socket now: the console lico started by the switch waits for it.

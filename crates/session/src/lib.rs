@@ -21,5 +21,5 @@ pub use env::{Environment, Probe, SystemProbe, detect};
 pub use fallback::{FallbackBackend, Spawner, SystemSpawner};
 pub use kwin::KwinStacking;
 pub use power::SystemdPower;
-pub use sddm::{SddmBackend, SddmFiles, SystemRunner};
+pub use sddm::{SddmBackend, SddmFiles, SystemRunner, nvidia_loaded};
 pub use select::{Preference, Selected, select};

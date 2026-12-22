@@ -2,6 +2,7 @@
 //! reach the services and the answers come back to the Slint globals. File dialogs and NAS
 //! events need an event loop and are not covered here.
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
@@ -153,6 +154,7 @@ struct Desktop {
     console: Arc<AtomicBool>,
     /// How many times the library was said to have changed.
     lookups: Arc<AtomicUsize>,
+    dedicated: Rc<Cell<DedicatedState>>,
 }
 
 /// A window over two known games (labels "Coop" on the first) and a scanner finding a third.
@@ -203,10 +205,14 @@ fn desktop() -> Desktop {
         nas_states: repos.clone(),
         setup: Arc::new(NoScreens),
     };
+    let dedicated = Rc::new(Cell::new(DedicatedState::Usable));
     let options = DesktopOptions {
         language: "en".into(),
         version: "1.2.3".into(),
-        dedicated_available: true,
+        dedicated: Rc::new({
+            let state = Rc::clone(&dedicated);
+            move || state.get()
+        }),
     };
     let ui = DesktopWindow::new().unwrap();
     let console = connect(&ui, &services, &options);
@@ -217,6 +223,7 @@ fn desktop() -> Desktop {
         nas,
         console,
         lookups,
+        dedicated,
     }
 }
 
@@ -360,9 +367,13 @@ fn settings_are_shown_and_saved() {
     assert_eq!(*d.settings.saved.borrow(), ["combo", "keys"]);
 
     let switch = d.ui.global::<ModeSwitch>();
-    assert!(switch.get_closes_apps());
+    assert!(switch.get_closes_apps() && !switch.get_black_screen());
+    // The TV was chosen in "Screens and sound" meanwhile.
+    d.dedicated.set(DedicatedState::BlackScreen);
+    switch.invoke_refresh();
+    assert!(!switch.get_closes_apps() && switch.get_black_screen());
     switch.invoke_method_changed(1);
-    assert!(!switch.get_closes_apps());
+    assert!(!switch.get_closes_apps() && !switch.get_black_screen());
     assert_eq!(switch.get_method_status(), 2, "the store refused");
     assert!(!d.console.load(Ordering::SeqCst));
 }

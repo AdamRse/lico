@@ -23,7 +23,7 @@ use crate::nas::{NasSection, NasServices};
 use crate::picker::FilePicker;
 use crate::saves::SaveSection;
 use crate::screens::ScreenSection;
-use crate::settings::{self, SettingsStore};
+use crate::settings::{self, DedicatedState, SettingsStore};
 
 /// Services the desktop window needs.
 pub struct DesktopServices {
@@ -62,8 +62,8 @@ pub struct DesktopServices {
 pub struct DesktopOptions {
     pub language: String,
     pub version: String,
-    /// A dedicated session is installed and usable: choosing it makes switching close the desktop.
-    pub dedicated_available: bool,
+    /// What choosing the dedicated session would do now; asked again before each switch.
+    pub dedicated: Rc<dyn Fn() -> DedicatedState>,
 }
 
 /// Errors that stop the desktop UI.
@@ -169,7 +169,7 @@ fn connect(
     settings::connect_mode_switch(
         ui,
         &services.settings,
-        options.dedicated_available,
+        Rc::clone(&options.dedicated),
         Arc::clone(&console),
     );
     console

@@ -10,13 +10,9 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every tas
 - `Before 1.0` lists what must be done before releasing `1.0.0`; the user decides when 1.0 comes.
 
 ## Bugs
-- **B03** (2026-12-22) Dedicated session: every screen black with the TV (DP-3) as console screen; the emergency combo works. On top of the desktop is the way around.
-  Handoff (2026-12-22):
-  - Done: `session.log` shows lico running and gamescope driving DP-3 in 1920x1080@60 without an error. Lighting the TV alone from Plasma first (D052 steps) gives a picture there, but it goes black once gamescope takes over (2026-12-22 18:23), so doing that in `switch_to` is not enough. gamescope cannot parse this TV's EDID (empty CTA block; `di-edid-decode` fails too).
-  - Remaining: `outputs/test-tv.sh` (not in git), run by the user on a text console: gamescope with other modes and options, then after lighting the TV alone through KMS with the card kept open. Its answers (`outputs/result.log`, `details.log`) tell whether it is the mode, the options or the order of the screens.
-  - Notes: the desktop's layout must survive the console's lico: in gamescope `DesktopSetup::restore` may remove `desktop-setup.json` without putting the screens back.
 
 ## Ideas
+- **I04** (2026-12-22) Dedicated session without gamescope — KWin alone (`kwin_wayland` running lico) could light a TV that gamescope leaves black on NVIDIA (D052, D056), with the desktop really closed. Small gain expected on the user's PC (Plasma: ~0.2 GB of video memory out of 8); worth it if a heavy game lacks smoothness. Needs tests with the user (session closed).
 - **I03** (2026-12-22) Dedicated session outside Plasma — needs a clean logout command per desktop (D045); other desktops use the fallback.
 - **I01** (2026-12-21) Emulator updates — keep recent / in-development emulators up to date from lico where possible (Flatpak: `flatpak update <id>`; AppImages and others: research), else show how to update by hand; some emulators update themselves. More templates as emulators appear (one file in `crates/storage/templates/emulators`). See `decisions/launching.md` D029. Decide with the user (form); test the update path on one Flatpak emulator.
 

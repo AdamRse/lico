@@ -35,18 +35,43 @@ pub fn connect(ui: &DesktopWindow, store: &Rc<dyn SettingsStore>) {
     });
 }
 
+/// What the dedicated session would do if chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DedicatedState {
+    /// Works: switching closes the desktop.
+    Usable,
+    /// The console's screen would stay black: lico runs on top of the desktop instead.
+    BlackScreen,
+    /// Not possible on this PC: on top of the desktop too.
+    Unavailable,
+}
+
 /// The "switch to console mode" button (ends the window with `console` set) and the switch
 /// method setting (saved at once).
 pub fn connect_mode_switch(
     ui: &DesktopWindow,
     store: &Rc<dyn SettingsStore>,
-    dedicated_available: bool,
+    state: Rc<dyn Fn() -> DedicatedState>,
     console: Arc<AtomicBool>,
 ) {
     let switch = ui.global::<ModeSwitch>();
-    let dedicated = store.dedicated_session();
-    switch.set_closes_apps(dedicated_available && dedicated);
-    switch.set_method(if dedicated { 0 } else { 1 });
+    let method = if store.dedicated_session() { 0 } else { 1 };
+    switch.set_method(method);
+    // The state is asked only when it matters: it lists the screens (~70 ms).
+    let show = move |switch: &ModeSwitch, method: i32| {
+        let state = (method == 0).then(|| state());
+        switch.set_closes_apps(state == Some(DedicatedState::Usable));
+        switch.set_black_screen(state == Some(DedicatedState::BlackScreen));
+    };
+    show(&switch, method);
+    let show = Rc::new(show);
+    let (weak, refresh) = (ui.as_weak(), Rc::clone(&show));
+    switch.on_refresh(move || {
+        if let Some(ui) = weak.upgrade() {
+            let switch = ui.global::<ModeSwitch>();
+            refresh(&switch, switch.get_method());
+        }
+    });
     switch.on_switch_now(move || {
         tracing::info!("switch to console mode asked from the desktop window");
         console.store(true, Ordering::SeqCst);
@@ -57,7 +82,7 @@ pub fn connect_mode_switch(
     switch.on_method_changed(move |method| {
         let Some(ui) = weak.upgrade() else { return };
         let switch = ui.global::<ModeSwitch>();
-        switch.set_closes_apps(dedicated_available && method == 0);
+        show(&switch, method);
         match s.set_dedicated_session(method == 0) {
             Ok(()) => {
                 tracing::info!(dedicated = method == 0, "switch method saved");

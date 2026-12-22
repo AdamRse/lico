@@ -37,6 +37,7 @@ export component DesktopWindow inherits Window {
         if self.section == 3 { SavePage.shown(); }
         if self.section == 4 { NasPage.shown(); }
         if self.section == 5 { ScreensPage.shown(); }
+        if self.section == 6 { ModeSwitch.refresh(); }
     }
 
     init => {

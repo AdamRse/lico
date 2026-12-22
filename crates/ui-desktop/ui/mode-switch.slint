@@ -7,12 +7,17 @@ import { FormRow } from "common.slint";
 export global ModeSwitch {
     // The dedicated session is used: switching closes the desktop and its apps.
     in property <bool> closes-apps;
+    // The dedicated session is chosen but would leave the console's screen black (NVIDIA):
+    // on top of the desktop is used.
+    in property <bool> black-screen;
     in-out property <bool> confirm-open;
     // Switch method setting: 0 dedicated session, 1 on top of the desktop.
     in-out property <int> method;
     // 0 nothing, 1 saved, 2 save failed (see method-detail).
     in property <int> method-status;
     in property <string> method-detail;
+    // Screens or settings may have changed: updates the two above.
+    callback refresh();
     callback switch-now();
     callback method-changed(int);
 }
@@ -60,6 +65,12 @@ export component SwitchSettings inherits Panel {
             index <=> ModeSwitch.method;
             changed(i) => { ModeSwitch.method-changed(i); }
         }
+    }
+    if ModeSwitch.black-screen: Text {
+        font-size: Theme.size-body;
+        color: Theme.warning;
+        text: @tr("With this NVIDIA card, the dedicated session would leave the console's screen black, because it is not the main screen of the desktop. lico will run on top of the desktop instead. Close your applications before playing to free the memory they use.");
+        wrap: word-wrap;
     }
     if ModeSwitch.method-status != 0: Text {
         font-size: Theme.size-body;

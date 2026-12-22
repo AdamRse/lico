@@ -89,6 +89,9 @@ export component Sidebar inherits Rectangle {
         width: root.width - 2 * Theme.space-4;
         height: Theme.control-height;
         text: @tr("Switch to console mode");
-        clicked => { ModeSwitch.confirm-open = true; }
+        clicked => {
+            ModeSwitch.refresh();
+            ModeSwitch.confirm-open = true;
+        }
     }
 }

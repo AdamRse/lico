@@ -12,25 +12,25 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:51
+#: crates/ui-desktop/ui/desktop.slint:52
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:53
+#: crates/ui-desktop/ui/desktop.slint:54
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/nas.slint:205
-#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:55 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:55 crates/ui-desktop/ui/nas.slint:205
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:55 crates/ui-desktop/ui/nas.slint:382
+#: crates/ui-desktop/ui/desktop.slint:56 crates/ui-desktop/ui/nas.slint:382
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:57
-#: crates/ui-desktop/ui/desktop.slint:57
+#: crates/ui-desktop/ui/desktop.slint:58
+#: crates/ui-desktop/ui/desktop.slint:58
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -95,10 +95,10 @@ msgstr "Durée d'appui (secondes)"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: crates/ui-desktop/ui/mode-switch.slint:67
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:85
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:85
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:85
+#: crates/ui-desktop/ui/mode-switch.slint:78
+#: crates/ui-desktop/ui/mode-switch.slint:78 crates/ui-desktop/ui/settings.slint:85
+#: crates/ui-desktop/ui/mode-switch.slint:78 crates/ui-desktop/ui/settings.slint:85
+#: crates/ui-desktop/ui/mode-switch.slint:78 crates/ui-desktop/ui/settings.slint:85
 msgid "Saved."
 msgstr "Enregistré."
 
@@ -535,8 +535,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:52
-#: crates/ui-desktop/ui/desktop.slint:52
+#: crates/ui-desktop/ui/desktop.slint:53
+#: crates/ui-desktop/ui/desktop.slint:53
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -800,11 +800,11 @@ msgstr "Application développeur Twitch (api-docs.igdb.com)"
 msgid "IGDB client secret"
 msgstr "Secret client IGDB"
 
-#: crates/ui-desktop/ui/mode-switch.slint:22
+#: crates/ui-desktop/ui/mode-switch.slint:27
 msgid "Switch to console mode?"
 msgstr "Passer en mode console ?"
 
-#: crates/ui-desktop/ui/mode-switch.slint:24
+#: crates/ui-desktop/ui/mode-switch.slint:29
 msgid ""
 "The desktop session closes: every open application is closed (save your work "
 "first). Console mode starts in a few seconds; leaving it brings the desktop "
@@ -814,22 +814,22 @@ msgstr ""
 "fermées (enregistre ton travail avant). Le mode console démarre en "
 "quelques secondes ; le quitter ramène le bureau."
 
-#: crates/ui-desktop/ui/mode-switch.slint:25
+#: crates/ui-desktop/ui/mode-switch.slint:30
 msgid ""
 "lico starts fullscreen on top of the desktop. Your applications stay open."
 msgstr ""
 "lico s'ouvre en plein écran par-dessus le bureau. Tes applications restent "
 "ouvertes."
 
-#: crates/ui-desktop/ui/mode-switch.slint:26
+#: crates/ui-desktop/ui/mode-switch.slint:31
 msgid "Switch"
 msgstr "Basculer"
 
-#: crates/ui-desktop/ui/mode-switch.slint:50
+#: crates/ui-desktop/ui/mode-switch.slint:55
 msgid "Console mode"
 msgstr "Mode console"
 
-#: crates/ui-desktop/ui/mode-switch.slint:53
+#: crates/ui-desktop/ui/mode-switch.slint:58
 msgid ""
 "Dedicated session: the desktop closes and console mode runs alone "
 "(recommended, best performance). On top of the desktop: lico runs fullscreen "
@@ -842,19 +842,19 @@ msgstr ""
 "session dédiée ne fonctionne pas). S'applique au prochain passage en mode "
 "console."
 
-#: crates/ui-desktop/ui/mode-switch.slint:57
+#: crates/ui-desktop/ui/mode-switch.slint:62
 msgid "Switch method"
 msgstr "Méthode de bascule"
 
-#: crates/ui-desktop/ui/mode-switch.slint:59
+#: crates/ui-desktop/ui/mode-switch.slint:64
 msgid "Dedicated session"
 msgstr "Session dédiée"
 
-#: crates/ui-desktop/ui/mode-switch.slint:59
+#: crates/ui-desktop/ui/mode-switch.slint:64
 msgid "On top of the desktop"
 msgstr "Par-dessus le bureau"
 
-#: crates/ui-desktop/ui/mode-switch.slint:71
+#: crates/ui-desktop/ui/mode-switch.slint:82
 msgid ""
 "If Steam comes to the front when you press the Xbox button in a game: in "
 "Steam, Settings → Controller, turn off \"Guide button focuses Steam\"."
@@ -1481,7 +1481,7 @@ msgstr "Ce jeu est masqué en mode console."
 msgid "Hidden in console mode"
 msgstr "Masqué en mode console"
 
-#: crates/ui-desktop/ui/desktop.slint:56 crates/ui-desktop/ui/screens.slint:83
+#: crates/ui-desktop/ui/desktop.slint:57 crates/ui-desktop/ui/screens.slint:83
 msgid "Screens and sound"
 msgstr "Écrans et son"
 
@@ -1631,3 +1631,15 @@ msgstr ""
 "Fonctionne même quand lico est fermé, tant que ta session est ouverte et "
 "déverrouillée. Fonctionne aussi pendant un jeu lancé sans lico : choisis "
 "des boutons que ce jeu n'utilise pas ensemble."
+
+#: crates/ui-desktop/ui/mode-switch.slint:72
+msgid ""
+"With this NVIDIA card, the dedicated session would leave the console's "
+"screen black, because it is not the main screen of the desktop. lico will "
+"run on top of the desktop instead. Close your applications before playing to "
+"free the memory they use."
+msgstr ""
+"Avec cette carte NVIDIA, la session dédiée laisserait l'écran de la console "
+"noir, car ce n'est pas l'écran principal du bureau. lico s'ouvrira donc "
+"par-dessus le bureau. Ferme tes applications avant de jouer pour libérer la "
+"mémoire qu'elles utilisent."

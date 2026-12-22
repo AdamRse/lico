@@ -114,6 +114,13 @@ pub struct SddmBackend {
     pub runner: Box<dyn Runner>,
     /// The user's console setup, read at switch time (the settings may just have changed it).
     pub setup: Box<dyn Fn() -> ConsoleSetup + Send + Sync>,
+    /// The screens are driven by NVIDIA's own driver (`nvidia_loaded`).
+    pub nvidia: bool,
+}
+
+/// Whether NVIDIA's own driver drives screens on this PC.
+pub fn nvidia_loaded() -> bool {
+    Path::new("/sys/module/nvidia_drm").exists()
 }
 
 /// Programs a switch needs.
@@ -129,8 +136,32 @@ impl SddmBackend {
         self.path.iter().any(|d| d.join(name).is_file())
     }
 
-    /// Why the backend cannot work here (`None` = it can), for logs.
+    /// Why the backend cannot be used now (`None` = it can), for logs.
     pub fn missing(&self) -> Option<String> {
+        self.not_installed().or_else(|| {
+            self.black_screen().map(|screen| {
+                format!(
+                    "gamescope would leave {screen} black (NVIDIA, not the desktop's main screen)"
+                )
+            })
+        })
+    }
+
+    /// Screen of the console that gamescope would leave black: with NVIDIA's driver, one that
+    /// is not the desktop's main screen (D056). Reads the screens, so the answer may change.
+    pub fn black_screen(&self) -> Option<String> {
+        if !self.nvidia || self.env.in_lico_session() || !(self.setup)().enabled {
+            return None;
+        }
+        let (program, args) = plasma::SCREENS;
+        let json = self.runner.output(program, args)?;
+        let chosen = self.chosen_screen(&json)?;
+        let chosen = chosen.lines().next()?;
+        (plasma::main_screen(&json)? != chosen).then(|| chosen.to_owned())
+    }
+
+    /// What this PC lacks for the dedicated session, whatever the screens.
+    pub fn not_installed(&self) -> Option<String> {
         if self.env.display_manager.as_deref() != Some("sddm") {
             return Some(format!(
                 "display manager is {}",

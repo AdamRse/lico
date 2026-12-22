@@ -79,6 +79,7 @@ fn setup(fail_on: Option<&'static str>) -> Setup {
         path: vec![root.join("bin")],
         runner: Box::new(log.clone()),
         setup: Box::new(ConsoleSetup::default),
+        nvidia: false,
     };
     Setup {
         _tmp: tmp,
@@ -145,6 +146,33 @@ fn console_screen_of_the_settings_wins_when_plugged_in() {
     };
     assert_eq!(written("DP-3"), "DP-3\n1920x1080@60\n");
     assert_eq!(written("DP-9"), "HDMI-A-3\n");
+}
+
+#[test]
+fn unavailable_on_nvidia_when_the_console_is_not_on_the_main_screen() {
+    let with = |main: &'static str, nvidia: bool| {
+        let mut s = setup(None);
+        s.backend.nvidia = nvidia;
+        s.backend.setup = Box::new(move || ConsoleSetup {
+            enabled: true,
+            main_screen: main.into(),
+            ..ConsoleSetup::default()
+        });
+        s
+    };
+    let mut s = with("DP-3", true);
+    assert_eq!(s.backend.black_screen().as_deref(), Some("DP-3"));
+    assert!(!s.backend.is_available() && s.backend.not_installed().is_none());
+    s.backend.env.desktop = Some("lico".into());
+    assert!(s.backend.is_available(), "already in the console");
+    assert!(with("DP-3", false).backend.is_available());
+    assert!(with("HDMI-A-3", true).backend.is_available());
+    // Unplugged: the console goes to the desktop's main screen.
+    assert!(with("DP-9", true).backend.is_available());
+    // Screens of the console not set: main screen too.
+    let mut s = setup(None);
+    s.backend.nvidia = true;
+    assert!(s.backend.is_available());
 }
 
 #[test]
