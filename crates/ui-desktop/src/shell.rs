@@ -18,7 +18,7 @@ use slint::ComponentHandle;
 use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
 use crate::generated::{DesktopWindow, SettingsPage};
 use crate::labels::LabelSection;
-use crate::library::{ArtPreview, Library, Sheet, SheetArt};
+use crate::library::{ArtPreview, Library, LibraryChanged, Sheet, SheetArt};
 use crate::nas::{NasSection, NasServices};
 use crate::picker::FilePicker;
 use crate::saves::SaveSection;
@@ -45,6 +45,8 @@ pub struct DesktopServices {
     pub artwork: Arc<dyn ArtworkRepository>,
     /// Artwork lico would show for a game (game sheet previews).
     pub art_preview: ArtPreview,
+    /// Called when games were added or rescanned (looks up their gamepad support).
+    pub library_changed: LibraryChanged,
     /// Save locations and versions (Saves section).
     pub saves: Arc<dyn SaveManager>,
     /// NAS thread (NAS section, saves sync); `None` in demo.
@@ -112,6 +114,7 @@ fn connect(
         Arc::clone(&services.scanners),
         Arc::clone(&services.picker),
         &services.runners,
+        Arc::clone(&services.library_changed),
     );
     let library = Rc::new(RefCell::new(library));
     Library::connect(&library, ui);

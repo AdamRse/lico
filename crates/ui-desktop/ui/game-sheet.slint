@@ -1,6 +1,7 @@
 // Game sheet (Library section): opened by clicking a game. Shows its source and ROM file, its
 // artwork (replace with an image file, back to automatic), its labels (remove, add a new or
-// existing one) and, for ROM games, the emulator that runs it.
+// existing one), how it plays with a gamepad (which decides whether console mode lists it)
+// and, for ROM games, the emulator that runs it.
 // State lives in the `GameSheet` global, filled by Rust (`src/library/sheet.rs`).
 
 import { Sources, Theme, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
@@ -29,7 +30,22 @@ export global GameSheet {
     // ROM games: "Automatic" then the emulators able to run it; hidden when empty.
     in property <[string]> emulators;
     in-out property <int> emulator-index;
-    // 0 none, 1 save failed (detail).
+    // Gamepad support found online: 0 unknown, 1 full, 2 not recommended, 3 keyboard and mouse only.
+    in property <int> detected-support;
+    // Support set by the user, same codes (0 = automatic: use the detected one).
+    in-out property <int> support-index;
+    // What the player wants: 0 automatic, 1 gamepad, 2 keyboard and mouse.
+    in-out property <int> play-with-index;
+    // Console mode lists the game.
+    in property <bool> in-console;
+    callback support-changed(int);
+    callback play-with-changed(int);
+    pure function support-name(code: int) -> string {
+        if code == 1 { return @tr("Playable with a gamepad"); }
+        if code == 2 { return @tr("Gamepad not recommended"); }
+        if code == 3 { return @tr("Keyboard and mouse only"); }
+        @tr("unknown")
+    }
     // Artwork lico shows (empty = none) and whether it is the user's own file.
     in property <image> cover;
     in property <bool> cover-custom;
@@ -104,6 +120,37 @@ export component GameSheetPanel inherits Panel {
             index <=> GameSheet.emulator-index;
             changed(i) => { GameSheet.emulator-changed(i); }
         }
+    }
+
+    BodyText { text: @tr("Gamepad and console mode"); font-weight: Theme.weight-bold; }
+    FormRow {
+        label: @tr("Compatibility");
+        Choice {
+            options: [
+                @tr("Automatic ({})", GameSheet.support-name(GameSheet.detected-support)),
+                GameSheet.support-name(1),
+                GameSheet.support-name(2),
+                GameSheet.support-name(3),
+            ];
+            index <=> GameSheet.support-index;
+            changed(i) => { GameSheet.support-changed(i); }
+        }
+    }
+    FormRow {
+        label: @tr("I play with");
+        Choice {
+            options: [
+                @tr("Automatic (depends on compatibility)"),
+                @tr("The gamepad (always shown)"),
+                @tr("The keyboard (always hidden)"),
+            ];
+            index <=> GameSheet.play-with-index;
+            changed(i) => { GameSheet.play-with-changed(i); }
+        }
+    }
+    MutedText {
+        text: GameSheet.in-console ? @tr("This game appears in console mode.") : @tr("This game is hidden in console mode.");
+        wrap: word-wrap;
     }
 
     BodyText { text: @tr("Artwork"); font-weight: Theme.weight-bold; }

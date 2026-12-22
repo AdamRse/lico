@@ -3,7 +3,7 @@
 lico turns a Linux PC (KDE Plasma first) into a game console on demand: start a gamepad-only gaming session, then go back to the normal desktop when done.
 
 ## Modes
-- **Console mode**: fullscreen, fully driven by an Xbox gamepad; keyboard always works too (incl. an emergency exit in case of mistake). Smart, interactive library sorted and filtered with labels (source, type, genre…). Launches games.
+- **Console mode**: fullscreen, fully driven by an Xbox gamepad; keyboard always works too (incl. an emergency exit in case of mistake). Smart, interactive library sorted and filtered with labels (source, type, genre…). Lists only games playable with a gamepad (detected online, the user's choice wins). Launches games.
 - **Desktop mode**: the normal Plasma desktop. A small lico desktop window manages labels, emulators, saves, NAS and settings. It does not launch games.
 
 ## Features

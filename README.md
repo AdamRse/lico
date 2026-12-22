@@ -2,7 +2,7 @@
 
 lico transforme un PC Linux (KDE Plasma en priorité) en console de jeu à la demande :
 
-- **Mode console** : plein écran, entièrement piloté à la manette (clavier toujours possible). On y retrouve toute sa bibliothèque et on lance ses jeux.
+- **Mode console** : plein écran, entièrement piloté à la manette (clavier toujours possible). On y retrouve les jeux de sa bibliothèque jouables à la manette (les autres sont masqués, réglable jeu par jeu) et on les lance.
 - **Mode bureau** : le bureau Plasma normal, avec une petite fenêtre lico pour gérer les étiquettes, émulateurs, sauvegardes, NAS et réglages.
 
 Jeux pris en charge : Steam, Heroic (Epic/GOG/Amazon), émulateurs et leurs ROM, jeux sans boutique (natifs ou Wine). lico gère aussi les sauvegardes de jeux et leur copie sur un NAS.

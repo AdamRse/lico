@@ -1,11 +1,12 @@
 //! Domain types: games and sources, labels, tags, smart filters and sort orders, launch specs,
-//! play sessions, saves and their NAS state, metadata, store-less (native) game settings, emulator profiles and
+//! play sessions, saves and their NAS state, metadata, gamepad support, store-less (native) game settings, emulator profiles and
 //! ROM scanning rules, text helpers.
 //! Plain data plus pure business rules; no I/O.
 
 pub mod emulator;
 mod filter;
 mod game;
+pub mod gamepad;
 mod label;
 mod launch;
 pub mod media;
@@ -23,6 +24,7 @@ pub mod text;
 pub use emulator::{EmulatorProfile, Installed, ProfileCommand, ROM_PLACEHOLDERS};
 pub use filter::{SmartFilter, SortOrder};
 pub use game::{Game, GameId, SourceId};
+pub use gamepad::{GamepadSupport, PlayWith};
 pub use label::{Label, LabelKind, LabelSet, label_key};
 pub use launch::{CommandTemplate, LaunchSpec, TemplateVars};
 pub use media::{Artwork, ArtworkKind, GameArt, Metadata, apply_metadata};

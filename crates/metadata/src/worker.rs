@@ -1,7 +1,7 @@
 //! Metadata worker: one background thread (`lico-metadata`) resolving artwork for the UIs.
 //! For a library it first sends what is already on disk (fast, one batch), then downloads and
 //! asks online sources game by game. Blocks on its channel when idle and ends when every
-//! `MetadataWorker` handle is dropped (no polling, no work when idle).
+//! `MetadataWorker` handle is dropped (no polling, no work when idle). Gamepad support comes last.
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -9,6 +9,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use lico_core::model::{Game, GameArt, GameId};
 use tracing::{info, warn};
 
+use crate::gamepad::GamepadLookup;
 use crate::resolver::Resolver;
 
 /// Receives the artwork found (in batches).
@@ -33,12 +34,13 @@ pub struct MetadataWorker {
 const BATCH: usize = 24;
 
 impl MetadataWorker {
-    /// Starts the thread; `sink` is called from it with each batch.
-    pub fn spawn(resolver: Arc<Resolver>, sink: ArtSink) -> Self {
+    /// Starts the thread; `sink` is called from it with each batch. `gamepads` also looks up
+    /// gamepad support (`None` = off); a game whose support changed is sent as `game_changed`.
+    pub fn spawn(resolver: Arc<Resolver>, gamepads: Option<GamepadLookup>, sink: ArtSink) -> Self {
         let (sender, requests) = mpsc::channel();
         let started = std::thread::Builder::new()
             .name("lico-metadata".into())
-            .spawn(move || run(&resolver, &requests, &sink));
+            .spawn(move || run(&resolver, gamepads.as_ref(), &requests, &sink));
         if let Err(err) = started {
             warn!(%err, "cannot start the metadata thread: no artwork this run");
         }
@@ -56,10 +58,24 @@ impl MetadataWorker {
     }
 }
 
-fn run(resolver: &Resolver, requests: &Receiver<Request>, sink: &ArtSink) {
+fn run(
+    resolver: &Resolver,
+    gamepads: Option<&GamepadLookup>,
+    requests: &Receiver<Request>,
+    sink: &ArtSink,
+) {
     while let Ok(request) = requests.recv() {
         match request {
-            Request::Library(games) => library(resolver, &games, sink),
+            Request::Library(games) => {
+                library(resolver, &games, sink);
+                if let Some(gamepads) = gamepads {
+                    gamepads.run(&games, |game| {
+                        let (mut art, _) = resolver.known(game, false);
+                        art.game_changed = true;
+                        sink(vec![art]);
+                    });
+                }
+            }
             Request::Game(id) => match resolver.games.game(&id) {
                 Ok(Some(game)) => sink(vec![resolver.lookup(&game)]),
                 Ok(None) => {}

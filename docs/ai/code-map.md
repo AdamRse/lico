@@ -11,6 +11,7 @@ Find where to work without exploring the code. The file lists are generated, not
 | Library, labels, filters | core `model/{game,label,tag,filter}.rs`, `services/{library,labels}.rs` | `library.rs`, `state/library.rs`, `state/panel.rs` | `library/`, `labels/` | `games.rs` | `library` |
 | Launching, end of game | `launchers` (`supervisor.rs`, `scope.rs`, one module per source) | `shell/effects.rs` | `library/native_form.rs` | `games.rs` | `launching` |
 | Emulators, ROMs | core `model/{emulator,rom}.rs`, launchers `emulator.rs`, storage `config/emulator.rs` | – | `emulators/` | `games.rs` | `launching` |
+| Gamepad support, games hidden in console | core `model/gamepad.rs`, `services/gamepad.rs`, `metadata` (`gamepad.rs`, `steam_store.rs`, `gog_store.rs`) | `library.rs`, `state/panel.rs` | `library/sheet_gamepad.rs` | `gamepad.rs`, `art.rs` | `library` |
 | Artwork, game info | `metadata` | `art.rs` | `library/sheet_art.rs` | `art.rs` | `artwork` |
 | Saves | `saves`, launchers `places.rs` | `state/panel.rs`, `shell/effects.rs` | `saves/` | `saves.rs` | `saves-nas` |
 | NAS | `sync`, core `model/nas_sync.rs` | `view.rs` (`nas_code`) | `nas/` | `nas.rs` | `saves-nas` |
@@ -39,6 +40,7 @@ Every list ends with: tests, `scripts/i18n.sh` if a text changed, `scripts/check
 - **Game source** (store): `SourceId` const in `crates/core/src/model/game.rs`, module in `crates/launchers/src/` (`LibraryScanner` + `Launcher`), register both in `crates/app/src/games.rs`, default in `default_sources` (`crates/storage/src/config/sections.rs`), name in `crates/ui-kit/ui/sources.slint`, chip order in `crates/ui-console/src/library.rs`, save places in `crates/launchers/src/places.rs`.
 - **Emulator template**: a TOML file in `crates/storage/templates/emulators/` + its line in `TEMPLATES` (`crates/storage/src/config/emulator.rs`).
 - **Artwork source**: `MetadataSource` in `crates/metadata/src/`, added to the chain in `crates/app/src/art.rs`.
+- **Gamepad support source**: `GamepadSource` in `crates/metadata/src/`, added to `lookup` in `crates/app/src/gamepad.rs`.
 - **NAS backend**: `RemoteStorage` in `crates/sync/src/`, a name in `remote` (`crates/app/src/nas.rs`).
 - **NAS request**: `NasJob`/`NasEvent` in `crates/core/src/services/nas.rs`, `crates/sync/src/worker.rs`, `crates/ui-desktop/src/nas/mod.rs`.
 - **Display manager**: `SessionBackend` in `crates/session/src/`, added to `dedicated` in `crates/app/src/modes.rs`.

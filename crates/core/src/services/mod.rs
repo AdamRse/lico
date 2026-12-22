@@ -4,6 +4,7 @@
 //! blocking (callers use threads + channels).
 
 mod clock;
+mod gamepad;
 mod games;
 mod labels;
 mod launcher;
@@ -21,6 +22,7 @@ mod scanner;
 mod session;
 
 pub use clock::{Clock, SystemClock};
+pub use gamepad::{GamepadSource, edit_game};
 pub use games::{GameControl, GameEvent, GameHooks, HookChain};
 pub use labels::{delete_label, rename_label, set_label};
 pub use launcher::Launcher;

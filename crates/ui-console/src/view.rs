@@ -9,7 +9,7 @@ use lico_core::services::PowerAction;
 use slint::{Model, ModelRc, SharedString, VecModel};
 
 use lico_core::model::rom::attr;
-use lico_core::model::{SortOrder, Tag, VersionReason};
+use lico_core::model::{GamepadSupport, PlayWith, SortOrder, Tag, VersionReason, gamepad};
 
 use crate::art::{self, ArtStore};
 use crate::generated::{ChipItem, ConsoleWindow, GameItem, PageInfo, PanelLine, TagItem};
@@ -87,6 +87,10 @@ fn render_library(ui: &ConsoleWindow, library: &Library, art: &ArtStore) {
         })
         .collect();
     ui.set_filters(ModelRc::from(Rc::new(VecModel::from(filters))));
+    let hidden = library.show_hidden.then(|| TagItem {
+        code: 3,
+        text: SharedString::new(),
+    });
     let ticked: Vec<TagItem> = library
         .selected
         .iter()
@@ -97,7 +101,9 @@ fn render_library(ui: &ConsoleWindow, library: &Library, art: &ArtStore) {
                 text: text.into(),
             }
         })
+        .chain(hidden)
         .collect();
+    ui.set_has_hidden(library.hidden_count() > 0);
     ui.set_ticked(ModelRc::from(Rc::new(VecModel::from(ticked))));
     // Recent games are few: their covers are always decoded. Grid covers: see `render_art`.
     let recents: Vec<GameItem> = library
@@ -156,7 +162,7 @@ fn render_panel(ui: &ConsoleWindow, state: &State, now: SystemTime) {
     };
     ui.set_panel_kind(match panel.kind {
         PanelKind::Filters => 0,
-        PanelKind::GameLabels => 1,
+        PanelKind::GameOptions => 1,
         PanelKind::SaveVersions => 2,
     });
     let lines: Vec<PanelLine> = state
@@ -184,6 +190,22 @@ fn render_panel(ui: &ConsoleWindow, state: &State, now: SystemTime) {
                         size_kb: 0,
                     }
                 }
+                PanelItem::ShowHidden => PanelLine {
+                    kind: 3,
+                    code: index(state.library.hidden_count()),
+                    checked,
+                    ..PanelLine::default()
+                },
+                PanelItem::PlayWith(choice) => PanelLine {
+                    kind: 4,
+                    code: match choice {
+                        None => 0,
+                        Some(PlayWith::Gamepad) => 1,
+                        Some(PlayWith::Keyboard) => 2,
+                    },
+                    checked,
+                    ..PanelLine::default()
+                },
                 PanelItem::Version(i) => {
                     let Some(version) = state.versions.get(*i) else {
                         return PanelLine::default();
@@ -260,6 +282,16 @@ fn game_item(entry: &Entry, artwork: slint::Image) -> GameItem {
     }
 }
 
+/// Code understood by `Texts.gamepad-support`.
+fn support_code(support: Option<GamepadSupport>) -> i32 {
+    match support {
+        None => 0,
+        Some(GamepadSupport::Full) => 1,
+        Some(GamepadSupport::Discouraged) => 2,
+        Some(GamepadSupport::KeyboardOnly) => 3,
+    }
+}
+
 /// NAS state of a game's saves for the page: -1 nothing to show, 0 synced, 1 waiting,
 /// 2 error, 3 conflict.
 fn nas_code(state: &State, game: &lico_core::model::GameId) -> i32 {
@@ -305,6 +337,8 @@ fn page_info(entry: &Entry, state: &State, art: &ArtStore, now: SystemTime) -> P
             .unwrap_or_default()
             .into(),
         nas: nas_code(state, &entry.game.id),
+        gamepad: support_code(gamepad::gamepad_support(&entry.game)),
+        hidden: !gamepad::shown_in_console(&entry.game),
     }
 }
 

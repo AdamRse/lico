@@ -4,6 +4,7 @@
 mod art;
 mod cli;
 mod demo;
+mod gamepad;
 mod games;
 mod instance;
 mod logging;
@@ -159,6 +160,7 @@ fn run_desktop(
         installed: games::install_check(&startup),
         artwork: startup.database.clone(),
         art_preview: art::preview(&startup),
+        library_changed: gamepad::start(&startup),
         saves: save_service.clone(),
         nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
         nas_states: startup.database.clone(),

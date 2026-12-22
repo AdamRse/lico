@@ -4,7 +4,8 @@
 use std::time::Duration;
 
 use lico_core::model::GameId;
-use lico_core::services::set_label;
+use lico_core::model::gamepad;
+use lico_core::services::{edit_game, set_label};
 use slint::TimerMode;
 
 use super::Shell;
@@ -57,6 +58,14 @@ impl Shell {
                     Err(err) => self.toast(6, &err.to_string()),
                 },
                 Effect::Restore { game, version } => self.restore(&game, version),
+                Effect::SetPlayWith { game, choice } => {
+                    let set = |g: &mut _| gamepad::set_play_with(g, choice);
+                    match edit_game(self.services.games.as_ref(), &game, set) {
+                        Ok(_) => tracing::info!(%game, ?choice, "play with changed"),
+                        Err(err) => self.toast(3, &err.to_string()),
+                    }
+                    self.reload();
+                }
                 Effect::SetLabel { game, name, on } => {
                     match set_label(self.services.games.as_ref(), &game, &name, on) {
                         Ok(_) => tracing::info!(%game, name, on, "label changed"),

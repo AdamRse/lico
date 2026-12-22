@@ -5,12 +5,13 @@
 mod native_form;
 mod sheet;
 mod sheet_art;
+mod sheet_gamepad;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId};
+use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId, gamepad};
 use lico_core::services::{GameRepository, LibraryScanner, Registry, refresh_library};
 use slint::{ComponentHandle, SharedString};
 
@@ -21,12 +22,16 @@ use native_form::{FormError, NativeForm, RunnerChoice, runner_choices};
 pub use sheet::Sheet;
 pub use sheet_art::{ArtPreview, SheetArt};
 
+/// Told that games were added or rescanned: built by the app, must return at once.
+pub type LibraryChanged = Arc<dyn Fn() + Send + Sync>;
+
 /// Editor state kept on the UI thread.
 pub struct Library {
     games: Arc<dyn GameRepository>,
     scanners: Arc<Registry<dyn LibraryScanner>>,
     picker: Arc<dyn FilePicker>,
     choices: Vec<RunnerChoice>,
+    changed: LibraryChanged,
     list: Vec<Game>,
     /// `Some(None)` = adding a game, `Some(Some(id))` = editing it.
     editing: Option<Option<GameId>>,
@@ -38,12 +43,14 @@ impl Library {
         scanners: Arc<Registry<dyn LibraryScanner>>,
         picker: Arc<dyn FilePicker>,
         runners: &[DetectedRunner],
+        changed: LibraryChanged,
     ) -> Self {
         Self {
             games,
             scanners,
             picker,
             choices: runner_choices(runners),
+            changed,
             list: Vec::new(),
             editing: None,
         }
@@ -96,6 +103,7 @@ impl Library {
             .map(|g| GameRow {
                 title: g.title.as_str().into(),
                 source: g.source.as_str().into(),
+                hidden: !gamepad::shown_in_console(g),
                 labels: g
                     .labels
                     .iter()
@@ -116,6 +124,7 @@ impl Library {
         let failed = results.iter().any(|(_, r)| r.is_err());
         ui.global::<LibraryPage>().set_refresh_failed(failed);
         self.reload(ui);
+        (self.changed)();
         failed
     }
 
@@ -188,7 +197,7 @@ impl Library {
         };
         let existing = editing.and_then(|id| self.list.iter().find(|g| g.id == id).cloned());
         let taken: Vec<GameId> = self.list.iter().map(|g| g.id.clone()).collect();
-        let game = match Self::read_form(ui).to_game(existing.as_ref(), &self.choices, &taken) {
+        let mut game = match Self::read_form(ui).to_game(existing.as_ref(), &self.choices, &taken) {
             Ok(game) => game,
             Err(err) => {
                 let (code, detail) = match err {
@@ -203,12 +212,18 @@ impl Library {
                 return;
             }
         };
+        if existing.is_some_and(|old| old.title != game.title) {
+            // The support was looked up by title: ask again with the new one.
+            game.attributes.remove(gamepad::attr::DETECTED);
+            game.attributes.remove(gamepad::attr::CHECKED);
+        }
         if let Err(err) = self.games.upsert_game(&game) {
             page.set_status_detail(err.to_string().into());
             page.set_status(7);
             return;
         }
         tracing::info!(game = %game.id, "store-less game saved");
+        (self.changed)();
         self.editing = None;
         self.reload(ui);
     }

@@ -1,11 +1,12 @@
 //! Library view model of the console: games with their play stats, filter chips (all, smart
 //! filters, sources), tags ticked in the "sort and filter" panel, sort order, the "recently
-//! played" row and the games visible with all that applied.
+//! played" row and the games visible with all that applied. Games not meant for the gamepad
+//! (core `shown_in_console`) stay in `entries` but are listed only with `show_hidden`.
 //! Pure data and rules (no Slint, no I/O); the shell feeds it from the repositories.
 
 use lico_core::model::{
-    Game, GameId, LabelUse, PlayStats, SmartFilter, SortOrder, SourceId, Tag, TagContext, has_tag,
-    label_uses,
+    Game, GameId, LabelUse, PlayStats, SmartFilter, SortOrder, SourceId, Tag, TagContext,
+    gamepad::shown_in_console, has_tag, label_uses,
 };
 
 /// How many games the "recently played" row shows (one grid line).
@@ -55,6 +56,8 @@ pub struct Library {
     pub sort: SortOrder,
     /// Tags ticked in the panel: a game must have all of them (on top of the chip).
     pub selected: Vec<Tag>,
+    /// Also list the games hidden from console mode (panel line; off at every start).
+    pub show_hidden: bool,
     /// Labels of the library (panel lists).
     pub labels: Vec<LabelUse>,
     pub visible: Vec<usize>,
@@ -78,25 +81,57 @@ impl Library {
             tags: views.tags,
             ..Self::default()
         };
-        lib.filters = filters_of(&lib.entries, lib.smart.len());
-        lib.recents = recents_of(&lib.entries);
-        lib.apply();
+        lib.list();
         lib
     }
 
-    /// Replaces the games and views, keeping the active chip (when it still exists) and the
-    /// ticked tags. `views.sort` is ignored: the current sort stays.
-    pub fn reload(&mut self, entries: Vec<Entry>, views: Views) {
+    /// Rebuilds the chips, recent row and grid from the games to list.
+    fn list(&mut self) {
+        let listed: Vec<usize> = (0..self.entries.len()).filter(|i| self.lists(*i)).collect();
+        self.filters = filters_of(&self.entries, &listed, self.smart.len());
+        self.recents = recents_of(&self.entries, &listed);
+        self.apply();
+    }
+
+    /// Whether the console lists entry `i` (before chips and tags).
+    fn lists(&self, i: usize) -> bool {
+        self.show_hidden || shown_in_console(&self.entries[i].game)
+    }
+
+    /// How many games are hidden from console mode.
+    pub fn hidden_count(&self) -> usize {
+        let hidden = |e: &&Entry| !shown_in_console(&e.game);
+        self.entries.iter().filter(hidden).count()
+    }
+
+    /// Lists or hides again the games hidden from console mode, keeping the active chip.
+    pub fn toggle_hidden(&mut self) {
         let active = self.active_filter_key();
-        let selected = std::mem::take(&mut self.selected);
-        let sort = self.sort;
-        *self = Self::with_views(entries, Views { sort, ..views });
-        self.selected = selected;
-        let found = active.and_then(|key| {
+        self.show_hidden = !self.show_hidden;
+        self.list();
+        self.activate(active);
+    }
+
+    /// Activates the chip with this identity ("All" when it no longer exists).
+    fn activate(&mut self, key: Option<String>) {
+        let found = key.and_then(|key| {
             (0..self.filters.len()).find(|i| self.filter_key(*i).as_ref() == Some(&key))
         });
         self.active_filter = found.unwrap_or(0);
         self.apply();
+    }
+
+    /// Replaces the games and views, keeping the active chip (when it still exists) and the
+    /// ticked tags and hidden games choice. `views.sort` is ignored: the current sort stays.
+    pub fn reload(&mut self, entries: Vec<Entry>, views: Views) {
+        let active = self.active_filter_key();
+        let selected = std::mem::take(&mut self.selected);
+        let (sort, show_hidden) = (self.sort, self.show_hidden);
+        *self = Self::with_views(entries, Views { sort, ..views });
+        self.selected = selected;
+        self.show_hidden = show_hidden;
+        self.list();
+        self.activate(active);
     }
 
     /// Activates chip `index` (clamped). A smart filter with its own order applies it; returns
@@ -173,6 +208,7 @@ impl Library {
             .entries
             .iter()
             .enumerate()
+            .filter(|(i, _)| self.lists(*i))
             .filter(|(_, e)| match filter {
                 Filter::All => true,
                 Filter::Smart(_) => smart.is_none_or(|f| f.matches(&e.game, &e.stats, &self.tags)),
@@ -191,9 +227,12 @@ impl Library {
     }
 }
 
-/// "All", the smart filters, then one chip per source present, known sources first.
-fn filters_of(entries: &[Entry], smart: usize) -> Vec<Filter> {
-    let mut sources: Vec<SourceId> = entries.iter().map(|e| e.game.source.clone()).collect();
+/// "All", the smart filters, then one chip per source of the `listed` games, known sources first.
+fn filters_of(entries: &[Entry], listed: &[usize], smart: usize) -> Vec<Filter> {
+    let mut sources: Vec<SourceId> = listed
+        .iter()
+        .map(|i| entries[*i].game.source.clone())
+        .collect();
     sources.sort_by_key(|s| {
         let rank = SOURCE_ORDER.iter().position(|k| k == s);
         (rank.unwrap_or(SOURCE_ORDER.len()), s.as_str().to_owned())
@@ -205,12 +244,11 @@ fn filters_of(entries: &[Entry], smart: usize) -> Vec<Filter> {
         .collect()
 }
 
-/// Games played at least once, most recent first, at most `RECENT_COUNT`.
-fn recents_of(entries: &[Entry]) -> Vec<usize> {
-    let mut played: Vec<(usize, std::time::SystemTime)> = entries
+/// `listed` games played at least once, most recent first, at most `RECENT_COUNT`.
+fn recents_of(entries: &[Entry], listed: &[usize]) -> Vec<usize> {
+    let mut played: Vec<(usize, std::time::SystemTime)> = listed
         .iter()
-        .enumerate()
-        .filter_map(|(i, e)| e.stats.last_played.map(|t| (i, t)))
+        .filter_map(|i| entries[*i].stats.last_played.map(|t| (*i, t)))
         .collect();
     played.sort_by_key(|a| std::cmp::Reverse(a.1));
     played

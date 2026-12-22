@@ -1,4 +1,4 @@
-//! Tests of the console navigation state machine.
+//! Tests of the console navigation state machine (hidden games: `hidden_tests`).
 
 use std::time::{Duration, SystemTime};
 
@@ -108,7 +108,8 @@ fn filter_panel_sorts_and_ticks_tags() {
     assert_eq!((panel.kind, panel.index), (PanelKind::Filters, 0));
     let items = s.panel_items();
     assert_eq!(items[0], PanelItem::Sort(SortOrder::Name));
-    assert_eq!(items[4], PanelItem::Tag(Tag::NeverPlayed));
+    assert_eq!(items[4], PanelItem::ShowHidden);
+    assert_eq!(items[5], PanelItem::Tag(Tag::NeverPlayed));
     assert!(s.panel_checked(&items[0]));
     // Sort by last played: the grid starts with the most recent game.
     assert_eq!(
@@ -117,13 +118,13 @@ fn filter_panel_sorts_and_ticks_tags() {
     );
     assert_eq!(s.library.visible[..2], [2, 1]);
     // Untick-able tag "never played": 12 games left, focus clamped.
-    press(&mut s, &[Down, Down, Down, Confirm]);
+    press(&mut s, &[Down, Down, Down, Down, Confirm]);
     assert_eq!(s.library.visible.len(), 12);
     assert!(s.panel_checked(&PanelItem::Tag(Tag::NeverPlayed)));
     press(&mut s, &[Options]);
     assert_eq!(s.library.visible.len(), 14, "X clears ticked tags");
     press(&mut s, &[Down, Down, Down, Down, Down, Down, Down, Down]);
-    assert_eq!(s.panel.unwrap().index, 5, "stops on the last line");
+    assert_eq!(s.panel.unwrap().index, 6, "stops on the last line");
     press(&mut s, &[Left, Back]);
     assert!(s.panel.is_none());
     assert_eq!(s.screen(), Screen::Library, "Back only closed the panel");
@@ -136,22 +137,23 @@ fn filter_panel_sorts_and_ticks_tags() {
 }
 
 #[test]
-fn game_labels_panel_sets_labels() {
+fn game_options_panel_sets_labels() {
     let mut entries: Vec<Entry> = (0..3).map(|n| entry(SourceId::STEAM, n, false)).collect();
     entries[0].game.labels.add_manual("Coop");
     entries[1].game.labels.set_auto(["Europe"]);
     let mut s = State::new(Library::new(entries));
     press(&mut s, &[Confirm, Filter]);
-    assert_eq!(s.panel.unwrap().kind, PanelKind::GameLabels);
+    assert_eq!(s.panel.unwrap().kind, PanelKind::GameOptions);
     let items = s.panel_items();
     assert_eq!(
-        items,
+        items[3..],
         [
             PanelItem::Tag(Tag::label("coop")),
             PanelItem::Tag(Tag::label("europe"))
         ]
     );
-    assert!(s.panel_checked(&items[0]));
+    assert!(s.panel_checked(&items[3]));
+    press(&mut s, &[Down, Down, Down]);
     let id = s.page_game().cloned().unwrap();
     assert_eq!(
         press(&mut s, &[Confirm]),

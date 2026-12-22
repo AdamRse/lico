@@ -12,75 +12,77 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-console/ui/game-page.slint:99 crates/ui-console/ui/texts.slint:29
+#: crates/ui-console/ui/game-page.slint:103
+#: crates/ui-console/ui/game-page.slint:103
 msgid "Play time"
 msgstr "Temps de jeu"
 
-#: crates/ui-console/ui/game-page.slint:104
-#: crates/ui-console/ui/game-page.slint:104
+#: crates/ui-console/ui/game-page.slint:108
+#: crates/ui-console/ui/game-page.slint:108
 msgid "Last played"
 msgstr "Dernière partie"
 
-#: crates/ui-console/ui/game-page.slint:109
+#: crates/ui-console/ui/game-page.slint:113
 msgid "Sessions"
 msgstr "Sessions"
 
-#: crates/ui-console/ui/game-page.slint:158
-#: crates/ui-console/ui/game-page.slint:158 crates/ui-console/ui/texts.slint:50
+#: crates/ui-console/ui/game-page.slint:175
+#: crates/ui-console/ui/game-page.slint:175 crates/ui-console/ui/texts.slint:66
 msgid "Quit game"
 msgstr "Quitter le jeu"
 
-#: crates/ui-console/ui/game-page.slint:158
-#: crates/ui-console/ui/game-page.slint:158
+#: crates/ui-console/ui/game-page.slint:175
+#: crates/ui-console/ui/game-page.slint:175
 msgid "Play"
 msgstr "Jouer"
 
-#: crates/ui-console/ui/game-page.slint:166
+#: crates/ui-console/ui/game-page.slint:183
 msgid "The game is running. Press the Xbox button to open the menu."
 msgstr "Le jeu est lancé. Appuie sur le bouton Xbox pour ouvrir le menu."
 
-#: crates/ui-console/ui/game-page.slint:167
+#: crates/ui-console/ui/game-page.slint:184
 msgid "Another game is running."
 msgstr "Un autre jeu est en cours."
 
-#: crates/ui-console/ui/game-page.slint:179
-#: crates/ui-console/ui/game-page.slint:179
+#: crates/ui-console/ui/game-page.slint:196
+#: crates/ui-console/ui/game-page.slint:196
 msgid "Back"
 msgstr "Retour"
 
-#: crates/ui-console/ui/game-page.slint:180
-#: crates/ui-console/ui/game-page.slint:180
+#: crates/ui-console/ui/game-page.slint:197
+#: crates/ui-console/ui/game-page.slint:197
 msgid "Menu"
 msgstr "Menu"
 
-#: crates/ui-console/ui/library.slint:61
+#: crates/ui-console/ui/library.slint:63
 msgid "Playing: {}"
 msgstr "En cours : {}"
 
-#: crates/ui-console/ui/library.slint:84 crates/ui-console/ui/texts.slint:37
+#: crates/ui-console/ui/library.slint:86 crates/ui-console/ui/texts.slint:37
 msgid "Recently played"
 msgstr "Récemment joués"
 
-#: crates/ui-console/ui/library.slint:110
+#: crates/ui-console/ui/library.slint:112
 msgid "Library ({})"
 msgstr "Bibliothèque ({})"
 
-#: crates/ui-console/ui/library.slint:151
+#: crates/ui-console/ui/library.slint:153
 msgid "No games yet. Add games from the lico desktop window."
 msgstr ""
 "Aucun jeu pour l'instant. Ajoute des jeux depuis la fenêtre bureau de lico."
 
-#: crates/ui-console/ui/library.slint:163
+#: crates/ui-console/ui/library.slint:165
 msgid "Open"
 msgstr "Ouvrir"
 
 msgid "Filters"
 msgstr "Filtres"
 
-#: crates/ui-console/ui/library.slint:165
+#: crates/ui-console/ui/library.slint:167
 msgid "Change filter"
 msgstr "Changer de filtre"
 
+#: crates/ui-console/ui/menu.slint:85
 #: crates/ui-console/ui/menu.slint:85
 #: crates/ui-console/ui/menu.slint:85
 msgid "Select"
@@ -93,7 +95,7 @@ msgstr "Choisir"
 msgid "Close"
 msgstr "Fermer"
 
-#: crates/ui-console/ui/settings.slint:19 crates/ui-console/ui/texts.slint:49
+#: crates/ui-console/ui/settings.slint:19 crates/ui-console/ui/texts.slint:65
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -124,103 +126,103 @@ msgstr "Rétro"
 msgid "Store-less"
 msgstr "Sans boutique"
 
-#: crates/ui-console/ui/texts.slint:48
+#: crates/ui-console/ui/texts.slint:64
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-console/ui/texts.slint:51
+#: crates/ui-console/ui/texts.slint:67
 msgid "Back to desktop"
 msgstr "Revenir au bureau"
 
-#: crates/ui-console/ui/texts.slint:52 crates/ui-console/ui/texts.slint:89
+#: crates/ui-console/ui/texts.slint:68 crates/ui-console/ui/texts.slint:105
 msgid "Sleep"
 msgstr "Veille"
 
-#: crates/ui-console/ui/texts.slint:53 crates/ui-console/ui/texts.slint:90
+#: crates/ui-console/ui/texts.slint:69 crates/ui-console/ui/texts.slint:106
 msgid "Restart"
 msgstr "Redémarrer"
 
-#: crates/ui-console/ui/texts.slint:54 crates/ui-console/ui/texts.slint:92
+#: crates/ui-console/ui/texts.slint:70 crates/ui-console/ui/texts.slint:108
 msgid "Shut down"
 msgstr "Éteindre"
 
-#: crates/ui-console/ui/texts.slint:58
+#: crates/ui-console/ui/texts.slint:74
 msgid "Less than a minute"
 msgstr "Moins d'une minute"
 
-#: crates/ui-console/ui/texts.slint:59
+#: crates/ui-console/ui/texts.slint:75
 msgid "{} min"
 msgstr "{} min"
 
-#: crates/ui-console/ui/texts.slint:60
+#: crates/ui-console/ui/texts.slint:76
 msgid "{} h {} min"
 msgstr "{} h {} min"
 
-#: crates/ui-console/ui/texts.slint:65
+#: crates/ui-console/ui/texts.slint:81
 msgid "Never"
 msgstr "Jamais"
 
-#: crates/ui-console/ui/texts.slint:66
+#: crates/ui-console/ui/texts.slint:82
 msgid "Today"
 msgstr "Aujourd'hui"
 
-#: crates/ui-console/ui/texts.slint:67
+#: crates/ui-console/ui/texts.slint:83
 msgid "Yesterday"
 msgstr "Hier"
 
-#: crates/ui-console/ui/texts.slint:68 crates/ui-kit/ui/versions.slint:23
+#: crates/ui-console/ui/texts.slint:84 crates/ui-kit/ui/versions.slint:23
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "Il y a {n} jour"
 msgstr[1] "Il y a {n} jours"
 
-#: crates/ui-console/ui/texts.slint:73
+#: crates/ui-console/ui/texts.slint:89
 msgid "Quit the game?"
 msgstr "Quitter le jeu ?"
 
-#: crates/ui-console/ui/texts.slint:75
+#: crates/ui-console/ui/texts.slint:91
 msgid "Put the PC to sleep?"
 msgstr "Mettre le PC en veille ?"
 
-#: crates/ui-console/ui/texts.slint:76
+#: crates/ui-console/ui/texts.slint:92
 msgid "Restart the PC?"
 msgstr "Redémarrer le PC ?"
 
-#: crates/ui-console/ui/texts.slint:77
+#: crates/ui-console/ui/texts.slint:93
 msgid "Shut down the PC?"
 msgstr "Éteindre le PC ?"
 
-#: crates/ui-console/ui/texts.slint:81
+#: crates/ui-console/ui/texts.slint:97
 msgid "The game is asked to close; unsaved progress may be lost."
 msgstr ""
 "lico demande au jeu de se fermer ; la progression non sauvegardée peut être "
 "perdue."
 
-#: crates/ui-console/ui/texts.slint:82
+#: crates/ui-console/ui/texts.slint:98
 msgid "The game in progress stays open."
 msgstr "Le jeu en cours reste ouvert."
 
-#: crates/ui-console/ui/texts.slint:84
+#: crates/ui-console/ui/texts.slint:100
 msgid "Open games and applications will be closed."
 msgstr "Les jeux et applications ouverts seront fermés."
 
-#: crates/ui-console/ui/texts.slint:88
+#: crates/ui-console/ui/texts.slint:104
 msgid "Quit"
 msgstr "Quitter"
 
-#: crates/ui-console/ui/texts.slint:98
+#: crates/ui-console/ui/texts.slint:114
 msgid "Another game is already running. Quit it from the menu first."
 msgstr "Un autre jeu est déjà lancé. Quitte-le d'abord depuis le menu."
 
-#: crates/ui-console/ui/texts.slint:99
+#: crates/ui-console/ui/texts.slint:115
 msgid "The game could not be started: {}"
 msgstr "Le jeu n'a pas pu démarrer : {}"
 
-#: crates/ui-console/ui/texts.slint:100
+#: crates/ui-console/ui/texts.slint:116
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-console/ui/texts.slint:101
+#: crates/ui-console/ui/texts.slint:117
 msgid "The game stopped with an error (code {})."
 msgstr "Le jeu s'est arrêté sur une erreur (code {})."
 
@@ -232,50 +234,48 @@ msgstr "Confirmer"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: crates/ui-console/ui/game-page.slint:132
+#: crates/ui-console/ui/game-page.slint:149
 msgid "File"
 msgstr "Fichier"
 
-#: crates/ui-console/ui/game-page.slint:145
-#: crates/ui-console/ui/game-page.slint:145
-#: crates/ui-console/ui/game-page.slint:145
+#: crates/ui-console/ui/game-page.slint:162
+#: crates/ui-console/ui/game-page.slint:162
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: crates/ui-console/ui/game-page.slint:147
+#: crates/ui-console/ui/game-page.slint:164
 msgid "None (Y to add)"
 msgstr "Aucune (Y pour en ajouter)"
 
-#: crates/ui-console/ui/library.slint:115
+#: crates/ui-console/ui/library.slint:117
 msgid "Sorted by {}"
 msgstr "Tri : {}"
 
-#: crates/ui-console/ui/library.slint:150
+#: crates/ui-console/ui/library.slint:152
 msgid "No game matches these filters. Press Y to change them."
 msgstr "Aucun jeu ne correspond à ces filtres. Appuie sur Y pour les changer."
 
-#: crates/ui-console/ui/library.slint:164
-#: crates/ui-console/ui/library.slint:164
+#: crates/ui-console/ui/library.slint:166
+#: crates/ui-console/ui/library.slint:166
 msgid "Sort and filter"
 msgstr "Trier et filtrer"
 
-#: crates/ui-console/ui/side-panel.slint:113
+#: crates/ui-console/ui/side-panel.slint:118
 msgid "Sort by"
 msgstr "Trier par"
 
-#: crates/ui-console/ui/side-panel.slint:120
+#: crates/ui-console/ui/side-panel.slint:132
 msgid "Show only games with"
 msgstr "Afficher seulement les jeux avec"
 
-#: crates/ui-console/ui/side-panel.slint:185
+#: crates/ui-console/ui/side-panel.slint:201
 msgid "No labels yet. Create them from the lico desktop window."
 msgstr "Pas encore d'étiquettes. Crée-les depuis la fenêtre bureau de lico."
 
-#: crates/ui-console/ui/side-panel.slint:198
+#: crates/ui-console/ui/side-panel.slint:214
 msgid "Clear filters"
 msgstr "Effacer les filtres"
 
-#: crates/ui-console/ui/side-panel.slint:203
 msgid "Add or remove"
 msgstr "Ajouter ou retirer"
 
@@ -344,15 +344,15 @@ msgstr "Les autres réglages se changent dans la fenêtre bureau de lico."
 msgid "Change"
 msgstr "Changer"
 
-#: crates/ui-console/ui/game-page.slint:178
+#: crates/ui-console/ui/game-page.slint:195
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-console/ui/side-panel.slint:92
+#: crates/ui-console/ui/side-panel.slint:97
 msgid "Save versions"
 msgstr "Versions des sauvegardes"
 
-#: crates/ui-console/ui/side-panel.slint:178
+#: crates/ui-console/ui/side-panel.slint:193
 msgid ""
 "No save versions yet. lico makes one before and after each game, when it "
 "knows where the saves are."
@@ -360,16 +360,16 @@ msgstr ""
 "Aucune version pour l'instant. lico en fait une avant et après chaque "
 "partie, quand il sait où sont les sauvegardes."
 
-#: crates/ui-console/ui/side-panel.slint:207
-#: crates/ui-console/ui/side-panel.slint:207
+#: crates/ui-console/ui/side-panel.slint:223
+#: crates/ui-console/ui/side-panel.slint:223
 msgid "Restore"
 msgstr "Restaurer"
 
-#: crates/ui-console/ui/texts.slint:74
+#: crates/ui-console/ui/texts.slint:90
 msgid "Restore this save version?"
 msgstr "Restaurer cette version ?"
 
-#: crates/ui-console/ui/texts.slint:83
+#: crates/ui-console/ui/texts.slint:99
 msgid "The current saves are kept as a new version first, so you can go back."
 msgstr ""
 "Les sauvegardes actuelles sont d'abord gardées dans une version : tu "
@@ -415,42 +415,102 @@ msgid_plural "{n} hours ago"
 msgstr[0] "Il y a {n} heure"
 msgstr[1] "Il y a {n} heures"
 
-#: crates/ui-console/ui/texts.slint:102
+#: crates/ui-console/ui/texts.slint:118
 msgid "Saves restored."
 msgstr "Sauvegardes restaurées."
 
-#: crates/ui-console/ui/texts.slint:103
+#: crates/ui-console/ui/texts.slint:119
 msgid "Saves: {}"
 msgstr "Sauvegardes : {}"
 
-#: crates/ui-console/ui/texts.slint:104
+#: crates/ui-console/ui/texts.slint:120
 msgid "Quit the game before restoring its saves."
 msgstr "Quitte le jeu avant de restaurer ses sauvegardes."
 
-#: crates/ui-console/ui/game-page.slint:114
+#: crates/ui-console/ui/game-page.slint:126
 msgid "Saves on the NAS"
 msgstr "Sauvegardes sur le NAS"
 
-#: crates/ui-console/ui/game-page.slint:116
+#: crates/ui-console/ui/game-page.slint:128
 msgid "Up to date"
 msgstr "À jour"
 
-#: crates/ui-console/ui/game-page.slint:117
+#: crates/ui-console/ui/game-page.slint:129
 msgid "Waiting"
 msgstr "En attente"
 
-#: crates/ui-console/ui/game-page.slint:118
+#: crates/ui-console/ui/game-page.slint:130
 msgid "Error"
 msgstr "Erreur"
 
-#: crates/ui-console/ui/game-page.slint:119
+#: crates/ui-console/ui/game-page.slint:131
 msgid "Conflict"
 msgstr "Conflit"
 
-#: crates/ui-console/ui/game-page.slint:127
+#: crates/ui-console/ui/game-page.slint:144
 msgid ""
 "The NAS has newer saves made elsewhere: choose which to keep in lico's "
 "desktop window (NAS)."
 msgstr ""
 "Le NAS a des sauvegardes plus récentes faites ailleurs : choisis lesquelles "
 "garder dans la fenêtre bureau de lico (NAS)."
+
+#: crates/ui-console/ui/game-page.slint:118
+msgid "Gamepad"
+msgstr "Manette"
+
+#: crates/ui-console/ui/game-page.slint:139
+msgid "Hidden from the library in console mode. Press Y to change it."
+msgstr "Masqué de la bibliothèque en mode console. Appuie sur Y pour changer."
+
+#: crates/ui-console/ui/game-page.slint:194
+msgid "Options"
+msgstr "Options"
+
+#: crates/ui-console/ui/side-panel.slint:97
+msgid "Game options"
+msgstr "Options du jeu"
+
+#: crates/ui-console/ui/side-panel.slint:118
+msgid "I play with"
+msgstr "Je joue avec"
+
+#: crates/ui-console/ui/side-panel.slint:125
+msgid "Games without a gamepad"
+msgstr "Jeux sans manette"
+
+#: crates/ui-console/ui/side-panel.slint:173
+msgid "Show hidden games ({})"
+msgstr "Afficher les jeux masqués ({})"
+
+#: crates/ui-console/ui/texts.slint:38
+msgid "Hidden games shown"
+msgstr "Jeux masqués affichés"
+
+#: crates/ui-console/ui/texts.slint:44
+msgid "Compatible"
+msgstr "Compatible"
+
+#: crates/ui-console/ui/texts.slint:45
+msgid "Not recommended"
+msgstr "Déconseillée"
+
+#: crates/ui-console/ui/texts.slint:46
+msgid "Keyboard and mouse only"
+msgstr "Clavier et souris uniquement"
+
+#: crates/ui-console/ui/texts.slint:47
+msgid "Unknown"
+msgstr "Inconnue"
+
+#: crates/ui-console/ui/texts.slint:52
+msgid "The gamepad (always shown)"
+msgstr "La manette (toujours affiché)"
+
+#: crates/ui-console/ui/texts.slint:53
+msgid "The keyboard (always hidden)"
+msgstr "Le clavier (toujours masqué)"
+
+#: crates/ui-console/ui/texts.slint:54
+msgid "Automatic"
+msgstr "Automatique"

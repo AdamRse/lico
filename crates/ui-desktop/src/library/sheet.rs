@@ -1,6 +1,7 @@
 //! Game sheet (Library section): shows one game's labels and, for ROM games, the emulator
 //! choice; adds/removes labels through core's `set_label` and stores the chosen emulator in
-//! the game's `emulator` attribute (kept across rescans), artwork through `sheet_art`.
+//! the game's `emulator` attribute (kept across rescans), artwork through `sheet_art`,
+//! gamepad settings through `sheet_gamepad`.
 //! Refreshes the game list after edits.
 
 use std::cell::RefCell;
@@ -8,11 +9,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use lico_core::model::rom::{self, attr};
-use lico_core::model::{GameId, SourceId, label_uses};
-use lico_core::services::{EmulatorProfiles, GameRepository, set_label};
+use lico_core::model::{Game, GameId, SourceId, label_uses};
+use lico_core::services::{EmulatorProfiles, GameRepository, edit_game, set_label};
 use slint::{ComponentHandle, Model, SharedString};
 
-use super::{Library, SheetArt};
+use super::{Library, SheetArt, sheet_gamepad};
 use crate::bind::{action, indexed, model, with_arg};
 use crate::generated::{DesktopWindow, GameSheet, LibraryPage, SheetLabel};
 
@@ -63,8 +64,26 @@ impl Sheet {
         sheet.on_art_changed(action(this, ui, Self::show));
         sheet.on_reset_art(with_arg(this, ui, Self::reset_art));
         sheet.on_emulator_changed(indexed(this, ui, Self::choose_emulator));
+        sheet.on_support_changed(with_arg(this, ui, |s, ui, choice| {
+            s.edit(ui, |g| sheet_gamepad::correct(g, choice));
+        }));
+        sheet.on_play_with_changed(with_arg(this, ui, |s, ui, choice| {
+            s.edit(ui, |g| sheet_gamepad::choose(g, choice));
+        }));
         ui.global::<LibraryPage>()
             .on_open(indexed(this, ui, Self::open_row));
+    }
+
+    /// Changes the stored game, then refreshes the list and the sheet.
+    fn edit(&mut self, ui: &DesktopWindow, change: impl FnOnce(&mut Game)) {
+        let Some(id) = self.current.clone() else {
+            return;
+        };
+        if let Err(err) = edit_game(self.games.as_ref(), &id, change) {
+            return self.failed(ui, &err.to_string());
+        }
+        self.library.borrow_mut().reload(ui);
+        self.show(ui);
     }
 
     fn reset_art(&mut self, ui: &DesktopWindow, index: i32) {
@@ -117,6 +136,7 @@ impl Sheet {
             .collect();
         sheet.set_labels(model(labels));
         self.art.show(ui, &game);
+        sheet_gamepad::show(&sheet, &game);
 
         let all = self.games.games().unwrap_or_default();
         self.suggestions = std::iter::once(String::new())

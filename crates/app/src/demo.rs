@@ -5,7 +5,9 @@
 use std::time::{Duration, SystemTime};
 
 use lico_core::CoreResult;
-use lico_core::model::{Game, PlaySession, SmartFilter, SortOrder, SourceId, Tag};
+use lico_core::model::{
+    Game, GamepadSupport, PlaySession, SmartFilter, SortOrder, SourceId, Tag, gamepad,
+};
 use lico_core::services::{FilterRepository, GameRepository, PlayHistory};
 use storage::Database;
 
@@ -45,6 +47,13 @@ const LABELS: [(&str, &[&str]); 7] = [
     ("emulator:demo-2", &["Nintendo 64", "Europe", "Rev 1"]),
 ];
 
+/// Demo games not made for the gamepad: hidden in console mode.
+const SUPPORT: [(&str, GamepadSupport); 3] = [
+    ("steam:demo-2", GamepadSupport::KeyboardOnly),
+    ("steam:demo-3", GamepadSupport::Discouraged),
+    ("gog:demo-0", GamepadSupport::KeyboardOnly),
+];
+
 /// Writes the demo games, labels, a smart filter and a few play sessions.
 pub fn seed(db: &Database) -> CoreResult<()> {
     let sources = [
@@ -67,6 +76,9 @@ pub fn seed(db: &Database) -> CoreResult<()> {
                 // Two profiles able to run it, to try the per-game emulator choice.
                 let emulators = "snes-retroarch,snes-bsnes";
                 game.attributes.insert("emulators".into(), emulators.into());
+            }
+            if let Some((_, support)) = SUPPORT.iter().find(|(id, _)| *id == game.id.as_str()) {
+                gamepad::set_detected_support(&mut game, Some(*support), SystemTime::now());
             }
             db.upsert_game(&game)?;
         }

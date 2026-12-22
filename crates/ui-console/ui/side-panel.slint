@@ -1,5 +1,6 @@
 // Side panel sliding in from the right over a dark scrim: "Sort and filter" on the library
-// (Y: sort orders as radio lines, then tags as check lines), the labels of the game shown (Y)
+// (Y: sort orders as radio lines, hidden games, then tags as check lines), the options of the game
+// shown (Y: what to play it with, then its labels)
 // or its save versions (X). Lines and focus come from Rust; the list scrolls to keep the focused line visible.
 
 import { VersionTexts, Theme, TitleText, MutedText, BodyText, FocusFrame, HintBar } from "@lico-ui";
@@ -7,7 +8,8 @@ import { Texts } from "texts.slint";
 
 export struct PanelLine {
     // 0 sort order (`code` = order), 1 tag (`code`: 0 label `text`, 1 never played, 2 recently
-    // played), 2 save version (`code` = reason as in `VersionTexts.reason`, `age` in minutes,
+    // played), 3 show hidden games (`code` = how many), 4 play with (`code` as in
+    // `Texts.play-with`), 2 save version (`code` = reason as in `VersionTexts.reason`, `age` in minutes,
     // `size-kb` archive size).
     kind: int,
     code: int,
@@ -48,7 +50,7 @@ component Mark inherits Rectangle {
 
 export component SidePanel inherits Rectangle {
     in property <bool> open;
-    // 0 sort and filter, 1 labels of the game, 2 save versions of the game.
+    // 0 sort and filter, 1 options of the game, 2 save versions of the game.
     in property <int> kind;
     in property <[PanelLine]> lines;
     in property <int> index;
@@ -57,9 +59,11 @@ export component SidePanel inherits Rectangle {
 
     private property <length> line-h: root.kind == 2 ? Theme.control-height * 1.6 : Theme.control-height;
     private property <length> gap: Theme.space-2;
-    // Room for a section title above the first sort line and the first tag line.
+    // Room for a section title above the first line of each section.
     private property <length> section-h: Theme.size-body * 2;
-    private property <int> first-tag: root.kind == 0 ? 4 : 0;
+    // First lines of the 2nd and 3rd sections (sort, gamepad, tags; or play with, labels).
+    private property <int> second: root.kind == 0 ? 4 : 3;
+    private property <int> third: root.kind == 0 ? 5 : 1000000;
 
     background: root.open ? Theme.shade : Theme.transparent;
     animate background { duration: Theme.duration-screen; easing: Theme.easing-out; }
@@ -71,8 +75,9 @@ export component SidePanel inherits Rectangle {
     }
 
     function line-y(i: int) -> length {
-        i * (root.line-h + root.gap) + (root.kind == 0 ? root.section-h : 0px)
-            + (root.kind == 0 && i >= root.first-tag ? root.section-h + root.gap : 0px)
+        i * (root.line-h + root.gap) + (root.kind != 2 ? root.section-h : 0px)
+            + (root.kind != 2 && i >= root.second ? root.section-h + root.gap : 0px)
+            + (root.kind != 2 && i >= root.third ? root.section-h + root.gap : 0px)
     }
 
     panel := Rectangle {
@@ -89,7 +94,7 @@ export component SidePanel inherits Rectangle {
         title := TitleText {
             x: Theme.space-7;
             y: Theme.space-7;
-            text: root.kind == 0 ? @tr("Sort and filter") : root.kind == 1 ? @tr("Labels") : @tr("Save versions");
+            text: root.kind == 0 ? @tr("Sort and filter") : root.kind == 1 ? @tr("Game options") : @tr("Save versions");
         }
 
         list := Rectangle {
@@ -106,16 +111,23 @@ export component SidePanel inherits Rectangle {
                 height: root.line-y(root.lines.length);
                 animate y { duration: Theme.duration-focus; easing: Theme.easing-out; }
 
-                if root.kind == 0: MutedText {
+                if root.kind != 2: MutedText {
                     x: 0;
                     y: 0;
                     height: root.section-h;
-                    text: @tr("Sort by");
+                    text: root.kind == 0 ? @tr("Sort by") : @tr("I play with");
                     vertical-alignment: center;
                 }
-                if root.kind == 0 && root.lines.length > root.first-tag: MutedText {
+                if root.kind != 2: MutedText {
                     x: 0;
-                    y: root.line-y(root.first-tag) - root.section-h - root.gap;
+                    y: root.line-y(root.second) - root.section-h - root.gap;
+                    height: root.section-h;
+                    text: root.kind == 0 ? @tr("Games without a gamepad") : @tr("Labels");
+                    vertical-alignment: center;
+                }
+                if root.kind == 0 && root.lines.length > root.third: MutedText {
+                    x: 0;
+                    y: root.line-y(root.third) - root.section-h - root.gap;
                     height: root.section-h;
                     text: @tr("Show only games with");
                     vertical-alignment: center;
@@ -138,7 +150,7 @@ export component SidePanel inherits Rectangle {
                         if line.kind != 2: VerticalLayout {
                             alignment: center;
                             Mark {
-                                radio: line.kind == 0;
+                                radio: line.kind == 0 || line.kind == 4;
                                 checked: line.checked;
                             }
                         }
@@ -157,7 +169,10 @@ export component SidePanel inherits Rectangle {
                         }
 
                         if line.kind != 2: Text {
-                            text: line.kind == 0 ? Texts.sort-name(line.code) : Texts.tag-name(line.code, line.text);
+                            text: line.kind == 0 ? Texts.sort-name(line.code)
+                                : line.kind == 3 ? @tr("Show hidden games ({})", line.code)
+                                : line.kind == 4 ? Texts.play-with(line.code)
+                                : Texts.tag-name(line.code, line.text);
                             font-family: Theme.font-body;
                             font-weight: Theme.weight-medium;
                             font-size: Theme.size-body;
@@ -180,7 +195,8 @@ export component SidePanel inherits Rectangle {
                 wrap: word-wrap;
             }
 
-            if root.kind == 1 && root.lines.length == 0: BodyText {
+            if root.kind == 1 && root.lines.length == root.second: BodyText {
+                y: root.line-y(root.second);
                 width: parent.width;
                 text: @tr("No labels yet. Create them from the lico desktop window.");
                 color: Theme.text-muted;
@@ -200,7 +216,7 @@ export component SidePanel inherits Rectangle {
                 ]
                 : root.kind == 1
                 ? [
-                    { glyph: "A", label: @tr("Add or remove") },
+                    { glyph: "A", label: @tr("Select") },
                     { glyph: "B", label: @tr("Close") },
                 ]
                 : [

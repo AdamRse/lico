@@ -22,6 +22,7 @@ use crate::startup::Startup;
 pub fn start(startup: &Startup, sink: Sender<Vec<GameArt>>) -> MetadataWorker {
     let worker = MetadataWorker::spawn(
         Arc::new(resolver(startup, true)),
+        crate::gamepad::lookup(startup),
         Box::new(move |batch| {
             let _ = sink.send(batch);
         }),

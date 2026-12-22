@@ -26,6 +26,10 @@ export struct PageInfo {
     file: string,
     // NAS state of the saves: -1 nothing to show, 0 synced, 1 waiting, 2 error, 3 conflict.
     nas: int,
+    // Gamepad support (codes of `Texts.gamepad-support`).
+    gamepad: int,
+    // Not listed in console mode.
+    hidden: bool,
 }
 
 export component GamePage inherits Rectangle {
@@ -110,6 +114,14 @@ export component GamePage inherits Rectangle {
                     BodyText { text: root.info.sessions; }
                 }
 
+                VerticalLayout {
+                    MutedText { text: @tr("Gamepad"); }
+                    BodyText {
+                        text: Texts.gamepad-support(root.info.gamepad);
+                        color: root.info.gamepad >= 2 ? Theme.warning : Theme.text;
+                    }
+                }
+
                 if root.info.nas >= 0: VerticalLayout {
                     MutedText { text: @tr("Saves on the NAS"); }
                     BodyText {
@@ -121,6 +133,11 @@ export component GamePage inherits Rectangle {
                             : root.info.nas == 2 ? Theme.danger : Theme.warning;
                     }
                 }
+            }
+
+            if root.info.hidden: MutedText {
+                text: @tr("Hidden from the library in console mode. Press Y to change it.");
+                wrap: word-wrap;
             }
 
             if root.info.nas == 3: MutedText {
@@ -174,7 +191,7 @@ export component GamePage inherits Rectangle {
         width: root.width - 2 * Theme.space-7;
         hints: [
             { glyph: "A", label: root.info.running ? @tr("Quit game") : @tr("Play") },
-            { glyph: "Y", label: @tr("Labels") },
+            { glyph: "Y", label: @tr("Options") },
             { glyph: "X", label: @tr("Saves") },
             { glyph: "B", label: @tr("Back") },
             { glyph: "Start", label: @tr("Menu") },

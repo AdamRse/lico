@@ -51,11 +51,11 @@ msgstr ""
 "Copier sauvegardes, jeux sans boutique, émulateurs et ROM sur ton NAS et "
 "les garder synchronisés."
 
-#: crates/ui-desktop/ui/library.slint:152
+#: crates/ui-desktop/ui/library.slint:154
 msgid "Library ({})"
 msgstr "Bibliothèque ({})"
 
-#: crates/ui-desktop/ui/library.slint:178
+#: crates/ui-desktop/ui/library.slint:180
 msgid "No games yet."
 msgstr "Aucun jeu pour l'instant."
 
@@ -87,9 +87,9 @@ msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
 #: crates/ui-desktop/ui/emulators.slint:189
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:127
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:127 crates/ui-desktop/ui/settings.slint:107
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:127 crates/ui-desktop/ui/settings.slint:107
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/settings.slint:107
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/settings.slint:107
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -105,10 +105,10 @@ msgstr "Choisis au moins deux boutons différents."
 
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119 crates/ui-desktop/ui/nas.slint:193
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119 crates/ui-desktop/ui/nas.slint:193
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
@@ -145,40 +145,40 @@ msgid "Store-less"
 msgstr "Sans boutique"
 
 #. Runner choice labels and file dialog titles.
-#: crates/ui-desktop/ui/library.slint:54
+#: crates/ui-desktop/ui/library.slint:56
 msgid "Linux (native)"
 msgstr "Linux (natif)"
 
-#: crates/ui-desktop/ui/library.slint:55
+#: crates/ui-desktop/ui/library.slint:57
 msgid "Other Wine (choose the program)"
 msgstr "Autre Wine (choisir le programme)"
 
-#: crates/ui-desktop/ui/library.slint:56
+#: crates/ui-desktop/ui/library.slint:58
 msgid "Other Proton (choose its folder)"
 msgstr "Autre Proton (choisir son dossier)"
 
-#: crates/ui-desktop/ui/library.slint:57
+#: crates/ui-desktop/ui/library.slint:59
 msgid "Choose the game's executable"
 msgstr "Choisir l'exécutable du jeu"
 
-#: crates/ui-desktop/ui/library.slint:58
+#: crates/ui-desktop/ui/library.slint:60
 msgid "Choose the wine program"
 msgstr "Choisir le programme wine"
 
-#: crates/ui-desktop/ui/library.slint:59
+#: crates/ui-desktop/ui/library.slint:61
 msgid "Choose the Proton folder"
 msgstr "Choisir le dossier de Proton"
 
-#: crates/ui-desktop/ui/library.slint:60
+#: crates/ui-desktop/ui/library.slint:62
 msgid "Choose a folder"
 msgstr "Choisir un dossier"
 
-#: crates/ui-desktop/ui/library.slint:64
-#: crates/ui-desktop/ui/library.slint:64
+#: crates/ui-desktop/ui/library.slint:66
+#: crates/ui-desktop/ui/library.slint:66
 msgid "Add a store-less game"
 msgstr "Ajouter un jeu sans boutique"
 
-#: crates/ui-desktop/ui/library.slint:64
+#: crates/ui-desktop/ui/library.slint:66
 msgid "Edit the game"
 msgstr "Modifier le jeu"
 
@@ -188,36 +188,36 @@ msgstr "Modifier le jeu"
 msgid "Name"
 msgstr "Nom"
 
-#: crates/ui-desktop/ui/library.slint:70
+#: crates/ui-desktop/ui/library.slint:72
 msgid "Name shown in the library"
 msgstr "Nom affiché dans la bibliothèque"
 
-#: crates/ui-desktop/ui/library.slint:73
+#: crates/ui-desktop/ui/library.slint:75
 msgid "Executable"
 msgstr "Exécutable"
 
-#: crates/ui-desktop/ui/library.slint:74
+#: crates/ui-desktop/ui/library.slint:76
 msgid "/path/to/the/game or C:/.../game.exe"
 msgstr "/chemin/vers/le/jeu ou C:/.../jeu.exe"
 
 #: crates/ui-desktop/ui/emulators.slint:124
 #: crates/ui-desktop/ui/emulators.slint:124
 #: crates/ui-desktop/ui/emulators.slint:124
-#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:88
-#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:88 crates/ui-desktop/ui/library.slint:102
-#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:88 crates/ui-desktop/ui/library.slint:102
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:90
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:90 crates/ui-desktop/ui/library.slint:104
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:90 crates/ui-desktop/ui/library.slint:104
 msgid "Browse…"
 msgstr "Parcourir…"
 
-#: crates/ui-desktop/ui/library.slint:78
+#: crates/ui-desktop/ui/library.slint:80
 msgid "Run with"
 msgstr "Lancer avec"
 
-#: crates/ui-desktop/ui/library.slint:86
+#: crates/ui-desktop/ui/library.slint:88
 msgid "Wine or Proton"
 msgstr "Wine ou Proton"
 
-#: crates/ui-desktop/ui/library.slint:87
+#: crates/ui-desktop/ui/library.slint:89
 msgid "Program or folder"
 msgstr "Programme ou dossier"
 
@@ -226,23 +226,23 @@ msgstr "Programme ou dossier"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: crates/ui-desktop/ui/library.slint:92
+#: crates/ui-desktop/ui/library.slint:94
 msgid "Optional, e.g. -windowed \"my save\""
 msgstr "Facultatif, ex. -windowed \"ma partie\""
 
-#: crates/ui-desktop/ui/library.slint:95
+#: crates/ui-desktop/ui/library.slint:97
 msgid "Wine prefix"
 msgstr "Préfixe Wine"
 
-#: crates/ui-desktop/ui/library.slint:96
+#: crates/ui-desktop/ui/library.slint:98
 msgid "Optional: a folder made by lico for this game"
 msgstr "Facultatif : un dossier créé par lico pour ce jeu"
 
-#: crates/ui-desktop/ui/library.slint:100
+#: crates/ui-desktop/ui/library.slint:102
 msgid "Working folder"
 msgstr "Dossier de travail"
 
-#: crates/ui-desktop/ui/library.slint:101
+#: crates/ui-desktop/ui/library.slint:103
 msgid "Optional: the executable's folder"
 msgstr "Facultatif : le dossier de l'exécutable"
 
@@ -251,19 +251,19 @@ msgstr "Facultatif : le dossier de l'exécutable"
 msgid "Environment"
 msgstr "Environnement"
 
-#: crates/ui-desktop/ui/library.slint:106
+#: crates/ui-desktop/ui/library.slint:108
 msgid "Optional, e.g. DXVK_HUD=fps"
 msgstr "Facultatif, ex. DXVK_HUD=fps"
 
-#: crates/ui-desktop/ui/library.slint:113
+#: crates/ui-desktop/ui/library.slint:115
 msgid "Give the game a name."
 msgstr "Donne un nom au jeu."
 
-#: crates/ui-desktop/ui/library.slint:114
+#: crates/ui-desktop/ui/library.slint:116
 msgid "Choose the game's executable."
 msgstr "Choisis l'exécutable du jeu."
 
-#: crates/ui-desktop/ui/library.slint:115
+#: crates/ui-desktop/ui/library.slint:117
 msgid "Choose the Wine program or the Proton folder."
 msgstr "Choisis le programme Wine ou le dossier de Proton."
 
@@ -291,8 +291,8 @@ msgid "Delete"
 msgstr "Supprimer"
 
 #: crates/ui-desktop/ui/emulators.slint:193
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:132
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:132
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:134
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:134
 msgid "Really delete it?"
 msgstr "Vraiment le supprimer ?"
 
@@ -300,11 +300,11 @@ msgstr "Vraiment le supprimer ?"
 msgid "Edit"
 msgstr "Modifier"
 
-#: crates/ui-desktop/ui/library.slint:157
+#: crates/ui-desktop/ui/library.slint:159
 msgid "Refresh"
 msgstr "Actualiser"
 
-#: crates/ui-desktop/ui/library.slint:168
+#: crates/ui-desktop/ui/library.slint:170
 msgid ""
 "A store could not be read: its games were left as they were. Details are in "
 "the logs."
@@ -533,54 +533,54 @@ msgstr[1] "{n} ROM"
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: crates/ui-desktop/ui/game-sheet.slint:47
+#: crates/ui-desktop/ui/game-sheet.slint:63
 msgid "Automatic (first available emulator)"
 msgstr "Automatique (premier émulateur disponible)"
 
-#: crates/ui-desktop/ui/game-sheet.slint:48
+#: crates/ui-desktop/ui/game-sheet.slint:64
 msgid "Choose an existing label…"
 msgstr "Choisir une étiquette existante…"
 
-#: crates/ui-desktop/ui/game-sheet.slint:101
+#: crates/ui-desktop/ui/game-sheet.slint:117
 msgid "Emulator"
 msgstr "Émulateur"
 
-#: crates/ui-desktop/ui/game-sheet.slint:135
-#: crates/ui-desktop/ui/game-sheet.slint:135
+#: crates/ui-desktop/ui/game-sheet.slint:182
+#: crates/ui-desktop/ui/game-sheet.slint:182
 msgid "No labels yet."
 msgstr "Pas encore d'étiquettes."
 
-#: crates/ui-desktop/ui/game-sheet.slint:139
+#: crates/ui-desktop/ui/game-sheet.slint:186
 msgid "automatic"
 msgstr "automatique"
 
-#: crates/ui-desktop/ui/game-sheet.slint:141
-#: crates/ui-desktop/ui/game-sheet.slint:141
+#: crates/ui-desktop/ui/game-sheet.slint:188
+#: crates/ui-desktop/ui/game-sheet.slint:188
 msgid "Remove"
 msgstr "Retirer"
 
-#: crates/ui-desktop/ui/game-sheet.slint:148
+#: crates/ui-desktop/ui/game-sheet.slint:195
 msgid "New label"
 msgstr "Nouvelle étiquette"
 
-#: crates/ui-desktop/ui/game-sheet.slint:149
+#: crates/ui-desktop/ui/game-sheet.slint:196
 msgid "e.g. Favourites, Finished, Coop"
 msgstr "ex. Favoris, Terminé, Coop"
 
-#: crates/ui-desktop/ui/game-sheet.slint:150
-#: crates/ui-desktop/ui/game-sheet.slint:150
+#: crates/ui-desktop/ui/game-sheet.slint:197
+#: crates/ui-desktop/ui/game-sheet.slint:197
 msgid "Add"
 msgstr "Ajouter"
 
-#: crates/ui-desktop/ui/game-sheet.slint:153
+#: crates/ui-desktop/ui/game-sheet.slint:200
 msgid "Existing label"
 msgstr "Étiquette existante"
 
-#: crates/ui-desktop/ui/game-sheet.slint:176
+#: crates/ui-desktop/ui/game-sheet.slint:223
 msgid "Close"
 msgstr "Fermer"
 
-#: crates/ui-desktop/ui/game-sheet.slint:178
+#: crates/ui-desktop/ui/game-sheet.slint:225
 msgid "Edit launch settings"
 msgstr "Modifier le lancement"
 
@@ -713,45 +713,45 @@ msgstr[1] "{n} jeux"
 msgid "Remove from every game?"
 msgstr "Retirer de tous les jeux ?"
 
-#: crates/ui-desktop/ui/game-sheet.slint:41
+#: crates/ui-desktop/ui/game-sheet.slint:57
 msgid "Choose an image"
 msgstr "Choisir une image"
 
-#: crates/ui-desktop/ui/game-sheet.slint:81
+#: crates/ui-desktop/ui/game-sheet.slint:97
 msgid "None"
 msgstr "Aucune"
 
-#: crates/ui-desktop/ui/game-sheet.slint:83
+#: crates/ui-desktop/ui/game-sheet.slint:99
 msgid "{} (your image)"
 msgstr "{} (votre image)"
 
-#: crates/ui-desktop/ui/game-sheet.slint:87
+#: crates/ui-desktop/ui/game-sheet.slint:103
 msgid "Choose…"
 msgstr "Choisir…"
 
-#: crates/ui-desktop/ui/game-sheet.slint:88
+#: crates/ui-desktop/ui/game-sheet.slint:104
 msgid "Automatic"
 msgstr "Automatique"
 
-#: crates/ui-desktop/ui/game-sheet.slint:109
+#: crates/ui-desktop/ui/game-sheet.slint:156
 msgid "Artwork"
 msgstr "Images"
 
-#: crates/ui-desktop/ui/game-sheet.slint:115
+#: crates/ui-desktop/ui/game-sheet.slint:162
 msgid "Cover"
 msgstr "Jaquette"
 
-#: crates/ui-desktop/ui/game-sheet.slint:124
+#: crates/ui-desktop/ui/game-sheet.slint:171
 msgid "Background"
 msgstr "Fond"
 
-#: crates/ui-desktop/ui/game-sheet.slint:167
+#: crates/ui-desktop/ui/game-sheet.slint:214
 msgid "This file is not an image lico can show (use PNG or JPEG)."
 msgstr ""
 "Ce fichier n'est pas une image que lico sait afficher (utilisez du PNG ou du "
 "JPEG)."
 
-#: crates/ui-desktop/ui/game-sheet.slint:168
+#: crates/ui-desktop/ui/game-sheet.slint:215
 msgid "No file dialog available: install kdialog or zenity."
 msgstr ""
 "Aucune fenêtre de choix de fichier disponible : installez kdialog ou zenity."
@@ -1415,3 +1415,59 @@ msgstr "Récupérer"
 #: crates/ui-desktop/ui/nas.slint:385
 msgid "Not available in demo mode."
 msgstr "Pas disponible en mode démo."
+
+#: crates/ui-desktop/ui/game-sheet.slint:44
+msgid "Playable with a gamepad"
+msgstr "Jouable à la manette"
+
+#: crates/ui-desktop/ui/game-sheet.slint:45
+msgid "Gamepad not recommended"
+msgstr "Manette déconseillée"
+
+#: crates/ui-desktop/ui/game-sheet.slint:46
+msgid "Keyboard and mouse only"
+msgstr "Clavier et souris uniquement"
+
+#: crates/ui-desktop/ui/game-sheet.slint:47
+msgid "unknown"
+msgstr "inconnue"
+
+#: crates/ui-desktop/ui/game-sheet.slint:125
+msgid "Gamepad and console mode"
+msgstr "Manette et mode console"
+
+#: crates/ui-desktop/ui/game-sheet.slint:127
+msgid "Compatibility"
+msgstr "Compatibilité"
+
+#: crates/ui-desktop/ui/game-sheet.slint:130
+msgid "Automatic ({})"
+msgstr "Automatique ({})"
+
+#: crates/ui-desktop/ui/game-sheet.slint:140
+msgid "I play with"
+msgstr "Je joue avec"
+
+#: crates/ui-desktop/ui/game-sheet.slint:143
+msgid "Automatic (depends on compatibility)"
+msgstr "Automatique (selon la compatibilité)"
+
+#: crates/ui-desktop/ui/game-sheet.slint:144
+msgid "The gamepad (always shown)"
+msgstr "La manette (toujours affiché)"
+
+#: crates/ui-desktop/ui/game-sheet.slint:145
+msgid "The keyboard (always hidden)"
+msgstr "Le clavier (toujours masqué)"
+
+#: crates/ui-desktop/ui/game-sheet.slint:152
+msgid "This game appears in console mode."
+msgstr "Ce jeu apparaît en mode console."
+
+#: crates/ui-desktop/ui/game-sheet.slint:152
+msgid "This game is hidden in console mode."
+msgstr "Ce jeu est masqué en mode console."
+
+#: crates/ui-desktop/ui/library.slint:200
+msgid "Hidden in console mode"
+msgstr "Masqué en mode console"

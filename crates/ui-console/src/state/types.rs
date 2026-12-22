@@ -1,7 +1,7 @@
 //! Vocabulary of the console state machine: screens, focus zones, menu entries, dialogs, panels,
 //! and the `Effect`s the shell carries out. A new action starts here.
 
-use lico_core::model::{GameId, SortOrder, Tag};
+use lico_core::model::{GameId, PlayWith, SortOrder, Tag};
 use lico_core::services::PowerAction;
 
 /// Screens of the stack (the library is always at the bottom).
@@ -51,10 +51,10 @@ pub struct Dialog {
 /// Side panels opened with Y (`NavAction::Filter`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PanelKind {
-    /// Library: sort order and tags to filter by.
+    /// Library: sort order, hidden games and tags to filter by.
     Filters,
-    /// Game page: labels of the game, to tick or untick.
-    GameLabels,
+    /// Game page: what to play the game with, then its labels to tick or untick.
+    GameOptions,
     /// Game page: save versions of the game, to restore one.
     SaveVersions,
 }
@@ -70,7 +70,11 @@ pub struct Panel {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PanelItem {
     Sort(SortOrder),
+    /// Also list the games hidden from console mode.
+    ShowHidden,
     Tag(Tag),
+    /// What to play the game with (`None` = automatic).
+    PlayWith(Option<PlayWith>),
     /// Index in `State::versions`.
     Version(usize),
 }
@@ -103,6 +107,11 @@ pub enum Effect {
     },
     /// The user changed the switch method in console settings (`true` = dedicated session).
     SetSwitchMode(bool),
+    /// Remember what the player wants to play a game with, then reload the library.
+    SetPlayWith {
+        game: GameId,
+        choice: Option<PlayWith>,
+    },
     /// Add (`on`) or remove a label on a game, then reload the library.
     SetLabel {
         game: GameId,

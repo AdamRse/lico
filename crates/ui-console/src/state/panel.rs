@@ -1,11 +1,14 @@
 //! Side panel part of the console state machine: lines of the "sort and filter" panel and of
-//! the game labels and save versions panels, their ticks, and the actions on them (sort, tick a
-//! tag, set a label, restore a version).
+//! the game options (play with, labels) and save versions panels, their ticks, and the actions on them (sort, tick a
+//! tag, show hidden games, set a label, restore a version).
 
 use input::NavAction;
-use lico_core::model::{SortOrder, Tag};
+use lico_core::model::{PlayWith, SortOrder, Tag, gamepad};
 
 use super::{Confirm, Dialog, Effect, PanelItem, PanelKind, State};
+
+/// "Play with" lines at the top of the game options panel.
+const PLAY_WITH: [Option<PlayWith>; 3] = [None, Some(PlayWith::Gamepad), Some(PlayWith::Keyboard)];
 
 impl State {
     /// Lines of the open panel (empty when none).
@@ -14,13 +17,13 @@ impl State {
             Some(PanelKind::Filters) => SortOrder::ALL
                 .into_iter()
                 .map(PanelItem::Sort)
+                .chain([PanelItem::ShowHidden])
                 .chain(self.library.panel_tags().into_iter().map(PanelItem::Tag))
                 .collect(),
-            Some(PanelKind::GameLabels) => self
-                .library
-                .labels
-                .iter()
-                .map(|l| PanelItem::Tag(l.tag()))
+            Some(PanelKind::GameOptions) => PLAY_WITH
+                .into_iter()
+                .map(PanelItem::PlayWith)
+                .chain(self.library.labels.iter().map(|l| PanelItem::Tag(l.tag())))
                 .collect(),
             Some(PanelKind::SaveVersions) => {
                 (0..self.versions.len()).map(PanelItem::Version).collect()
@@ -33,11 +36,16 @@ impl State {
     pub fn panel_checked(&self, item: &PanelItem) -> bool {
         match (self.panel.map(|p| p.kind), item) {
             (_, PanelItem::Sort(order)) => self.library.sort == *order,
-            (Some(PanelKind::GameLabels), PanelItem::Tag(Tag::Label(key))) => self
+            (Some(PanelKind::GameOptions), PanelItem::Tag(Tag::Label(key))) => self
                 .page
                 .and_then(|i| self.library.entries.get(i))
                 .is_some_and(|e| e.game.labels.contains(key)),
             (_, PanelItem::Tag(tag)) => self.library.selected.contains(tag),
+            (_, PanelItem::ShowHidden) => self.library.show_hidden,
+            (_, PanelItem::PlayWith(choice)) => self
+                .page
+                .and_then(|i| self.library.entries.get(i))
+                .is_some_and(|e| gamepad::play_with(&e.game) == *choice),
             (_, PanelItem::Version(_)) => false,
         }
     }
@@ -78,13 +86,26 @@ impl State {
                     self.library.set_sort(*order);
                     return vec![Effect::SaveSort(*order)];
                 }
+                (_, Some(PanelItem::ShowHidden)) => {
+                    self.library.toggle_hidden();
+                    self.clamp_focus();
+                }
+                (_, Some(PanelItem::PlayWith(choice))) => {
+                    if let Some(game) = self.page_game().cloned() {
+                        let choice = *choice;
+                        return vec![Effect::SetPlayWith { game, choice }];
+                    }
+                }
                 (PanelKind::Filters, Some(PanelItem::Tag(tag))) => {
                     self.library.toggle_tag(tag);
                     self.clamp_focus();
                 }
-                (PanelKind::GameLabels, Some(item @ PanelItem::Tag(_))) => {
+                (PanelKind::GameOptions, Some(item @ PanelItem::Tag(_))) => {
                     let on = !self.panel_checked(item);
-                    let label = self.library.labels.get(panel.index);
+                    let label = panel
+                        .index
+                        .checked_sub(PLAY_WITH.len())
+                        .and_then(|i| self.library.labels.get(i));
                     if let (Some(game), Some(label)) = (self.page_game().cloned(), label) {
                         let name = label.name.clone();
                         return vec![Effect::SetLabel { game, name, on }];

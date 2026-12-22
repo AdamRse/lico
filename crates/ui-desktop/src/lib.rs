@@ -15,7 +15,7 @@ mod settings;
 mod shell;
 
 pub use emulators::InstallCheck;
-pub use library::ArtPreview;
+pub use library::{ArtPreview, LibraryChanged};
 pub use picker::FilePicker;
 pub use settings::{ApiKeys, EmergencyExit, NasSettings, SettingsStore};
 pub use shell::{DesktopError, DesktopExit, DesktopOptions, DesktopServices, run};

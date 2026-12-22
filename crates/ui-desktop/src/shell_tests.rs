@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::AtomicUsize;
 
 use lico_core::CoreResult;
 use lico_core::model::{
@@ -118,6 +119,8 @@ struct Desktop {
     settings: Rc<Settings>,
     nas: Arc<Nas>,
     console: Arc<AtomicBool>,
+    /// How many times the library was said to have changed.
+    lookups: Arc<AtomicUsize>,
 }
 
 /// A window over two known games (labels "Coop" on the first) and a scanner finding a third.
@@ -139,6 +142,7 @@ fn desktop() -> Desktop {
         .unwrap();
     let settings = Rc::new(Settings::default());
     let nas = Arc::new(Nas::default());
+    let lookups = Arc::new(AtomicUsize::new(0));
     let services = DesktopServices {
         games: repos.clone(),
         filters: repos.clone(),
@@ -155,6 +159,12 @@ fn desktop() -> Desktop {
             cover: None,
             hero: None,
             game_changed: false,
+        }),
+        library_changed: Arc::new({
+            let lookups = lookups.clone();
+            move || {
+                lookups.fetch_add(1, Ordering::SeqCst);
+            }
         }),
         saves: Arc::new(NoSaves),
         nas: Some(nas.clone()),
@@ -173,6 +183,7 @@ fn desktop() -> Desktop {
         settings,
         nas,
         console,
+        lookups,
     }
 }
 
@@ -190,6 +201,7 @@ fn library_lists_adds_edits_and_deletes_games() {
     page.set_command("/games/celeste".into());
     page.invoke_save();
     assert!(!page.get_editing());
+    assert_eq!(d.lookups.load(Ordering::SeqCst), 1, "new game looked up");
     assert_eq!(page.get_games().row_count(), 3);
 
     let row = page
@@ -229,6 +241,25 @@ fn sheet_changes_labels_in_the_library() {
     assert_eq!(page.get_games().row_data(1).unwrap().labels, "");
     sheet.invoke_close();
     assert!(!sheet.get_open());
+}
+
+#[test]
+fn sheet_gamepad_choices_hide_and_show_the_game() {
+    let d = desktop();
+    let (page, sheet) = (d.ui.global::<LibraryPage>(), d.ui.global::<GameSheet>());
+    let hidden = || page.get_games().row_data(1).unwrap().hidden;
+    page.invoke_open(1);
+    assert!(sheet.get_in_console() && !hidden(), "unknown: shown");
+    sheet.invoke_support_changed(3);
+    assert!(!sheet.get_in_console() && hidden(), "keyboard only");
+    assert_eq!(sheet.get_support_index(), 3);
+    sheet.invoke_play_with_changed(1);
+    assert!(sheet.get_in_console() && !hidden(), "the player wins");
+    sheet.invoke_support_changed(0);
+    sheet.invoke_play_with_changed(2);
+    assert!(!sheet.get_in_console() && hidden());
+    page.invoke_open(0);
+    assert_eq!(sheet.get_play_with_index(), 0);
 }
 
 #[test]

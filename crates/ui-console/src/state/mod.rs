@@ -178,7 +178,7 @@ impl State {
             }
             NavAction::Filter => {
                 self.panel = Some(Panel {
-                    kind: PanelKind::GameLabels,
+                    kind: PanelKind::GameOptions,
                     index: 0,
                 });
             }
@@ -208,5 +208,7 @@ impl State {
     }
 }
 
+#[cfg(test)]
+mod hidden_tests;
 #[cfg(test)]
 mod tests;

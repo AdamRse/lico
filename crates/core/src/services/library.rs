@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use tracing::{info, warn};
 
 use crate::error::CoreResult;
-use crate::model::{Game, GameId, LabelKind, SourceId, media};
+use crate::model::{Game, GameId, LabelKind, SourceId, gamepad, media};
 
 use super::{GameRepository, LibraryScanner, Registry};
 
@@ -62,11 +62,15 @@ pub fn sync_source(
 }
 
 /// Attributes set by the user or the metadata service (never by scanners): kept across rescans.
-const KEPT_ATTRIBUTES: [&str; 4] = [
+const KEPT_ATTRIBUTES: [&str; 8] = [
     crate::model::rom::attr::EMULATOR,
     media::attr::GENRES,
     media::attr::DESCRIPTION,
     media::attr::METADATA_FETCHED,
+    gamepad::attr::DETECTED,
+    gamepad::attr::CHECKED,
+    gamepad::attr::CORRECTED,
+    gamepad::attr::PLAY_WITH,
 ];
 
 /// `old` updated with the scanner's view `found`, user labels and attributes kept.
@@ -134,6 +138,7 @@ mod tests {
         portal.labels.set_auto(["Puzzle"]);
         portal.labels.add_manual("Favori");
         portal.attributes.insert("emulator".into(), "mine".into());
+        gamepad::set_play_with(&mut portal, Some(crate::model::PlayWith::Keyboard));
         portal.attributes.insert("scanned".into(), "old".into());
         let genre = crate::model::Metadata {
             genres: vec!["RPG".into()],
@@ -171,6 +176,7 @@ mod tests {
             "genre labels survive rescans"
         );
         assert_eq!(portal.attribute("emulator"), Some("mine"));
+        assert!(!gamepad::shown_in_console(&portal));
         assert_eq!(portal.attribute("scanned"), None);
         let old = repo.game(&steam("400", "").id).unwrap().unwrap();
         assert!(!old.installed);

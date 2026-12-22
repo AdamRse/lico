@@ -31,11 +31,27 @@ export global Texts {
         @tr("Name")
     }
 
-    // Tag codes: 0 label (its name is `text`), 1 never played, 2 recently played.
+    // Tag codes: 0 label (its name is `text`), 1 never played, 2 recently played, 3 hidden games shown.
     public pure function tag-name(code: int, text: string) -> string {
         if code == 1 { return @tr("Never played"); }
         if code == 2 { return @tr("Recently played"); }
+        if code == 3 { return @tr("Hidden games shown"); }
         text
+    }
+
+    // Gamepad support codes: 0 unknown, 1 full, 2 not recommended, 3 keyboard and mouse only.
+    public pure function gamepad-support(code: int) -> string {
+        if code == 1 { return @tr("Compatible"); }
+        if code == 2 { return @tr("Not recommended"); }
+        if code == 3 { return @tr("Keyboard and mouse only"); }
+        @tr("Unknown")
+    }
+
+    // "Play with" codes: 0 automatic, 1 gamepad, 2 keyboard.
+    public pure function play-with(code: int) -> string {
+        if code == 1 { return @tr("The gamepad (always shown)"); }
+        if code == 2 { return @tr("The keyboard (always hidden)"); }
+        @tr("Automatic")
     }
 
     public pure function chip-name(chip: ChipItem) -> string {

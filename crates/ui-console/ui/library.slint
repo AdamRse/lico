@@ -11,6 +11,8 @@ export component LibraryScreen inherits Rectangle {
     in property <int> sort-code;
     in property <[TagItem]> ticked;
     in property <int> active-filter;
+    // Some games are hidden from console mode.
+    in property <bool> has-hidden;
     in property <[GameItem]> recents;
     in property <[GameItem]> games;
     in property <int> zone;
@@ -146,7 +148,7 @@ export component LibraryScreen inherits Rectangle {
                 x: 0;
                 y: root.recents-h + root.label-h + Theme.space-5;
                 width: root.grid-w;
-                text: root.filters.length > 1
+                text: root.filters.length > 1 || root.has-hidden
                     ? @tr("No game matches these filters. Press Y to change them.")
                     : @tr("No games yet. Add games from the lico desktop window.");
                 color: Theme.text-muted;

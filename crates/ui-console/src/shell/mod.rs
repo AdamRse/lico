@@ -270,9 +270,14 @@ impl Shell {
     }
 
     /// What the card and chip models show: when it changes, they are rebuilt.
-    fn grid_signature(&self) -> (usize, Vec<usize>, usize) {
+    fn grid_signature(&self) -> (usize, Vec<usize>, usize, bool) {
         let lib = &self.state.library;
-        (lib.active_filter, lib.visible.clone(), lib.selected.len())
+        (
+            lib.active_filter,
+            lib.visible.clone(),
+            lib.selected.len(),
+            lib.show_hidden,
+        )
     }
 
     fn on_input(&mut self, event: InputEvent) {

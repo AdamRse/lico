@@ -12,6 +12,8 @@ export struct GameRow {
     source: string,
     // Labels joined for display.
     labels: string,
+    // Not listed in console mode (gamepad settings of the game).
+    hidden: bool,
 }
 
 // List, editor fields and actions of the section, plus the translated texts Rust needs.
@@ -192,6 +194,12 @@ export component LibrarySection inherits VerticalLayout {
                 overflow: elide;
                 vertical-alignment: center;
                 horizontal-alignment: right;
+            }
+            // Always there, so the column stays aligned.
+            MutedText {
+                text: game.hidden ? @tr("Hidden in console mode") : "";
+                width: 11 * Theme.size-body;
+                vertical-alignment: center;
             }
             MutedText {
                 text: Sources.name(game.source);

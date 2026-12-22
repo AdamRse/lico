@@ -1,5 +1,5 @@
 // Console window: screen stack (library, game page, settings) with cross-fade/slide
-// transitions, side panel (sort and filter, game labels), Guide menu, confirmation dialog and toast. Holds no navigation logic: Rust
+// transitions, side panel (sort and filter, game options), Guide menu, confirmation dialog and toast. Holds no navigation logic: Rust
 // (`state.rs`) decides the focus and pushes it here; keys go to Rust through `key`.
 
 import { Theme, ConfirmDialog, Toast, ToastKind } from "@lico-ui";
@@ -38,6 +38,7 @@ export component ConsoleWindow inherits Window {
     in property <int> active-filter;
     in property <int> sort-code;
     in property <[TagItem]> ticked;
+    in property <bool> has-hidden;
     in property <[GameItem]> recents;
     in property <[GameItem]> games;
     in property <int> zone;
@@ -45,7 +46,7 @@ export component ConsoleWindow inherits Window {
     in property <string> running-title;
     in property <PageInfo> page;
     in property <bool> panel-open;
-    // 0 sort and filter, 1 labels of the game.
+    // 0 sort and filter, 1 options of the game, 2 save versions.
     in property <int> panel-kind;
     in property <[PanelLine]> panel-lines;
     in property <int> panel-index;
@@ -100,6 +101,7 @@ export component ConsoleWindow inherits Window {
             active-filter: root.active-filter;
             sort-code: root.sort-code;
             ticked: root.ticked;
+            has-hidden: root.has-hidden;
             recents: root.recents;
             games: root.games;
             zone: root.zone;

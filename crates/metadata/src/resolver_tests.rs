@@ -247,6 +247,7 @@ fn worker_sends_disk_artwork_first_then_downloads() {
     let (tx, rx) = mpsc::channel();
     let worker = crate::worker::MetadataWorker::spawn(
         resolver,
+        None,
         Box::new(move |batch| tx.send(batch).unwrap()),
     );
     worker.library(vec![s.game.clone(), other.clone()]);

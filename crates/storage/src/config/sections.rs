@@ -163,6 +163,8 @@ impl Section for Emulators {
 pub struct MetadataKeys {
     /// Days before a game already looked up online is asked again.
     pub retry_days: u64,
+    /// Ask the Steam and GOG stores which games play with a gamepad (needs no key).
+    pub gamepad_lookup: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steamgriddb_api_key: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -175,6 +177,7 @@ impl Default for MetadataKeys {
     fn default() -> Self {
         Self {
             retry_days: 30,
+            gamepad_lookup: true,
             steamgriddb_api_key: None,
             igdb_client_id: None,
             igdb_client_secret: None,
