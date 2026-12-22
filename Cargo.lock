@@ -4442,6 +4442,12 @@ dependencies = [
 [[package]]
 name = "sync"
 version = "0.1.1"
+dependencies = [
+ "lico-core",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
 
 [[package]]
 name = "synstructure"

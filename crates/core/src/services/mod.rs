@@ -29,7 +29,10 @@ pub use power::{PowerAction, PowerControl};
 pub use process::{ExitStatus, ProcessControl, ProcessRunner, RunningProcess};
 pub use profiles::{BrokenProfile, EmulatorProfiles, ProfileList};
 pub use registry::{Registry, Sourced};
-pub use remote::{RemoteStorage, TransferReport};
+pub use remote::{
+    RemoteEntry, RemoteError, RemoteProblem, RemoteResult, RemoteStorage, TransferOptions,
+    TransferProgress, TransferReport,
+};
 pub use repository::{
     ArtworkRepository, FilterRepository, GameRepository, PlayHistory, SaveRepository, SaveVersions,
 };

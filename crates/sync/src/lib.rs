@@ -1,3 +1,11 @@
-//! RemoteStorage implementations (rsync over SSH first) for saves, games, emulators and ROMs.
-//! Must not contain UI code nor save-location logic.
-//! Empty skeleton for now: filled in by later roadmap steps.
+//! `RemoteStorage` implementations: `RsyncRemote` (rsync over SSH, NAS) and `FolderRemote` (a
+//! folder on this PC, e.g. a mounted share; also used by tests). External commands go through
+//! `CommandRunner`. Must not contain UI code nor save-location logic.
+
+mod folder;
+mod rsync;
+mod runner;
+
+pub use folder::FolderRemote;
+pub use rsync::{PARTIAL_DIR, RsyncRemote, RsyncSettings, sh_quote};
+pub use runner::{CommandOutput, CommandRunner, SystemRunner};

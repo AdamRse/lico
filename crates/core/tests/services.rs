@@ -1,7 +1,6 @@
 //! Integration tests of the service traits through the `testing` mocks: registry wiring,
 //! launching, metadata chain, save resolution, play sessions, remote storage, session switching.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,12 +10,12 @@ use lico_core::model::{
     SourceId,
 };
 use lico_core::services::{
-    Clock, Launcher, LibraryScanner, MetadataSource, ProcessRunner, Registry, RemoteStorage,
-    SaveLocator, SessionBackend, fetch_metadata, locate_saves,
+    Clock, Launcher, LibraryScanner, MetadataSource, ProcessRunner, Registry, SaveLocator,
+    SessionBackend, fetch_metadata, locate_saves,
 };
 use lico_core::testing::{
-    FakeLauncher, FakeSession, FixedClock, MemoryRemote, RecordingRunner, StaticMetadata,
-    StaticSaveLocator, StaticScanner, Transfer,
+    FakeLauncher, FakeSession, FixedClock, RecordingRunner, StaticMetadata, StaticSaveLocator,
+    StaticScanner,
 };
 
 fn steam_launcher(runner: Arc<RecordingRunner>) -> FakeLauncher {
@@ -168,25 +167,6 @@ fn play_session_measured_with_clock() {
     clock.advance(Duration::from_secs(90));
     session.finish(clock.now());
     assert_eq!(session.duration(clock.now()), Duration::from_secs(90));
-}
-
-#[test]
-fn remote_storage_records_transfers_and_fails_offline() {
-    let remote = MemoryRemote::online(42);
-    let report = remote
-        .push(Path::new("/saves/celeste"), Path::new("saves/celeste"))
-        .unwrap();
-    assert_eq!((report.files, report.bytes), (1, 42));
-    assert_eq!(
-        remote.transfers(),
-        vec![Transfer::Push {
-            local: "/saves/celeste".into(),
-            remote: "saves/celeste".into()
-        }]
-    );
-    let offline = MemoryRemote::default();
-    assert!(!offline.is_reachable());
-    assert!(offline.pull(Path::new("a"), Path::new("/b")).is_err());
 }
 
 #[test]

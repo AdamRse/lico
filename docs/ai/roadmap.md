@@ -24,9 +24,9 @@ Each step: `Read` = docs to read besides `workflow.md` + `conventions.md`. UI la
 | 17 | Session abstraction and fallback mode | DONE |
 | 18 | SDDM dedicated session | DONE |
 | 19 | Mode switching UX | DONE |
-| 20 | Save location | TODO |
-| 21 | Save versioning | TODO |
-| 22 | NAS backend (rsync/SSH) | TODO |
+| 20 | Save location | DONE |
+| 21 | Save versioning | DONE |
+| 22 | NAS backend (rsync/SSH) | DONE |
 | 23 | NAS sync features | TODO |
 | 24 | Packaging complete | TODO |
 | 25 | Resource audit and 1.0 | TODO |
@@ -218,9 +218,10 @@ Done when: snapshot/restore/retention tests.
 Result: `saves::Versioner`: `tar.gz` of all save locations (saves + config tags, user choice) before launch and after game end through `GameHooks` on the supervisor (not in demo); skipped when the files fingerprint equals the newest version; size limit `max_version_mb` (500); keep `keep_versions` (10, user choice). Restore: current state versioned first, archive unpacked into a sibling staging folder then swapped in. Console: game page X → *Versions des sauvegardes* panel → A → confirmation (Cancel focused) → restore (refused while that game runs). Desktop: versions in the *Sauvegardes* game view (make one now, restore, delete with inline confirmation). Checked 2026-12-22 by the agent: test game with a manual save folder → before/after versions made, restore from the console with the virtual pad put the old file back; desktop *Faire une version maintenant* on Clair Obscur (67 KB, contents checked), second click = unchanged, delete. Real game restore and look → `manual-tests.md`.
 
 ### 22 — NAS backend (rsync/SSH)
-Status: TODO · Depends: 04 · Read: `stack.md`
+Status: DONE · Depends: 04 · Read: `stack.md`
 - `sync`: `RemoteStorage` rsync-over-SSH impl (key auth, host/path from config), connection test, push/pull, dry-run, progress events, timeouts.
 Done when: tests with mocked command runner; manual test against the NAS.
+Result: core `RemoteStorage` = folder push/pull (content, never deletes the other side), `list`, `delete`, `check`, dry run, progress callback, `RemoteError` with a `RemoteProblem` the UI can explain (unreachable, login, host key, no rsync, no space, local, failed). `sync::RsyncRemote` (ssh `BatchMode`, `accept-new`, `ConnectTimeout`/`ServerAlive*` + rsync `--timeout` from `[nas] timeout_secs`, `--partial-dir=.lico-partial`, `-rlpt`, progress from `--info=progress2`, counts from `--stats`) behind `CommandRunner`; `sync::FolderRemote` (backend `folder`: a mounted share, also the test double). `[nas]`: optional port/user/key (so `~/.ssh/config` aliases work), `saves_path` (default `lico/saves`, former `remote_path`), `library_path`, `timeout_secs` 15, `keep_versions` 30; `EditValue::Unset`. Tests: scripted runner, real rsync through a fake ssh (`tests/rsync_local.rs`), and `tests/real_nas.rs` (ignored; `LICO_NAS_HOST=… cargo test -p sync --test real_nas -- --ignored`) passed 2026-12-22 on the user's Asustor NAS (check 0.2 s, 4 MB push 0.8 s).
 
 ### 23 — NAS sync features
 Status: TODO · Depends: 21, 22, 14 · Read: `vision.md`

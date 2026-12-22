@@ -12,9 +12,7 @@ pub use control::{FakeGameControl, FakePower};
 pub use profiles::MemoryProfiles;
 pub use repos::MemoryRepos;
 pub use sources::{FakeLauncher, StaticMetadata, StaticSaveLocator, StaticScanner};
-pub use system::{
-    FakeControl, FakeProcess, FakeSession, FixedClock, MemoryRemote, RecordingRunner, Transfer,
-};
+pub use system::{FakeControl, FakeProcess, FakeSession, FixedClock, RecordingRunner};
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
