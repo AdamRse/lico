@@ -1,19 +1,23 @@
-//! Saves section glue: searchable game list, then for one game its save locations (add /
-//! remove the user's own, back to automatic) and its versions (make one, restore, delete)
-//! through core's `SaveManager`. List rules (`matching`, `with_added`) are pure and tested.
+//! Saves section: searchable game list, then for one game its save locations (add / remove the
+//! user's own, back to automatic) and its versions (make one, restore, delete) through core's
+//! `SaveManager`. List rules live in `rules`.
+
+mod rules;
 
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use lico_core::model::{Game, SaveLocation, SaveOrigin, SaveVersion, SnapshotKind, VersionReason};
+use lico_core::model::{Game, SaveOrigin, SaveVersion, SnapshotKind, VersionReason};
 use lico_core::services::{GameRepository, SaveManager};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, SharedString};
 
+use crate::bind::{action, count, indexed, model, with_arg};
 use crate::generated::{DesktopWindow, SaveGameRow, SaveLocationRow, SavePage, SaveVersionRow};
-use crate::library::FilePicker;
+use crate::picker::{FilePicker, pick_path};
+use rules::{grouped, matching, start_dir, with_added};
 
 /// Most games listed at once (the search narrows the rest).
 const MAX_ROWS: usize = 200;
@@ -57,46 +61,19 @@ impl SaveSection {
     /// Connects the section's callbacks; the list is read again each time the section is shown.
     pub fn connect(this: &Rc<RefCell<Self>>, ui: &DesktopWindow) {
         let page = ui.global::<SavePage>();
-        let weak = ui.as_weak();
-        let on = |f: fn(&mut SaveSection, &DesktopWindow)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move || {
-                if let Some(ui) = weak.upgrade() {
-                    f(&mut state.borrow_mut(), &ui);
-                }
-            }
-        };
-        page.on_shown(on(SaveSection::reload));
-        page.on_search_edited(on(SaveSection::filter));
-        page.on_close_game(on(SaveSection::close_game));
-        page.on_automatic(on(SaveSection::automatic));
-        page.on_snapshot(on(SaveSection::snapshot));
-        let on_index = |f: fn(&mut SaveSection, &DesktopWindow, usize)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move |i: i32| {
-                if let (Some(ui), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
-                    f(&mut state.borrow_mut(), &ui, i);
-                }
-            }
-        };
-        page.on_open_game(on_index(SaveSection::open_game));
-        page.on_remove_location(on_index(SaveSection::remove_location));
-        page.on_restore(on_index(SaveSection::restore));
-        page.on_delete_version(on_index(SaveSection::delete_version));
-        let (state, w) = (Rc::clone(this), weak.clone());
-        page.on_add_location(move |folder| {
-            if let Some(ui) = w.upgrade() {
-                state.borrow().pick(&ui, folder);
-            }
-        });
-        let (state, w) = (Rc::clone(this), weak);
-        page.on_picked(move |path| {
-            if let Some(ui) = w.upgrade() {
-                state
-                    .borrow_mut()
-                    .add_location(&ui, PathBuf::from(path.as_str()));
-            }
-        });
+        page.on_shown(action(this, ui, Self::reload));
+        page.on_search_edited(action(this, ui, Self::filter));
+        page.on_close_game(action(this, ui, Self::close_game));
+        page.on_automatic(action(this, ui, Self::automatic));
+        page.on_snapshot(action(this, ui, Self::snapshot));
+        page.on_open_game(indexed(this, ui, Self::open_game));
+        page.on_remove_location(indexed(this, ui, Self::remove_location));
+        page.on_restore(indexed(this, ui, Self::restore));
+        page.on_delete_version(indexed(this, ui, Self::delete_version));
+        page.on_add_location(with_arg(this, ui, |s, ui, folder| s.pick(ui, folder)));
+        page.on_picked(with_arg(this, ui, |s, ui, path: SharedString| {
+            s.add_location(ui, PathBuf::from(path.as_str()));
+        }));
     }
 
     /// Reads the library again and shows the list (and the open game, if any).
@@ -170,7 +147,7 @@ impl SaveSection {
                 SaveOrigin::EmulatorProfile => 1,
                 SaveOrigin::Manifest => 2,
             },
-            files: i32::try_from(files).unwrap_or(i32::MAX),
+            files: count(files),
         })
         .collect();
         page.set_locations(model(rows));
@@ -186,7 +163,7 @@ impl SaveSection {
             .map(|v| SaveVersionRow {
                 age: minutes_since(v.created_at, now),
                 reason: reason_code(v.reason),
-                size_kb: i32::try_from(v.size.div_ceil(1024)).unwrap_or(i32::MAX),
+                size_kb: count(v.size.div_ceil(1024)),
             })
             .collect();
         page.set_versions(model(rows));
@@ -207,29 +184,16 @@ impl SaveSection {
             .first()
             .map(|p| start_dir(p))
             .filter(|p| !p.as_os_str().is_empty());
-        let picker = Arc::clone(&self.picker);
-        let weak = ui.as_weak();
-        let spawned = std::thread::Builder::new()
-            .name("lico-file-dialog".into())
-            .spawn(move || {
-                let result = picker.pick(&title, folder, start.as_deref());
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    let page = ui.global::<SavePage>();
-                    match result {
-                        Ok(Some(path)) => {
-                            page.invoke_picked(path.to_string_lossy().as_ref().into())
-                        }
-                        Ok(None) => {}
-                        Err(err) => {
-                            page.set_status_detail(err.into());
-                            page.set_status(8);
-                        }
-                    }
-                });
-            });
-        if let Err(err) = spawned {
-            tracing::error!(%err, "cannot open the file dialog");
-        }
+        pick_path(ui, &self.picker, &title, folder, start, |ui, answer| {
+            let page = ui.global::<SavePage>();
+            match answer {
+                Ok(path) => page.invoke_picked(path.to_string_lossy().as_ref().into()),
+                Err(err) => {
+                    page.set_status_detail(err.into());
+                    page.set_status(8);
+                }
+            }
+        });
     }
 
     fn add_location(&mut self, ui: &DesktopWindow, path: PathBuf) {
@@ -317,68 +281,9 @@ fn fail(page: &SavePage<'_>, detail: &str) {
     page.set_status(7);
 }
 
-/// Indexes of the games whose title contains `query` (any case), at most `limit`, and whether
-/// more matched.
-pub fn matching(games: &[Game], query: &str, limit: usize) -> (Vec<usize>, bool) {
-    let query = query.trim().to_lowercase();
-    let mut found = games
-        .iter()
-        .enumerate()
-        .filter(|(_, g)| query.is_empty() || g.title.to_lowercase().contains(&query))
-        .map(|(i, _)| i);
-    let rows: Vec<usize> = found.by_ref().take(limit).collect();
-    let more = found.next().is_some();
-    (rows, more)
-}
-
-/// The user's list after adding `path`: the first correction starts from what was shown, so
-/// right automatic locations are kept and only wrong ones need removing.
-pub fn with_added(manual: &[PathBuf], shown: &[PathBuf], path: PathBuf) -> Vec<PathBuf> {
-    let mut paths = if manual.is_empty() {
-        shown.to_vec()
-    } else {
-        manual.to_vec()
-    };
-    if !paths.contains(&path) {
-        paths.push(path);
-    }
-    paths
-}
-
-/// Files found by the same locator in the same folder, from `GROUP_FROM` on, shown as that
-/// folder with a file count (a game may keep dozens of save files side by side).
-const GROUP_FROM: usize = 3;
-
-/// Display lines: `(location, files)`, `files` > 0 for a folder standing for its files.
-pub fn grouped(locations: &[SaveLocation]) -> Vec<(SaveLocation, usize)> {
-    let key = |l: &SaveLocation| (l.path.parent().map(Path::to_path_buf), l.origin);
-    let mut lines: Vec<(SaveLocation, usize)> = Vec::new();
-    for loc in locations {
-        let siblings = locations.iter().filter(|o| key(o) == key(loc)).count();
-        match loc.path.parent() {
-            Some(parent) if siblings >= GROUP_FROM => {
-                let folder = SaveLocation {
-                    path: parent.to_path_buf(),
-                    origin: loc.origin,
-                };
-                if !lines.iter().any(|(l, n)| *n > 0 && *l == folder) {
-                    lines.push((folder, siblings));
-                }
-            }
-            _ => lines.push((loc.clone(), 0)),
-        }
-    }
-    lines
-}
-
-/// Folder the file dialog opens in: a location's parent (its own folder may be the one to fix).
-fn start_dir(path: &Path) -> PathBuf {
-    path.parent().map(Path::to_path_buf).unwrap_or_default()
-}
-
 fn minutes_since(time: SystemTime, now: SystemTime) -> i32 {
     let elapsed = now.duration_since(time).unwrap_or(Duration::ZERO);
-    i32::try_from(elapsed.as_secs() / 60).unwrap_or(i32::MAX)
+    count(elapsed.as_secs() / 60)
 }
 
 /// Code understood by `SaveTexts.reason`.
@@ -388,59 +293,5 @@ fn reason_code(reason: VersionReason) -> i32 {
         VersionReason::AfterGame => 1,
         VersionReason::BeforeRestore => 2,
         VersionReason::Manual => 3,
-    }
-}
-
-fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
-    ModelRc::from(Rc::new(VecModel::from(items)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use lico_core::model::SourceId;
-
-    fn games(titles: &[&str]) -> Vec<Game> {
-        titles
-            .iter()
-            .enumerate()
-            .map(|(i, t)| Game::new(SourceId::NATIVE, i.to_string(), *t))
-            .collect()
-    }
-
-    #[test]
-    fn search_ignores_case_and_is_capped() {
-        let list = games(&["Hades", "hades II", "Celeste", "Shadow"]);
-        assert_eq!(matching(&list, " HADES", 10), (vec![0, 1], false));
-        assert_eq!(matching(&list, "", 2), (vec![0, 1], true));
-        assert_eq!(matching(&list, "zzz", 5), (vec![], false));
-    }
-
-    #[test]
-    fn many_files_of_one_folder_make_one_line() {
-        let loc = |p: &str| SaveLocation {
-            path: PathBuf::from(p),
-            origin: SaveOrigin::Manifest,
-        };
-        let list = [loc("/s/1.sav"), loc("/c"), loc("/s/2.sav"), loc("/s/3.sav")];
-        assert_eq!(grouped(&list), [(loc("/s"), 3), (loc("/c"), 0)]);
-        assert_eq!(
-            grouped(&list[..3]),
-            [(loc("/s/1.sav"), 0), (loc("/c"), 0), (loc("/s/2.sav"), 0)]
-        );
-    }
-
-    #[test]
-    fn first_added_path_keeps_the_shown_ones() {
-        let shown = vec![PathBuf::from("/a")];
-        assert_eq!(
-            with_added(&[], &shown, PathBuf::from("/b")),
-            [PathBuf::from("/a"), PathBuf::from("/b")]
-        );
-        let manual = vec![PathBuf::from("/m")];
-        assert_eq!(
-            with_added(&manual, &shown, PathBuf::from("/m")),
-            [PathBuf::from("/m")]
-        );
     }
 }

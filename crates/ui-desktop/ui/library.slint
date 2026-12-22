@@ -1,6 +1,6 @@
 // Library section: the games lico knows (click one: its sheet with labels and emulator), and
 // the editor of store-less games (add, edit, delete; Linux, Wine or Proton). Data and
-// validation come from Rust (library.rs, game_sheet.rs, native_form.rs).
+// validation come from Rust (`src/library/`) through the `LibraryPage` global.
 
 import { FormRow, ListLine } from "common.slint";
 import { GameSheet, GameSheetPanel } from "game-sheet.slint";
@@ -14,18 +14,18 @@ export struct GameRow {
     labels: string,
 }
 
-// Translated texts Rust needs (runner choice labels, file dialog titles).
-export global Labels {
-    out property <string> runner-native: @tr("Linux (native)");
-    out property <string> runner-wine-manual: @tr("Other Wine (choose the program)");
-    out property <string> runner-proton-manual: @tr("Other Proton (choose its folder)");
-    out property <string> pick-executable: @tr("Choose the game's executable");
-    out property <string> pick-wine: @tr("Choose the wine program");
-    out property <string> pick-proton: @tr("Choose the Proton folder");
-    out property <string> pick-folder: @tr("Choose a folder");
-}
+// List, editor fields and actions of the section, plus the translated texts Rust needs.
+export global LibraryPage {
+    // The section was shown: Rust reads the list again.
+    callback shown();
+    in property <[GameRow]> games;
+    // A store (Steam...) could not be read during the last refresh.
+    in property <bool> refresh-failed;
+    callback refresh();
+    callback open(int);
 
-component Editor inherits Panel {
+    // Store-less game editor.
+    in property <bool> editing;
     in property <bool> is-new;
     in-out property <string> title-text;
     in-out property <string> command;
@@ -43,68 +43,80 @@ component Editor inherits Panel {
     in property <int> status;
     in property <string> status-detail;
     in-out property <bool> confirm-delete;
-    callback runner-changed(int);
+    callback add();
+    callback runner-changed();
     callback browse(int /* 0 executable, 1 runner, 2 working dir, 3 prefix */);
     callback save();
     callback cancel();
     callback delete();
 
-    title: root.is-new ? @tr("Add a store-less game") : @tr("Edit the game");
+    // Runner choice labels and file dialog titles.
+    out property <string> runner-native: @tr("Linux (native)");
+    out property <string> runner-wine-manual: @tr("Other Wine (choose the program)");
+    out property <string> runner-proton-manual: @tr("Other Proton (choose its folder)");
+    out property <string> pick-executable: @tr("Choose the game's executable");
+    out property <string> pick-wine: @tr("Choose the wine program");
+    out property <string> pick-proton: @tr("Choose the Proton folder");
+    out property <string> pick-folder: @tr("Choose a folder");
+}
+
+component Editor inherits Panel {
+    title: LibraryPage.is-new ? @tr("Add a store-less game") : @tr("Edit the game");
     // Keyboard users land in the first field.
     init => { name.focus(); }
 
     FormRow {
         label: @tr("Name");
-        name := TextField { text <=> root.title-text; placeholder: @tr("Name shown in the library"); }
+        name := TextField { text <=> LibraryPage.title-text; placeholder: @tr("Name shown in the library"); }
     }
     FormRow {
         label: @tr("Executable");
-        TextField { text <=> root.command; placeholder: @tr("/path/to/the/game or C:/.../game.exe"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(0); } }
+        TextField { text <=> LibraryPage.command; placeholder: @tr("/path/to/the/game or C:/.../game.exe"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { LibraryPage.browse(0); } }
     }
     FormRow {
         label: @tr("Run with");
         Choice {
-            options: root.runner-options;
-            index <=> root.runner-index;
-            changed(i) => { root.runner-changed(i); }
+            options: LibraryPage.runner-options;
+            index <=> LibraryPage.runner-index;
+            changed(i) => { LibraryPage.runner-changed(); }
         }
     }
-    if root.show-runner-path: FormRow {
+    if LibraryPage.show-runner-path: FormRow {
         label: @tr("Wine or Proton");
-        TextField { text <=> root.runner-path; placeholder: @tr("Program or folder"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(1); } }
+        TextField { text <=> LibraryPage.runner-path; placeholder: @tr("Program or folder"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { LibraryPage.browse(1); } }
     }
     FormRow {
         label: @tr("Arguments");
-        TextField { text <=> root.args; placeholder: @tr("Optional, e.g. -windowed \"my save\""); }
+        TextField { text <=> LibraryPage.args; placeholder: @tr("Optional, e.g. -windowed \"my save\""); }
     }
-    if root.show-prefix: FormRow {
+    if LibraryPage.show-prefix: FormRow {
         label: @tr("Wine prefix");
-        TextField { text <=> root.prefix; placeholder: @tr("Optional: a folder made by lico for this game"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(3); } }
+        TextField { text <=> LibraryPage.prefix; placeholder: @tr("Optional: a folder made by lico for this game"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { LibraryPage.browse(3); } }
     }
     FormRow {
         label: @tr("Working folder");
-        TextField { text <=> root.working-dir; placeholder: @tr("Optional: the executable's folder"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { root.browse(2); } }
+        TextField { text <=> LibraryPage.working-dir; placeholder: @tr("Optional: the executable's folder"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { LibraryPage.browse(2); } }
     }
     FormRow {
         label: @tr("Environment");
-        TextField { text <=> root.env; placeholder: @tr("Optional, e.g. DXVK_HUD=fps"); }
+        TextField { text <=> LibraryPage.env; placeholder: @tr("Optional, e.g. DXVK_HUD=fps"); }
     }
 
-    if root.status != 0: Text {
+    if LibraryPage.status != 0: Text {
         color: Theme.danger;
         font-size: Theme.size-body;
         wrap: word-wrap;
-        text: root.status == 1 ? @tr("Give the game a name.")
-            : root.status == 2 ? @tr("Choose the game's executable.")
-            : root.status == 3 ? @tr("Choose the Wine program or the Proton folder.")
-            : root.status == 4 ? @tr("Arguments: {}", root.status-detail)
-            : root.status == 5 ? @tr("Environment: {}", root.status-detail)
-            : root.status == 6 ? @tr("No file dialog found (kdialog or zenity): type the path.")
-            : @tr("Could not save: {}", root.status-detail);
+        text: LibraryPage.status == 1 ? @tr("Give the game a name.")
+            : LibraryPage.status == 2 ? @tr("Choose the game's executable.")
+            : LibraryPage.status == 3 ? @tr("Choose the Wine program or the Proton folder.")
+            : LibraryPage.status == 4 ? @tr("Arguments: {}", LibraryPage.status-detail)
+            : LibraryPage.status == 5 ? @tr("Environment: {}", LibraryPage.status-detail)
+            : LibraryPage.status == 6 ? @tr("No file dialog found (kdialog or zenity): type the path.")
+            : @tr("Could not save: {}", LibraryPage.status-detail);
     }
 
     HorizontalLayout {
@@ -112,18 +124,18 @@ component Editor inherits Panel {
         alignment: start;
         padding-top: Theme.space-2;
 
-        ActionButton { text: @tr("Save"); clicked => { root.save(); } }
-        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { root.cancel(); } }
+        ActionButton { text: @tr("Save"); clicked => { LibraryPage.save(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { LibraryPage.cancel(); } }
         Rectangle { horizontal-stretch: 1; }
         // One button for both clicks so keyboard focus stays on it.
-        if !root.is-new: ActionButton {
-            text: root.confirm-delete ? @tr("Really delete it?") : @tr("Delete");
-            kind: root.confirm-delete ? ButtonKind.danger : ButtonKind.secondary;
+        if !LibraryPage.is-new: ActionButton {
+            text: LibraryPage.confirm-delete ? @tr("Really delete it?") : @tr("Delete");
+            kind: LibraryPage.confirm-delete ? ButtonKind.danger : ButtonKind.secondary;
             clicked => {
-                if root.confirm-delete {
-                    root.delete();
+                if LibraryPage.confirm-delete {
+                    LibraryPage.delete();
                 } else {
-                    root.confirm-delete = true;
+                    LibraryPage.confirm-delete = true;
                 }
             }
         }
@@ -131,92 +143,43 @@ component Editor inherits Panel {
 }
 
 export component LibrarySection inherits VerticalLayout {
-    in property <[GameRow]> games;
-    in property <bool> editing;
-    in property <bool> is-new;
-    in-out property <string> title-text;
-    in-out property <string> command;
-    in-out property <string> args;
-    in-out property <string> env;
-    in-out property <string> working-dir;
-    in-out property <string> prefix;
-    in-out property <string> runner-path;
-    in property <[string]> runner-options;
-    in-out property <int> runner-index;
-    in property <bool> show-runner-path;
-    in property <bool> show-prefix;
-    in property <int> status;
-    in property <string> status-detail;
-    in-out property <bool> confirm-delete;
-    // A store (Steam...) could not be read during the last refresh.
-    in property <bool> refresh-failed;
-    callback add();
-    callback refresh();
-    callback open(int);
-    callback runner-changed(int);
-    callback browse(int);
-    callback save();
-    callback cancel();
-    callback delete();
-
     spacing: Theme.space-5;
     alignment: start;
 
     HorizontalLayout {
         spacing: Theme.space-4;
         TitleText {
-            text: @tr("Library ({})", root.games.length);
+            text: @tr("Library ({})", LibraryPage.games.length);
             vertical-alignment: center;
         }
         Rectangle { horizontal-stretch: 1; }
-        if !root.editing: ActionButton {
+        if !LibraryPage.editing: ActionButton {
             text: @tr("Refresh");
             kind: ButtonKind.secondary;
-            clicked => { root.refresh(); }
+            clicked => { LibraryPage.refresh(); }
         }
-        if !root.editing: ActionButton {
+        if !LibraryPage.editing: ActionButton {
             text: @tr("Add a store-less game");
-            clicked => { root.add(); }
+            clicked => { LibraryPage.add(); }
         }
     }
 
-    if root.refresh-failed: MutedText {
+    if LibraryPage.refresh-failed: MutedText {
         text: @tr("A store could not be read: its games were left as they were. Details are in the logs.");
         wrap: word-wrap;
     }
 
-    if root.editing: Editor {
-        is-new: root.is-new;
-        title-text <=> root.title-text;
-        command <=> root.command;
-        args <=> root.args;
-        env <=> root.env;
-        working-dir <=> root.working-dir;
-        prefix <=> root.prefix;
-        runner-path <=> root.runner-path;
-        runner-options: root.runner-options;
-        runner-index <=> root.runner-index;
-        show-runner-path: root.show-runner-path;
-        show-prefix: root.show-prefix;
-        status: root.status;
-        status-detail: root.status-detail;
-        confirm-delete <=> root.confirm-delete;
-        runner-changed(i) => { root.runner-changed(i); }
-        browse(i) => { root.browse(i); }
-        save => { root.save(); }
-        cancel => { root.cancel(); }
-        delete => { root.delete(); }
-    }
+    if LibraryPage.editing: Editor { }
 
-    if GameSheet.open && !root.editing: GameSheetPanel { }
+    if GameSheet.open && !LibraryPage.editing: GameSheetPanel { }
 
     Panel {
-        if root.games.length == 0: MutedText {
+        if LibraryPage.games.length == 0: MutedText {
             text: @tr("No games yet.");
         }
-        for game[i] in root.games: ListLine {
+        for game[i] in LibraryPage.games: ListLine {
             height: Theme.control-height;
-            activated => { root.open(i); }
+            activated => { LibraryPage.open(i); }
             BodyText {
                 text: game.title;
                 horizontal-stretch: 1;

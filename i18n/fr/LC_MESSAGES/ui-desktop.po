@@ -12,25 +12,25 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:90
+#: crates/ui-desktop/ui/desktop.slint:48
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:92
+#: crates/ui-desktop/ui/desktop.slint:50
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:93 crates/ui-desktop/ui/nas.slint:205
-#: crates/ui-desktop/ui/desktop.slint:93 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:51 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:51 crates/ui-desktop/ui/nas.slint:205
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:94 crates/ui-desktop/ui/nas.slint:382
+#: crates/ui-desktop/ui/desktop.slint:52 crates/ui-desktop/ui/nas.slint:382
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:95
-#: crates/ui-desktop/ui/desktop.slint:95
+#: crates/ui-desktop/ui/desktop.slint:53
+#: crates/ui-desktop/ui/desktop.slint:53
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -51,22 +51,22 @@ msgstr ""
 "Copier sauvegardes, jeux sans boutique, émulateurs et ROM sur ton NAS et "
 "les garder synchronisés."
 
-#: crates/ui-desktop/ui/library.slint:168
+#: crates/ui-desktop/ui/library.slint:152
 msgid "Library ({})"
 msgstr "Bibliothèque ({})"
 
-#: crates/ui-desktop/ui/library.slint:215
+#: crates/ui-desktop/ui/library.slint:178
 msgid "No games yet."
 msgstr "Aucun jeu pour l'instant."
 
 msgid "This section arrives in a later version of lico."
 msgstr "Cette section arrive dans une prochaine version de lico."
 
-#: crates/ui-desktop/ui/settings.slint:42
+#: crates/ui-desktop/ui/settings.slint:45
 msgid "Emergency exit"
 msgstr "Sortie d'urgence"
 
-#: crates/ui-desktop/ui/settings.slint:45
+#: crates/ui-desktop/ui/settings.slint:48
 msgid ""
 "Leaves console mode at once, even when a game is stuck. Changes apply the "
 "next time console mode starts."
@@ -74,49 +74,49 @@ msgstr ""
 "Quitte tout de suite le mode console, même si un jeu est bloqué. Les "
 "changements s'appliquent au prochain démarrage du mode console."
 
-#: crates/ui-desktop/ui/settings.slint:49
+#: crates/ui-desktop/ui/settings.slint:52
 msgid "Keyboard: {}"
 msgstr "Clavier : {}"
 
-#: crates/ui-desktop/ui/settings.slint:52
+#: crates/ui-desktop/ui/settings.slint:55
 msgid "Gamepad: hold these buttons together"
 msgstr "Manette : maintenir ces boutons ensemble"
 
-#: crates/ui-desktop/ui/settings.slint:87
+#: crates/ui-desktop/ui/settings.slint:90
 msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
 #: crates/ui-desktop/ui/emulators.slint:189
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115 crates/ui-desktop/ui/settings.slint:104
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115 crates/ui-desktop/ui/settings.slint:104
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:127
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:127 crates/ui-desktop/ui/settings.slint:107
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:127 crates/ui-desktop/ui/settings.slint:107
 msgid "Save"
 msgstr "Enregistrer"
 
 #: crates/ui-desktop/ui/mode-switch.slint:67
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:112
-#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:112
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:115
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:115
 msgid "Saved."
 msgstr "Enregistré."
 
-#: crates/ui-desktop/ui/settings.slint:113
+#: crates/ui-desktop/ui/settings.slint:116
 msgid "Choose at least two different buttons."
 msgstr "Choisis au moins deux boutons différents."
 
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107 crates/ui-desktop/ui/nas.slint:193
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107 crates/ui-desktop/ui/nas.slint:193
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:119 crates/ui-desktop/ui/nas.slint:193
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
-#: crates/ui-desktop/ui/settings.slint:159
+#: crates/ui-desktop/ui/settings.slint:162
 msgid "About"
 msgstr "À propos"
 
-#: crates/ui-desktop/ui/settings.slint:160
+#: crates/ui-desktop/ui/settings.slint:163
 msgid "lico version {}"
 msgstr "lico version {}"
 
@@ -126,9 +126,9 @@ msgstr "Confirmer"
 
 #: crates/ui-desktop/ui/emulators.slint:97
 #: crates/ui-desktop/ui/emulators.slint:97
-#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225
-#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225 crates/ui-desktop/ui/nas.slint:293
-#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225 crates/ui-desktop/ui/nas.slint:293
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:227
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:227 crates/ui-desktop/ui/nas.slint:293
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:227 crates/ui-desktop/ui/nas.slint:293
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -144,79 +144,80 @@ msgstr "Rétro"
 msgid "Store-less"
 msgstr "Sans boutique"
 
-#: crates/ui-desktop/ui/library.slint:19
+#. Runner choice labels and file dialog titles.
+#: crates/ui-desktop/ui/library.slint:54
 msgid "Linux (native)"
 msgstr "Linux (natif)"
 
-#: crates/ui-desktop/ui/library.slint:20
+#: crates/ui-desktop/ui/library.slint:55
 msgid "Other Wine (choose the program)"
 msgstr "Autre Wine (choisir le programme)"
 
-#: crates/ui-desktop/ui/library.slint:21
+#: crates/ui-desktop/ui/library.slint:56
 msgid "Other Proton (choose its folder)"
 msgstr "Autre Proton (choisir son dossier)"
 
-#: crates/ui-desktop/ui/library.slint:22
+#: crates/ui-desktop/ui/library.slint:57
 msgid "Choose the game's executable"
 msgstr "Choisir l'exécutable du jeu"
 
-#: crates/ui-desktop/ui/library.slint:23
+#: crates/ui-desktop/ui/library.slint:58
 msgid "Choose the wine program"
 msgstr "Choisir le programme wine"
 
-#: crates/ui-desktop/ui/library.slint:24
+#: crates/ui-desktop/ui/library.slint:59
 msgid "Choose the Proton folder"
 msgstr "Choisir le dossier de Proton"
 
-#: crates/ui-desktop/ui/library.slint:25
+#: crates/ui-desktop/ui/library.slint:60
 msgid "Choose a folder"
 msgstr "Choisir un dossier"
 
-#: crates/ui-desktop/ui/library.slint:52
-#: crates/ui-desktop/ui/library.slint:52
+#: crates/ui-desktop/ui/library.slint:64
+#: crates/ui-desktop/ui/library.slint:64
 msgid "Add a store-less game"
 msgstr "Ajouter un jeu sans boutique"
 
-#: crates/ui-desktop/ui/library.slint:52
+#: crates/ui-desktop/ui/library.slint:64
 msgid "Edit the game"
 msgstr "Modifier le jeu"
 
 #: crates/ui-desktop/ui/emulators.slint:106
-#: crates/ui-desktop/ui/emulators.slint:106 crates/ui-desktop/ui/labels.slint:93
-#: crates/ui-desktop/ui/emulators.slint:106 crates/ui-desktop/ui/labels.slint:93
+#: crates/ui-desktop/ui/emulators.slint:106 crates/ui-desktop/ui/labels.slint:95
+#: crates/ui-desktop/ui/emulators.slint:106 crates/ui-desktop/ui/labels.slint:95
 msgid "Name"
 msgstr "Nom"
 
-#: crates/ui-desktop/ui/library.slint:58
+#: crates/ui-desktop/ui/library.slint:70
 msgid "Name shown in the library"
 msgstr "Nom affiché dans la bibliothèque"
 
-#: crates/ui-desktop/ui/library.slint:61
+#: crates/ui-desktop/ui/library.slint:73
 msgid "Executable"
 msgstr "Exécutable"
 
-#: crates/ui-desktop/ui/library.slint:62
+#: crates/ui-desktop/ui/library.slint:74
 msgid "/path/to/the/game or C:/.../game.exe"
 msgstr "/chemin/vers/le/jeu ou C:/.../jeu.exe"
 
 #: crates/ui-desktop/ui/emulators.slint:124
 #: crates/ui-desktop/ui/emulators.slint:124
 #: crates/ui-desktop/ui/emulators.slint:124
-#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76
-#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76 crates/ui-desktop/ui/library.slint:90
-#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76 crates/ui-desktop/ui/library.slint:90
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:88
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:88 crates/ui-desktop/ui/library.slint:102
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:88 crates/ui-desktop/ui/library.slint:102
 msgid "Browse…"
 msgstr "Parcourir…"
 
-#: crates/ui-desktop/ui/library.slint:66
+#: crates/ui-desktop/ui/library.slint:78
 msgid "Run with"
 msgstr "Lancer avec"
 
-#: crates/ui-desktop/ui/library.slint:74
+#: crates/ui-desktop/ui/library.slint:86
 msgid "Wine or Proton"
 msgstr "Wine ou Proton"
 
-#: crates/ui-desktop/ui/library.slint:75
+#: crates/ui-desktop/ui/library.slint:87
 msgid "Program or folder"
 msgstr "Programme ou dossier"
 
@@ -225,23 +226,23 @@ msgstr "Programme ou dossier"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: crates/ui-desktop/ui/library.slint:80
+#: crates/ui-desktop/ui/library.slint:92
 msgid "Optional, e.g. -windowed \"my save\""
 msgstr "Facultatif, ex. -windowed \"ma partie\""
 
-#: crates/ui-desktop/ui/library.slint:83
+#: crates/ui-desktop/ui/library.slint:95
 msgid "Wine prefix"
 msgstr "Préfixe Wine"
 
-#: crates/ui-desktop/ui/library.slint:84
+#: crates/ui-desktop/ui/library.slint:96
 msgid "Optional: a folder made by lico for this game"
 msgstr "Facultatif : un dossier créé par lico pour ce jeu"
 
-#: crates/ui-desktop/ui/library.slint:88
+#: crates/ui-desktop/ui/library.slint:100
 msgid "Working folder"
 msgstr "Dossier de travail"
 
-#: crates/ui-desktop/ui/library.slint:89
+#: crates/ui-desktop/ui/library.slint:101
 msgid "Optional: the executable's folder"
 msgstr "Facultatif : le dossier de l'exécutable"
 
@@ -250,19 +251,19 @@ msgstr "Facultatif : le dossier de l'exécutable"
 msgid "Environment"
 msgstr "Environnement"
 
-#: crates/ui-desktop/ui/library.slint:94
+#: crates/ui-desktop/ui/library.slint:106
 msgid "Optional, e.g. DXVK_HUD=fps"
 msgstr "Facultatif, ex. DXVK_HUD=fps"
 
-#: crates/ui-desktop/ui/library.slint:101
+#: crates/ui-desktop/ui/library.slint:113
 msgid "Give the game a name."
 msgstr "Donne un nom au jeu."
 
-#: crates/ui-desktop/ui/library.slint:102
+#: crates/ui-desktop/ui/library.slint:114
 msgid "Choose the game's executable."
 msgstr "Choisis l'exécutable du jeu."
 
-#: crates/ui-desktop/ui/library.slint:103
+#: crates/ui-desktop/ui/library.slint:115
 msgid "Choose the Wine program or the Proton folder."
 msgstr "Choisis le programme Wine ou le dossier de Proton."
 
@@ -284,26 +285,26 @@ msgstr ""
 "chemin."
 
 #: crates/ui-desktop/ui/emulators.slint:193
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:247
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:247 crates/ui-desktop/ui/saves.slint:222
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:249
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/labels.slint:249 crates/ui-desktop/ui/saves.slint:222
 msgid "Delete"
 msgstr "Supprimer"
 
 #: crates/ui-desktop/ui/emulators.slint:193
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:120
-#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:120
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:132
+#: crates/ui-desktop/ui/emulators.slint:193 crates/ui-desktop/ui/library.slint:132
 msgid "Really delete it?"
 msgstr "Vraiment le supprimer ?"
 
-#: crates/ui-desktop/ui/labels.slint:198
+#: crates/ui-desktop/ui/labels.slint:200
 msgid "Edit"
 msgstr "Modifier"
 
-#: crates/ui-desktop/ui/library.slint:173
+#: crates/ui-desktop/ui/library.slint:157
 msgid "Refresh"
 msgstr "Actualiser"
 
-#: crates/ui-desktop/ui/library.slint:184
+#: crates/ui-desktop/ui/library.slint:168
 msgid ""
 "A store could not be read: its games were left as they were. Details are in "
 "the logs."
@@ -527,8 +528,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:91
-#: crates/ui-desktop/ui/desktop.slint:91
+#: crates/ui-desktop/ui/desktop.slint:49
+#: crates/ui-desktop/ui/desktop.slint:49
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -583,47 +584,47 @@ msgstr "Fermer"
 msgid "Edit launch settings"
 msgstr "Modifier le lancement"
 
-#: crates/ui-desktop/ui/labels.slint:65
+#: crates/ui-desktop/ui/labels.slint:67
 msgid "Never played"
 msgstr "Jamais joués"
 
-#: crates/ui-desktop/ui/labels.slint:66
+#: crates/ui-desktop/ui/labels.slint:68
 msgid "Recently played"
 msgstr "Récemment joués"
 
-#: crates/ui-desktop/ui/labels.slint:73
+#: crates/ui-desktop/ui/labels.slint:75
 msgid "Last played"
 msgstr "Dernière partie"
 
-#: crates/ui-desktop/ui/labels.slint:74
+#: crates/ui-desktop/ui/labels.slint:76
 msgid "Play time"
 msgstr "Temps de jeu"
 
-#: crates/ui-desktop/ui/labels.slint:75
+#: crates/ui-desktop/ui/labels.slint:77
 msgid "Recently added"
 msgstr "Ajout récent"
 
-#: crates/ui-desktop/ui/labels.slint:76
+#: crates/ui-desktop/ui/labels.slint:78
 msgid "Keep the current sort"
 msgstr "Garder le tri actuel"
 
-#: crates/ui-desktop/ui/labels.slint:89 crates/ui-desktop/ui/labels.slint:158
+#: crates/ui-desktop/ui/labels.slint:91 crates/ui-desktop/ui/labels.slint:160
 msgid "New smart filter"
 msgstr "Nouveau filtre intelligent"
 
-#: crates/ui-desktop/ui/labels.slint:89
+#: crates/ui-desktop/ui/labels.slint:91
 msgid "Edit the smart filter"
 msgstr "Modifier le filtre intelligent"
 
-#: crates/ui-desktop/ui/labels.slint:94
+#: crates/ui-desktop/ui/labels.slint:96
 msgid "e.g. Coop to finish"
 msgstr "ex. Coop à finir"
 
-#: crates/ui-desktop/ui/labels.slint:97
+#: crates/ui-desktop/ui/labels.slint:99
 msgid "Sort"
 msgstr "Tri"
 
-#: crates/ui-desktop/ui/labels.slint:106
+#: crates/ui-desktop/ui/labels.slint:108
 msgid ""
 "A game is shown when it has every tag set to « With » and none set to « "
 "Without »."
@@ -631,66 +632,66 @@ msgstr ""
 "Un jeu est affiché s'il a toutes les étiquettes « Avec » et aucune « "
 "Sans »."
 
-#: crates/ui-desktop/ui/labels.slint:112
+#: crates/ui-desktop/ui/labels.slint:114
 msgid "Ignored"
 msgstr "Ignorée"
 
-#: crates/ui-desktop/ui/labels.slint:112
+#: crates/ui-desktop/ui/labels.slint:114
 msgid "With"
 msgstr "Avec"
 
-#: crates/ui-desktop/ui/labels.slint:112
+#: crates/ui-desktop/ui/labels.slint:114
 msgid "Without"
 msgstr "Sans"
 
-#: crates/ui-desktop/ui/labels.slint:122
+#: crates/ui-desktop/ui/labels.slint:124
 msgid "Give the filter a name."
 msgstr "Donne un nom au filtre."
 
-#: crates/ui-desktop/ui/labels.slint:123
+#: crates/ui-desktop/ui/labels.slint:125
 msgid "Another smart filter already has this name."
 msgstr "Un autre filtre intelligent porte déjà ce nom."
 
-#: crates/ui-desktop/ui/labels.slint:124
+#: crates/ui-desktop/ui/labels.slint:126
 msgid "Set at least one tag to « With » or « Without »."
 msgstr "Mets au moins une étiquette sur « Avec » ou « Sans »."
 
-#: crates/ui-desktop/ui/labels.slint:155
+#: crates/ui-desktop/ui/labels.slint:157
 msgid "Smart filters"
 msgstr "Filtres intelligents"
 
-#: crates/ui-desktop/ui/labels.slint:167
+#: crates/ui-desktop/ui/labels.slint:169
 msgid ""
 "No smart filters yet. They appear as chips in console mode, after « All »."
 msgstr ""
 "Pas encore de filtre intelligent. Ils apparaissent en puces dans le mode "
 "console, après « Tous »."
 
-#: crates/ui-desktop/ui/labels.slint:177
+#: crates/ui-desktop/ui/labels.slint:179
 msgid "With: {}"
 msgstr "Avec : {}"
 
-#: crates/ui-desktop/ui/labels.slint:179
+#: crates/ui-desktop/ui/labels.slint:181
 msgid "Without: {}"
 msgstr "Sans : {}"
 
-#: crates/ui-desktop/ui/labels.slint:180
+#: crates/ui-desktop/ui/labels.slint:182
 msgid "Sort: {}"
 msgstr "Tri : {}"
 
-#: crates/ui-desktop/ui/labels.slint:184
+#: crates/ui-desktop/ui/labels.slint:186
 msgid "Up"
 msgstr "Monter"
 
-#: crates/ui-desktop/ui/labels.slint:191
+#: crates/ui-desktop/ui/labels.slint:193
 msgid "Down"
 msgstr "Descendre"
 
-#: crates/ui-desktop/ui/labels.slint:205
+#: crates/ui-desktop/ui/labels.slint:207
 msgid "Labels ({})"
 msgstr "Étiquettes ({})"
 
-#: crates/ui-desktop/ui/labels.slint:207
+#: crates/ui-desktop/ui/labels.slint:209
 msgid ""
 "Add labels to a game from its sheet (Library section) or from its page in "
 "console mode."
@@ -698,17 +699,17 @@ msgstr ""
 "Ajoute des étiquettes à un jeu depuis sa fiche (section Bibliothèque) ou "
 "depuis sa page dans le mode console."
 
-#: crates/ui-desktop/ui/labels.slint:220 crates/ui-desktop/ui/labels.slint:241
+#: crates/ui-desktop/ui/labels.slint:222 crates/ui-desktop/ui/labels.slint:243
 msgid "Rename"
 msgstr "Renommer"
 
-#: crates/ui-desktop/ui/labels.slint:237
+#: crates/ui-desktop/ui/labels.slint:239
 msgid "{n} game"
 msgid_plural "{n} games"
 msgstr[0] "{n} jeu"
 msgstr[1] "{n} jeux"
 
-#: crates/ui-desktop/ui/labels.slint:247
+#: crates/ui-desktop/ui/labels.slint:249
 msgid "Remove from every game?"
 msgstr "Retirer de tous les jeux ?"
 
@@ -755,11 +756,11 @@ msgid "No file dialog available: install kdialog or zenity."
 msgstr ""
 "Aucune fenêtre de choix de fichier disponible : installez kdialog ou zenity."
 
-#: crates/ui-desktop/ui/settings.slint:121
+#: crates/ui-desktop/ui/settings.slint:124
 msgid "Artwork and game info"
 msgstr "Images et infos des jeux"
 
-#: crates/ui-desktop/ui/settings.slint:124
+#: crates/ui-desktop/ui/settings.slint:127
 msgid ""
 "Optional. Without keys, lico uses the artwork Steam and Heroic already "
 "downloaded. With them, missing covers, background images, genres and "
@@ -772,23 +773,23 @@ msgstr ""
 "des étiquettes). Les changements s'appliquent au prochain démarrage du "
 "mode console."
 
-#: crates/ui-desktop/ui/settings.slint:128
+#: crates/ui-desktop/ui/settings.slint:131
 msgid "SteamGridDB key"
 msgstr "Clé SteamGridDB"
 
-#: crates/ui-desktop/ui/settings.slint:129
+#: crates/ui-desktop/ui/settings.slint:132
 msgid "steamgriddb.com → Preferences → API"
 msgstr "steamgriddb.com → Preferences → API"
 
-#: crates/ui-desktop/ui/settings.slint:132
+#: crates/ui-desktop/ui/settings.slint:135
 msgid "IGDB client ID"
 msgstr "Identifiant client IGDB"
 
-#: crates/ui-desktop/ui/settings.slint:133
+#: crates/ui-desktop/ui/settings.slint:136
 msgid "Twitch developer app (api-docs.igdb.com)"
 msgstr "Application développeur Twitch (api-docs.igdb.com)"
 
-#: crates/ui-desktop/ui/settings.slint:136
+#: crates/ui-desktop/ui/settings.slint:139
 msgid "IGDB client secret"
 msgstr "Secret client IGDB"
 
@@ -1070,25 +1071,33 @@ msgstr "Choisir la clé SSH privée"
 
 #: crates/ui-desktop/ui/nas.slint:94
 msgid "The NAS does not answer: is it on and on the network? Check the address."
-msgstr "Le NAS ne répond pas : est-il allumé et sur le réseau ? Vérifie l'adresse."
+msgstr ""
+"Le NAS ne répond pas : est-il allumé et sur le réseau ? Vérifie l'adresse."
 
 #: crates/ui-desktop/ui/nas.slint:95
 msgid ""
 "The NAS refused the login: the SSH key is not accepted (see the help above)."
-msgstr "Le NAS a refusé la connexion : la clé SSH n'est pas acceptée (voir l'aide plus haut)."
+msgstr ""
+"Le NAS a refusé la connexion : la clé SSH n'est pas acceptée (voir l'aide "
+"plus haut)."
 
 #: crates/ui-desktop/ui/nas.slint:96
 msgid ""
 "The NAS identity changed since the last connection. If you did not reinstall "
 "it, someone may be impersonating it. Otherwise remove its line from ~/.ssh/"
 "known_hosts."
-msgstr "L'identité du NAS a changé depuis la dernière connexion. Si tu ne l'as pas réinstallé, quelqu'un se fait peut-être passer pour lui. Sinon, supprime sa ligne dans ~/.ssh/known_hosts."
+msgstr ""
+"L'identité du NAS a changé depuis la dernière connexion. Si tu ne l'as "
+"pas réinstallé, quelqu'un se fait peut-être passer pour lui. Sinon, "
+"supprime sa ligne dans ~/.ssh/known_hosts."
 
 #: crates/ui-desktop/ui/nas.slint:97
 msgid ""
 "rsync is missing or disabled on the NAS (Synology: enable the rsync service "
 "in File Services)."
-msgstr "rsync est absent ou désactivé sur le NAS (Synology : active le service rsync dans Services de fichiers)."
+msgstr ""
+"rsync est absent ou désactivé sur le NAS (Synology : active le service "
+"rsync dans Services de fichiers)."
 
 #: crates/ui-desktop/ui/nas.slint:98
 msgid "Not enough space (on the NAS or on this PC)."
@@ -1100,7 +1109,8 @@ msgstr "Un fichier de ce PC n'a pas pu être lu ou écrit : {}"
 
 #: crates/ui-desktop/ui/nas.slint:100
 msgid "The NAS is not set up: fill in and save the connection first."
-msgstr "Le NAS n'est pas configuré : remplis et enregistre d'abord la connexion."
+msgstr ""
+"Le NAS n'est pas configuré : remplis et enregistre d'abord la connexion."
 
 #: crates/ui-desktop/ui/nas.slint:101
 msgid "It failed: {}"
@@ -1148,7 +1158,11 @@ msgid ""
 "password. If ssh <host> already works in a terminal without asking anything, "
 "lico works too. Otherwise create a key once with ssh-keygen, then copy it to "
 "the NAS with ssh-copy-id <user>@<host>."
-msgstr "lico copie avec rsync par SSH et se connecte avec une clé SSH, jamais un mot de passe. Si ssh <hôte> marche déjà dans un terminal sans rien demander, lico marche aussi. Sinon, crée une clé une fois avec ssh-keygen, puis copie-la sur le NAS avec ssh-copy-id <utilisateur>@<hôte>."
+msgstr ""
+"lico copie avec rsync par SSH et se connecte avec une clé SSH, jamais un "
+"mot de passe. Si ssh <hôte> marche déjà dans un terminal sans rien "
+"demander, lico marche aussi. Sinon, crée une clé une fois avec ssh-keygen, "
+"puis copie-la sur le NAS avec ssh-copy-id <utilisateur>@<hôte>."
 
 #: crates/ui-desktop/ui/nas.slint:140
 msgid "Use a NAS"
@@ -1201,7 +1215,8 @@ msgstr "Dossier commun"
 #: crates/ui-desktop/ui/nas.slint:166
 msgid ""
 "Games, ROMs and emulators on the NAS, e.g. /volume1/games (empty: not used)"
-msgstr "Jeux, ROMs et émulateurs sur le NAS, ex. /volume1/jeux (vide : non utilisé)"
+msgstr ""
+"Jeux, ROMs et émulateurs sur le NAS, ex. /volume1/jeux (vide : non utilisé)"
 
 #: crates/ui-desktop/ui/nas.slint:169
 msgid "Games fetched to"
@@ -1237,7 +1252,12 @@ msgid ""
 "even when they are removed from this PC, the oldest are deleted beyond a "
 "limit). If the NAS is off, they wait and are sent at the next start of lico "
 "or with the button below."
-msgstr "Après chaque partie, lico envoie les nouvelles versions des sauvegardes sur le NAS (elles y restent même quand ce PC les supprime ; les plus anciennes sont effacées au-delà d'une limite). Si le NAS est éteint, elles attendent et partent au prochain démarrage de lico ou avec le bouton ci-dessous."
+msgstr ""
+"Après chaque partie, lico envoie les nouvelles versions des sauvegardes sur "
+"le NAS (elles y restent même quand ce PC les supprime ; les plus anciennes "
+"sont effacées au-delà d'une limite). Si le NAS est éteint, elles "
+"attendent et partent au prochain démarrage de lico ou avec le bouton ci-"
+"dessous."
 
 #: crates/ui-desktop/ui/nas.slint:212
 msgid "{n} game up to date"
@@ -1276,7 +1296,10 @@ msgid ""
 "Getting the saves back (after reinstalling this PC, for example) adds the "
 "NAS versions to each game's list in Saves, where you choose which one to "
 "restore."
-msgstr "Récupérer les sauvegardes (après une réinstallation de ce PC, par exemple) ajoute les versions du NAS à la liste de chaque jeu dans Sauvegardes, où tu choisis laquelle restaurer."
+msgstr ""
+"Récupérer les sauvegardes (après une réinstallation de ce PC, par "
+"exemple) ajoute les versions du NAS à la liste de chaque jeu dans "
+"Sauvegardes, où tu choisis laquelle restaurer."
 
 #: crates/ui-desktop/ui/nas.slint:239
 msgid "Sending…"
@@ -1304,7 +1327,9 @@ msgstr[1] "{n} versions ajoutées."
 msgid ""
 "Conflicts: the NAS has newer saves than this PC, made elsewhere. Which ones "
 "to keep?"
-msgstr "Conflits : le NAS a des sauvegardes plus récentes que ce PC, faites ailleurs. Lesquelles garder ?"
+msgstr ""
+"Conflits : le NAS a des sauvegardes plus récentes que ce PC, faites "
+"ailleurs. Lesquelles garder ?"
 
 #: crates/ui-desktop/ui/nas.slint:256
 msgid "Keep this PC's"
@@ -1318,7 +1343,9 @@ msgstr "Prendre celles du NAS"
 msgid ""
 "Taking the NAS's restores its newest version; this PC's current saves are "
 "kept as a version first."
-msgstr "Prendre celles du NAS restaure sa version la plus récente ; les sauvegardes actuelles de ce PC sont d'abord gardées en version."
+msgstr ""
+"Prendre celles du NAS restaure sa version la plus récente ; les sauvegardes "
+"actuelles de ce PC sont d'abord gardées en version."
 
 #: crates/ui-desktop/ui/nas.slint:283
 msgid "Looking at what would be copied…"
@@ -1332,7 +1359,9 @@ msgstr "{} fichiers ({}) seront copiés sur le NAS."
 msgid ""
 "{} files ({}) will be copied to this PC; files with the same name are "
 "replaced."
-msgstr "{} fichiers ({}) seront copiés sur ce PC ; les fichiers du même nom sont remplacés."
+msgstr ""
+"{} fichiers ({}) seront copiés sur ce PC ; les fichiers du même nom sont "
+"remplacés."
 
 #: crates/ui-desktop/ui/nas.slint:292
 msgid "Copy"
@@ -1358,7 +1387,10 @@ msgstr "Jeux, ROMs et émulateurs"
 msgid ""
 "Copied only when you ask. Nothing is ever deleted on the other side: a copy "
 "adds new files and replaces changed ones."
-msgstr "Copiés seulement quand tu le demandes. Rien n'est jamais supprimé de l'autre côté : une copie ajoute les nouveaux fichiers et remplace ceux qui ont changé."
+msgstr ""
+"Copiés seulement quand tu le demandes. Rien n'est jamais supprimé de "
+"l'autre côté : une copie ajoute les nouveaux fichiers et remplace ceux qui "
+"ont changé."
 
 #: crates/ui-desktop/ui/nas.slint:323
 msgid "Set a shared folder above (and save) to use this."

@@ -5,7 +5,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "@lico-ui";
 import { Sidebar, SectionItem } from "sidebar.slint";
 import { SettingsSection, SettingsPage } from "settings.slint";
-import { LibrarySection, GameRow, Labels } from "library.slint";
+import { LibrarySection, GameRow, LibraryPage } from "library.slint";
 import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulators.slint";
 import { LabelsSection, LabelPage, LabelRow, FilterRow, TagEdit, TagText } from "labels.slint";
 import { GameSheet, SheetLabel } from "game-sheet.slint";
@@ -13,7 +13,7 @@ import { ModeSwitch, SwitchDialog } from "mode-switch.slint";
 import { SavesSection, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow } from "saves.slint";
 import { NasSection, NasPage, NasGameRow, NasItemRow } from "nas.slint";
 
-export { SettingsPage, GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
+export { SettingsPage, GameRow, LibraryPage, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
     TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow,
     NasPage, NasGameRow, NasItemRow }
 
@@ -28,55 +28,13 @@ export component DesktopWindow inherits Window {
 
     // 0 library, 1 labels, 2 emulators, 3 saves, 4 NAS, 5 settings.
     in-out property <int> section: 0;
-    callback section-changed(int);
+    // Rust reads the section's data again each time it is shown.
     changed section => {
-        root.section-changed(self.section);
+        if self.section == 0 { LibraryPage.shown(); }
+        if self.section == 1 { LabelPage.shown(); }
         if self.section == 3 { SavePage.shown(); }
         if self.section == 4 { NasPage.shown(); }
     }
-    in property <string> version;
-
-    // Library and store-less game editor (see LibrarySection).
-    in property <[GameRow]> games;
-    in property <bool> editing;
-    in property <bool> is-new;
-    in-out property <string> title-text;
-    in-out property <string> command;
-    in-out property <string> args;
-    in-out property <string> env;
-    in-out property <string> working-dir;
-    in-out property <string> prefix;
-    in-out property <string> runner-path;
-    in property <[string]> runner-options;
-    in-out property <int> runner-index;
-    in property <bool> show-runner-path;
-    in property <bool> show-prefix;
-    in property <int> editor-status;
-    in property <string> editor-status-detail;
-    in-out property <bool> confirm-delete;
-    callback add-game();
-    callback refresh-library();
-    in property <bool> library-refresh-failed;
-    callback open-game(int);
-    callback runner-changed(int);
-    callback browse(int);
-    callback save-game();
-    callback cancel-edit();
-    callback delete-game();
-
-    // Settings (see SettingsSection).
-    in property <[string]> button-names;
-    in-out property <bool> combo-enabled;
-    in-out property <int> button-1;
-    in-out property <int> button-2;
-    in-out property <int> button-3;
-    in-out property <int> hold-seconds;
-    in property <string> keyboard-shortcut;
-    in property <int> settings-status;
-    in property <string> settings-status-detail;
-    callback save-settings();
-    // Wakes Rust up to process queued events (called from other threads via the event loop).
-    callback pump();
 
     init => {
         Theme.console = false;
@@ -101,51 +59,12 @@ export component DesktopWindow inherits Window {
                 padding: Theme.space-6;
                 alignment: start;
 
-                if root.section == 0: LibrarySection {
-                    games: root.games;
-                    editing: root.editing;
-                    is-new: root.is-new;
-                    title-text <=> root.title-text;
-                    command <=> root.command;
-                    args <=> root.args;
-                    env <=> root.env;
-                    working-dir <=> root.working-dir;
-                    prefix <=> root.prefix;
-                    runner-path <=> root.runner-path;
-                    runner-options: root.runner-options;
-                    runner-index <=> root.runner-index;
-                    show-runner-path: root.show-runner-path;
-                    show-prefix: root.show-prefix;
-                    status: root.editor-status;
-                    status-detail: root.editor-status-detail;
-                    confirm-delete <=> root.confirm-delete;
-                    refresh-failed: root.library-refresh-failed;
-                    add => { root.add-game(); }
-                    refresh => { root.refresh-library(); }
-                    open(i) => { root.open-game(i); }
-                    runner-changed(i) => { root.runner-changed(i); }
-                    browse(i) => { root.browse(i); }
-                    save => { root.save-game(); }
-                    cancel => { root.cancel-edit(); }
-                    delete => { root.delete-game(); }
-                }
+                if root.section == 0: LibrarySection { }
                 if root.section == 1: LabelsSection { }
                 if root.section == 2: EmulatorsSection { }
                 if root.section == 3: SavesSection { }
                 if root.section == 4: NasSection { }
-                if root.section == 5: SettingsSection {
-                    button-names: root.button-names;
-                    combo-enabled <=> root.combo-enabled;
-                    button-1 <=> root.button-1;
-                    button-2 <=> root.button-2;
-                    button-3 <=> root.button-3;
-                    hold-seconds <=> root.hold-seconds;
-                    keyboard-shortcut: root.keyboard-shortcut;
-                    version: root.version;
-                    status: root.settings-status;
-                    status-detail: root.settings-status-detail;
-                    save => { root.save-settings(); }
-                }
+                if root.section == 5: SettingsSection { }
             }
         }
     }

@@ -5,18 +5,7 @@
 use lico_core::model::{GameId, GameSync, ItemKind, LibraryItem, SyncState};
 use lico_core::services::RemoteProblem;
 
-/// `[nas]` settings the desktop edits (empty optional texts = unset).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct NasSettings {
-    pub enabled: bool,
-    pub host: String,
-    pub port: Option<u16>,
-    pub user: Option<String>,
-    pub ssh_key: Option<String>,
-    pub saves_path: String,
-    pub library_path: String,
-    pub games_dir: String,
-}
+use crate::settings::NasSettings;
 
 /// Form fields, as typed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

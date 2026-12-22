@@ -1,4 +1,4 @@
-//! Game sheet glue (Library section): shows one game's labels and, for ROM games, the emulator
+//! Game sheet (Library section): shows one game's labels and, for ROM games, the emulator
 //! choice; adds/removes labels through core's `set_label` and stores the chosen emulator in
 //! the game's `emulator` attribute (kept across rescans), artwork through `sheet_art`.
 //! Refreshes the game list after edits.
@@ -10,11 +10,11 @@ use std::sync::Arc;
 use lico_core::model::rom::{self, attr};
 use lico_core::model::{GameId, SourceId, label_uses};
 use lico_core::services::{EmulatorProfiles, GameRepository, set_label};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, SharedString};
 
-use crate::generated::{DesktopWindow, GameSheet, SheetLabel};
-use crate::library::Library;
-use crate::sheet_art::SheetArt;
+use super::{Library, SheetArt};
+use crate::bind::{action, indexed, model, with_arg};
+use crate::generated::{DesktopWindow, GameSheet, LibraryPage, SheetLabel};
 
 /// Sheet state kept on the UI thread.
 pub struct Sheet {
@@ -50,51 +50,31 @@ impl Sheet {
     /// Connects the sheet callbacks and the game list's "open" callback.
     pub fn connect(this: &Rc<RefCell<Self>>, ui: &DesktopWindow) {
         let sheet = ui.global::<GameSheet>();
-        let weak = ui.as_weak();
-        let on = |f: fn(&mut Sheet, &DesktopWindow)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move || {
-                if let Some(ui) = weak.upgrade() {
-                    f(&mut state.borrow_mut(), &ui);
-                }
+        sheet.on_add_label(action(this, ui, Self::add_label));
+        sheet.on_add_suggestion(action(this, ui, Self::add_suggestion));
+        sheet.on_edit_launch(action(this, ui, Self::edit_launch));
+        sheet.on_close(action(this, ui, Self::close));
+        sheet.on_remove_label(indexed(this, ui, Self::remove_label));
+        sheet.on_pick_art(with_arg(this, ui, |s, ui, index| {
+            if let Some(id) = s.current.clone() {
+                s.art.pick(ui, id, index);
             }
+        }));
+        sheet.on_art_changed(action(this, ui, Self::show));
+        sheet.on_reset_art(with_arg(this, ui, Self::reset_art));
+        sheet.on_emulator_changed(indexed(this, ui, Self::choose_emulator));
+        ui.global::<LibraryPage>()
+            .on_open(indexed(this, ui, Self::open_row));
+    }
+
+    fn reset_art(&mut self, ui: &DesktopWindow, index: i32) {
+        let Some(id) = self.current.clone() else {
+            return;
         };
-        sheet.on_add_label(on(Sheet::add_label));
-        sheet.on_add_suggestion(on(Sheet::add_suggestion));
-        sheet.on_edit_launch(on(Sheet::edit_launch));
-        sheet.on_close(on(Sheet::close));
-        let on_index = |f: fn(&mut Sheet, &DesktopWindow, usize)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move |i: i32| {
-                if let (Some(ui), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
-                    f(&mut state.borrow_mut(), &ui, i);
-                }
-            }
-        };
-        sheet.on_remove_label(on_index(Sheet::remove_label));
-        let (state, w) = (Rc::clone(this), weak.clone());
-        sheet.on_pick_art(move |index| {
-            let (Some(ui), Some(id)) = (w.upgrade(), state.borrow().current.clone()) else {
-                return;
-            };
-            let art = state.borrow().art.clone();
-            art.pick(&ui, id, index);
-        });
-        sheet.on_art_changed(on(Sheet::show));
-        let (state, w) = (Rc::clone(this), weak.clone());
-        sheet.on_reset_art(move |index| {
-            let Some(ui) = w.upgrade() else { return };
-            let mut sheet = state.borrow_mut();
-            let Some(id) = sheet.current.clone() else {
-                return;
-            };
-            match sheet.art.reset(&id, index) {
-                Ok(()) => sheet.show(&ui),
-                Err(err) => sheet.failed(&ui, &err),
-            }
-        });
-        sheet.on_emulator_changed(on_index(Sheet::choose_emulator));
-        ui.on_open_game(on_index(Sheet::open_row));
+        match self.art.reset(&id, index) {
+            Ok(()) => self.show(ui),
+            Err(err) => self.failed(ui, &err),
+        }
     }
 
     fn open_row(&mut self, ui: &DesktopWindow, row: usize) {
@@ -266,8 +246,4 @@ impl Sheet {
         sheet.set_status_detail(detail.into());
         sheet.set_status(1);
     }
-}
-
-fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
-    ModelRc::from(Rc::new(VecModel::from(items)))
 }

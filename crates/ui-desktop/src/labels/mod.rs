@@ -1,6 +1,8 @@
-//! Labels section glue: labels of the library (rename / delete everywhere through core's
+//! Labels section: labels of the library (rename / delete everywhere through core's
 //! `rename_label` / `delete_label`) and the smart filters (list, reorder, editor fields <->
-//! `FilterForm`, saved through `FilterRepository`). Rules live in `filter_form.rs` and core.
+//! `FilterForm`, saved through `FilterRepository`). Rules live in `form` and core.
+
+mod form;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -8,17 +10,16 @@ use std::sync::Arc;
 
 use lico_core::model::{LabelUse, SmartFilter, SortOrder, Tag, label_uses};
 use lico_core::services::{FilterRepository, GameRepository, delete_label, rename_label};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, SharedString};
 
-use crate::filter_form::{FilterForm, FormError, TagState};
+use crate::bind::{action, count, indexed, model};
 use crate::generated::{DesktopWindow, FilterRow, LabelPage, LabelRow, TagEdit, TagText};
-use crate::library::Library;
+use form::{FilterForm, FormError, TagState};
 
 /// Section state kept on the UI thread.
 pub struct LabelSection {
     games: Arc<dyn GameRepository>,
     filters: Arc<dyn FilterRepository>,
-    library: Rc<RefCell<Library>>,
     labels: Vec<LabelUse>,
     smart: Vec<SmartFilter>,
     /// Open editor: `Some(None)` = new filter, `Some(Some(i))` = filter `i`.
@@ -27,15 +28,10 @@ pub struct LabelSection {
 }
 
 impl LabelSection {
-    pub fn new(
-        games: Arc<dyn GameRepository>,
-        filters: Arc<dyn FilterRepository>,
-        library: Rc<RefCell<Library>>,
-    ) -> Self {
+    pub fn new(games: Arc<dyn GameRepository>, filters: Arc<dyn FilterRepository>) -> Self {
         Self {
             games,
             filters,
-            library,
             labels: Vec::new(),
             smart: Vec::new(),
             editing: None,
@@ -46,32 +42,16 @@ impl LabelSection {
     /// Connects the section's callbacks; the section is refreshed each time it is shown.
     pub fn connect(this: &Rc<RefCell<Self>>, ui: &DesktopWindow) {
         let page = ui.global::<LabelPage>();
-        let weak = ui.as_weak();
-        let on = |f: fn(&mut LabelSection, &DesktopWindow)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move || {
-                if let Some(ui) = weak.upgrade() {
-                    f(&mut state.borrow_mut(), &ui);
-                }
-            }
-        };
-        page.on_rename(on(LabelSection::rename));
-        page.on_add_filter(on(LabelSection::add_filter));
-        page.on_save(on(LabelSection::save));
-        page.on_cancel(on(LabelSection::cancel));
-        page.on_delete(on(LabelSection::delete_filter));
-        let on_index = |f: fn(&mut LabelSection, &DesktopWindow, usize)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move |i: i32| {
-                if let (Some(ui), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
-                    f(&mut state.borrow_mut(), &ui, i);
-                }
-            }
-        };
-        page.on_start_rename(on_index(LabelSection::start_rename));
-        page.on_delete_label(on_index(LabelSection::delete_label));
-        page.on_edit_filter(on_index(LabelSection::edit_filter));
-        let (state, w) = (Rc::clone(this), weak.clone());
+        page.on_shown(action(this, ui, Self::reload));
+        page.on_rename(action(this, ui, Self::rename));
+        page.on_add_filter(action(this, ui, Self::add_filter));
+        page.on_save(action(this, ui, Self::save));
+        page.on_cancel(action(this, ui, Self::cancel));
+        page.on_delete(action(this, ui, Self::delete_filter));
+        page.on_start_rename(indexed(this, ui, Self::start_rename));
+        page.on_delete_label(indexed(this, ui, Self::delete_label));
+        page.on_edit_filter(indexed(this, ui, Self::edit_filter));
+        let (state, w) = (Rc::clone(this), ui.as_weak());
         page.on_move_filter(move |i, delta| {
             if let (Some(ui), Ok(i)) = (w.upgrade(), usize::try_from(i)) {
                 state.borrow_mut().move_filter(&ui, i, delta);
@@ -84,15 +64,6 @@ impl LabelSection {
                 && let Some(choice) = this.form.tags.get_mut(i)
             {
                 choice.state = TagState::from_index(s);
-            }
-        });
-        let (state, w) = (Rc::clone(this), weak);
-        ui.on_section_changed(move |section| {
-            let Some(ui) = w.upgrade() else { return };
-            match section {
-                0 => state.borrow().library.borrow_mut().reload(&ui),
-                1 => state.borrow_mut().reload(&ui),
-                _ => {}
             }
         });
     }
@@ -114,7 +85,7 @@ impl LabelSection {
             .iter()
             .map(|l| LabelRow {
                 name: l.name.as_str().into(),
-                games: i32::try_from(l.games).unwrap_or(i32::MAX),
+                games: count(l.games),
             })
             .collect();
         page.set_labels(model(rows));
@@ -321,8 +292,4 @@ fn sort_code(order: SortOrder) -> i32 {
         .position(|o| *o == order)
         .and_then(|i| i32::try_from(i).ok())
         .unwrap_or(0)
-}
-
-fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
-    ModelRc::from(Rc::new(VecModel::from(items)))
 }

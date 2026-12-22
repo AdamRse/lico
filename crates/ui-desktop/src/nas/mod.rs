@@ -1,25 +1,29 @@
-//! NAS section glue: connection form (through `SettingsStore`, rules in `nas_form`), connection
-//! test, save states (counts, conflicts with their two answers, errors), send now / fetch back,
-//! and copies of library items (preview by dry run, confirmation, progress). Requests go to the
-//! NAS thread (`NasControl`); its events are queued and processed on the UI thread (`pump`).
+//! NAS section: connection form (through `SettingsStore`, rules in `form`), connection test,
+//! save states (counts, conflicts with their two answers, errors), send now / fetch back; copies
+//! of library items are in `copies`. Requests go to the NAS thread (`NasControl`); its events are
+//! queued and processed on the UI thread (`pump`).
+
+mod copies;
+mod form;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use lico_core::model::{Direction, GameId, LibraryItem};
 use lico_core::services::{
-    GameRepository, LibraryScanner, NasControl, NasEvent, NasJob, Registry, RemoteError,
-    SyncRepository, refresh_library,
+    GameRepository, NasControl, NasEvent, NasJob, RemoteError, SyncRepository,
 };
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, SharedString};
 
-use crate::generated::{DesktopWindow, NasGameRow, NasItemRow, NasPage};
-use crate::library::{FilePicker, Library};
-use crate::nas_form::{self, NasForm, NasFormError, Summary};
+use crate::bind::{action, count, indexed, model};
+use crate::generated::{DesktopWindow, NasGameRow, NasPage};
+use crate::library::Library;
+use crate::picker::{FilePicker, pick_path, start_dir};
 use crate::settings::SettingsStore;
+use form::{NasForm, NasFormError, Summary};
 
 /// Services of the NAS section.
 pub struct NasServices {
@@ -28,8 +32,6 @@ pub struct NasServices {
     pub states: Arc<dyn SyncRepository>,
     pub games: Arc<dyn GameRepository>,
     pub picker: Arc<dyn FilePicker>,
-    /// Library rescan after a game or profiles were fetched.
-    pub scanners: Arc<Registry<dyn LibraryScanner>>,
 }
 
 type Queue = Arc<Mutex<VecDeque<NasEvent>>>;
@@ -37,6 +39,7 @@ type Queue = Arc<Mutex<VecDeque<NasEvent>>>;
 /// Section state kept on the UI thread.
 pub struct NasSection {
     services: NasServices,
+    /// Rescanned after a game or profiles were fetched.
     library: Rc<RefCell<Library>>,
     queue: Queue,
     /// Games of the conflicts list, in display order.
@@ -44,10 +47,6 @@ pub struct NasSection {
     items: Vec<LibraryItem>,
     /// Item being copied and the direction.
     copy: Option<(LibraryItem, Direction)>,
-}
-
-fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
-    ModelRc::new(VecModel::from(items))
 }
 
 fn text(s: &str) -> SharedString {
@@ -70,40 +69,22 @@ impl NasSection {
     pub fn connect(this: &Rc<RefCell<Self>>, ui: &DesktopWindow) {
         let page = ui.global::<NasPage>();
         let weak = ui.as_weak();
-        let on = |f: fn(&mut NasSection, &DesktopWindow)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move || {
-                if let Some(ui) = weak.upgrade() {
-                    f(&mut state.borrow_mut(), &ui);
-                }
-            }
-        };
-        page.on_shown(on(NasSection::shown));
-        page.on_save(on(|s, ui| {
+        page.on_shown(action(this, ui, Self::shown));
+        page.on_save(action(this, ui, |s, ui| {
             s.save(ui);
         }));
-        page.on_test(on(NasSection::test));
-        page.on_browse_key(on(NasSection::browse_key));
-        page.on_sync_now(on(|s, ui| s.request(ui, NasJob::SyncWaiting, 1)));
-        page.on_fetch_all(on(|s, ui| s.request(ui, NasJob::FetchAll, 3)));
-        page.on_refresh_items(on(NasSection::refresh_items));
-        page.on_confirm_copy(on(NasSection::confirm_copy));
-        page.on_cancel_copy(on(|_, ui| {
-            let page = ui.global::<NasPage>();
-            page.set_copy_stage(0);
-            page.set_copy_item(-1);
+        page.on_test(action(this, ui, Self::test));
+        page.on_browse_key(action(this, ui, Self::browse_key));
+        page.on_sync_now(action(this, ui, |s, ui| {
+            s.request(ui, NasJob::SyncWaiting, 1);
         }));
-        page.on_pump(on(NasSection::pump));
-        let on_index = |f: fn(&mut NasSection, &DesktopWindow, usize)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move |i: i32| {
-                if let (Some(ui), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
-                    f(&mut state.borrow_mut(), &ui, i);
-                }
-            }
-        };
-        page.on_keep_local(on_index(|s, ui, i| s.answer(ui, i, false)));
-        page.on_take_remote(on_index(|s, ui, i| s.answer(ui, i, true)));
+        page.on_fetch_all(action(this, ui, |s, ui| s.request(ui, NasJob::FetchAll, 3)));
+        page.on_refresh_items(action(this, ui, Self::refresh_items));
+        page.on_confirm_copy(action(this, ui, Self::confirm_copy));
+        page.on_cancel_copy(action(this, ui, Self::cancel_copy));
+        page.on_pump(action(this, ui, Self::pump));
+        page.on_keep_local(indexed(this, ui, |s, ui, i| s.answer(ui, i, false)));
+        page.on_take_remote(indexed(this, ui, |s, ui, i| s.answer(ui, i, true)));
         let (state, w) = (Rc::clone(this), weak.clone());
         page.on_copy(move |i, direction| {
             if let (Some(ui), Ok(i)) = (w.upgrade(), usize::try_from(i)) {
@@ -222,32 +203,19 @@ impl NasSection {
         let page = ui.global::<NasPage>();
         let title = page.get_pick_key();
         let current = page.get_ssh_key();
-        let start = Path::new(current.trim())
-            .parent()
-            .filter(|p| p.is_absolute())
-            .map(Path::to_path_buf)
-            .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".ssh")));
-        let picker = Arc::clone(&self.services.picker);
-        let weak = ui.as_weak();
-        let spawned = std::thread::Builder::new()
-            .name("lico-file-dialog".into())
-            .spawn(move || {
-                let result = picker.pick(&title, false, start.as_deref());
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    let page = ui.global::<NasPage>();
-                    match result {
-                        Ok(Some(path)) => page.set_ssh_key(path.to_string_lossy().as_ref().into()),
-                        Ok(None) => {}
-                        Err(err) => {
-                            page.set_form_detail(err.as_str().into());
-                            page.set_form_status(5);
-                        }
-                    }
-                });
-            });
-        if let Err(err) = spawned {
-            tracing::error!(%err, "cannot open the file dialog");
-        }
+        let start = start_dir(&current)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".ssh")));
+        let picker = &self.services.picker;
+        pick_path(ui, picker, &title, false, start, |ui, answer| {
+            let page = ui.global::<NasPage>();
+            match answer {
+                Ok(path) => page.set_ssh_key(path.to_string_lossy().as_ref().into()),
+                Err(err) => {
+                    page.set_form_detail(err.as_str().into());
+                    page.set_form_status(5);
+                }
+            }
+        });
     }
 
     /// Counts, conflicts and errors from the stored states.
@@ -257,13 +225,13 @@ impl NasSection {
             Vec::new()
         });
         let games = self.services.games.games().unwrap_or_default();
-        let summary: Summary = nas_form::summary(&states, |id| {
+        let summary: Summary = form::summary(&states, |id| {
             games.iter().find(|g| g.id == *id).map(|g| g.title.clone())
         });
         let page = ui.global::<NasPage>();
-        page.set_synced(i32::try_from(summary.synced).unwrap_or(i32::MAX));
-        page.set_pending(i32::try_from(summary.pending).unwrap_or(i32::MAX));
-        let rows = |lines: &[nas_form::GameLine]| {
+        page.set_synced(count(summary.synced));
+        page.set_pending(count(summary.pending));
+        let rows = |lines: &[form::GameLine]| {
             model(
                 lines
                     .iter()
@@ -290,62 +258,6 @@ impl NasSection {
         }
     }
 
-    fn refresh_items(&mut self, ui: &DesktopWindow) {
-        ui.global::<NasPage>().set_items_status(1);
-        self.send(NasJob::Items);
-    }
-
-    fn show_items(&self, ui: &DesktopWindow) {
-        let rows: Vec<NasItemRow> = self
-            .items
-            .iter()
-            .map(|i| NasItemRow {
-                kind: nas_form::kind_code(i.kind),
-                name: text(&i.name),
-                place: nas_form::place_code(i),
-                local: i
-                    .local
-                    .as_deref()
-                    .map(|p| text(&p.to_string_lossy()))
-                    .unwrap_or_default(),
-            })
-            .collect();
-        let page = ui.global::<NasPage>();
-        page.set_items(model(rows));
-        page.set_items_status(2);
-    }
-
-    /// Asks what copying item `index` would do (dry run).
-    fn preview(&mut self, ui: &DesktopWindow, index: usize, direction: Direction) {
-        let Some(item) = self.items.get(index).cloned() else {
-            return;
-        };
-        let page = ui.global::<NasPage>();
-        page.set_copy_item(i32::try_from(index).unwrap_or(-1));
-        page.set_copy_direction(i32::from(direction == Direction::Fetch));
-        page.set_copy_stage(1);
-        self.copy = Some((item.clone(), direction));
-        self.send(NasJob::Transfer {
-            item,
-            direction,
-            dry_run: true,
-        });
-    }
-
-    fn confirm_copy(&mut self, ui: &DesktopWindow) {
-        let Some((item, direction)) = self.copy.clone() else {
-            return;
-        };
-        let page = ui.global::<NasPage>();
-        page.set_copy_progress(0.0);
-        page.set_copy_stage(3);
-        self.send(NasJob::Transfer {
-            item,
-            direction,
-            dry_run: false,
-        });
-    }
-
     /// Processes the queued events of the NAS thread.
     fn pump(&mut self, ui: &DesktopWindow) {
         loop {
@@ -363,7 +275,7 @@ impl NasSection {
 
     fn on_event(&mut self, ui: &DesktopWindow, event: NasEvent) {
         let page = ui.global::<NasPage>();
-        let fail = |err: &RemoteError| (nas_form::problem_code(err.problem), text(&err.detail));
+        let fail = |err: &RemoteError| (form::problem_code(err.problem), text(&err.detail));
         match event {
             NasEvent::Busy(busy) => page.set_busy(busy),
             NasEvent::State(_) => self.show_states(ui),
@@ -375,13 +287,13 @@ impl NasSection {
                 page.set_test_status(3);
             }
             NasEvent::Synced { sent, waiting } => {
-                page.set_saves_count(i32::try_from(sent).unwrap_or(i32::MAX));
-                page.set_saves_waiting(i32::try_from(waiting).unwrap_or(i32::MAX));
+                page.set_saves_count(count(sent));
+                page.set_saves_waiting(count(waiting));
                 page.set_saves_status(2);
                 self.show_states(ui);
             }
             NasEvent::Fetched(Ok(added)) => {
-                page.set_saves_count(i32::try_from(added).unwrap_or(i32::MAX));
+                page.set_saves_count(count(added));
                 page.set_saves_status(4);
                 self.show_states(ui);
             }
@@ -408,55 +320,6 @@ impl NasSection {
                 dry_run,
                 result,
             } => self.transferred(ui, &item, direction, dry_run, result),
-        }
-    }
-
-    fn transferred(
-        &mut self,
-        ui: &DesktopWindow,
-        item: &LibraryItem,
-        direction: Direction,
-        dry_run: bool,
-        result: Result<lico_core::services::TransferReport, RemoteError>,
-    ) {
-        let page = ui.global::<NasPage>();
-        // A late answer about another copy than the one shown is ignored.
-        if self.copy.as_ref() != Some(&(item.clone(), direction)) {
-            return;
-        }
-        match result {
-            Ok(report) if dry_run => {
-                if report.files == 0 {
-                    page.set_copy_stage(6);
-                } else {
-                    page.set_copy_files(i32::try_from(report.files).unwrap_or(i32::MAX));
-                    page.set_copy_kb(i32::try_from(report.bytes / 1024).unwrap_or(i32::MAX));
-                    page.set_copy_stage(2);
-                }
-            }
-            Ok(report) => {
-                tracing::info!(
-                    item = item.name,
-                    ?direction,
-                    files = report.files,
-                    "NAS copy done"
-                );
-                page.set_copy_stage(4);
-                if direction == Direction::Fetch {
-                    // A fetched game or emulator profiles change the library.
-                    let results =
-                        refresh_library(&self.services.scanners, self.services.games.as_ref());
-                    ui.set_library_refresh_failed(results.iter().any(|(_, r)| r.is_err()));
-                    self.library.borrow_mut().reload(ui);
-                }
-                // Keep the confirmation line on this item after the list is read again.
-                self.send(NasJob::Items);
-            }
-            Err(err) => {
-                page.set_copy_problem(nas_form::problem_code(err.problem));
-                page.set_copy_detail(text(&err.detail));
-                page.set_copy_stage(5);
-            }
         }
     }
 }

@@ -1,8 +1,7 @@
-//! Settings section logic: emergency exit combo <-> combo box indexes, and the validation rule
-//! (enabled combo = at least two different buttons). Pure; the store is a trait implemented by
-//! the app (config file).
+//! Emergency exit form: gamepad combo <-> combo box indexes, and the validation rule (enabled
+//! combo = at least two different buttons). Pure (no Slint, no I/O).
 
-pub use crate::nas_form::NasSettings;
+use super::EmergencyExit;
 
 /// Config names of the selectable buttons with their label (index 0 = none).
 pub const BUTTONS: [(&str, &str); 14] = [
@@ -21,44 +20,6 @@ pub const BUTTONS: [(&str, &str); 14] = [
     ("West", "X"),
     ("North", "Y"),
 ];
-
-/// Emergency exit settings as stored in `[input]`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EmergencyExit {
-    /// Gamepad buttons held together; empty = disabled.
-    pub buttons: Vec<String>,
-    pub hold_ms: u64,
-    /// Keyboard shortcut (shown, not edited here).
-    pub keyboard: String,
-}
-
-/// API keys of the online artwork sources as stored in `[metadata]` (empty = not set).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ApiKeys {
-    pub steamgriddb: String,
-    pub igdb_client_id: String,
-    pub igdb_client_secret: String,
-}
-
-/// Reads and writes lico settings (implemented by the app on `config.toml`).
-pub trait SettingsStore {
-    /// Current emergency exit settings.
-    fn emergency_exit(&self) -> EmergencyExit;
-    /// Saves the gamepad combo and hold time; the error is shown to the user.
-    fn set_emergency_exit(&self, buttons: &[String], hold_ms: u64) -> Result<(), String>;
-    /// Current artwork API keys.
-    fn api_keys(&self) -> ApiKeys;
-    /// Saves the artwork API keys (trimmed); the error is shown to the user.
-    fn set_api_keys(&self, keys: &ApiKeys) -> Result<(), String>;
-    /// Whether console mode uses the dedicated session (else on top of the desktop).
-    fn dedicated_session(&self) -> bool;
-    /// Saves the switch method; the error is shown to the user.
-    fn set_dedicated_session(&self, on: bool) -> Result<(), String>;
-    /// Current NAS settings.
-    fn nas(&self) -> NasSettings;
-    /// Saves the NAS settings; the error is shown to the user.
-    fn set_nas(&self, settings: &NasSettings) -> Result<(), String>;
-}
 
 /// What the form shows: enabled flag, three combo indexes, hold in whole seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

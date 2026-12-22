@@ -15,6 +15,11 @@ thiserror.workspace = true
 tracing.workspace = true
 ui-kit = { path = "../ui-kit" }
 
+[dev-dependencies]
+# Headless window for the wiring tests; must be the exact version of Slint.
+i-slint-backend-testing = "=1.19.1"
+lico-core = { path = "../core", features = ["testing"] }
+
 [build-dependencies]
 slint-build.workspace = true
 

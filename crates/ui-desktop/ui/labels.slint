@@ -1,6 +1,6 @@
 // Labels section: every label of the library (rename, delete everywhere) and the smart filters
 // shown as chips in console mode (create, edit, reorder, delete). State lives in the
-// `LabelPage` global, filled by Rust (labels_page.rs); validation comes from filter_form.rs.
+// `LabelPage` global, filled by Rust (`src/labels/`).
 
 import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
     ButtonKind } from "@lico-ui";
@@ -32,6 +32,8 @@ export struct TagEdit {
 }
 
 export global LabelPage {
+    // The section was shown: Rust reads labels and filters again.
+    callback shown();
     in property <[LabelRow]> labels;
     // Row being renamed / waiting for delete confirmation (-1 = none).
     in-out property <int> renaming: -1;

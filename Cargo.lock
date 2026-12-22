@@ -4819,6 +4819,7 @@ dependencies = [
 name = "ui-desktop"
 version = "0.9.0"
 dependencies = [
+ "i-slint-backend-testing",
  "input 0.9.0",
  "lico-core",
  "slint",

@@ -5,8 +5,25 @@ import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBo
 import { FormRow } from "common.slint";
 import { SwitchSettings } from "mode-switch.slint";
 
-// Settings saved separately from the emergency exit (artwork keys...).
+// Fields and actions of the section, filled by Rust (`src/settings/`). The emergency exit and
+// the artwork keys are saved separately.
 export global SettingsPage {
+    in property <string> version;
+
+    // Emergency exit. Button names shown in the combo boxes (index 0 = none).
+    in property <[string]> button-names;
+    in-out property <bool> combo-enabled;
+    in-out property <int> button-1;
+    in-out property <int> button-2;
+    in-out property <int> button-3;
+    in-out property <int> hold-seconds;
+    in property <string> keyboard-shortcut;
+    // 0 nothing, 1 saved, 2 need two different buttons, 3 save failed (see combo-detail).
+    in property <int> combo-status;
+    in property <string> combo-detail;
+    callback save-combo();
+
+    // Artwork API keys.
     in-out property <string> steamgriddb-key;
     in-out property <string> igdb-client-id;
     in-out property <string> igdb-client-secret;
@@ -17,20 +34,6 @@ export global SettingsPage {
 }
 
 export component SettingsSection inherits VerticalLayout {
-    // Button names shown in the combo boxes (index 0 = none).
-    in property <[string]> button-names;
-    in-out property <bool> combo-enabled;
-    in-out property <int> button-1;
-    in-out property <int> button-2;
-    in-out property <int> button-3;
-    in-out property <int> hold-seconds;
-    in property <string> keyboard-shortcut;
-    in property <string> version;
-    // 0 nothing, 1 saved, 2 need two different buttons, 3 save failed (see status-detail).
-    in property <int> status;
-    in property <string> status-detail;
-    callback save();
-
     spacing: Theme.space-5;
     alignment: start;
 
@@ -46,11 +49,11 @@ export component SettingsSection inherits VerticalLayout {
             wrap: word-wrap;
         }
 
-        BodyText { text: @tr("Keyboard: {}", root.keyboard-shortcut); }
+        BodyText { text: @tr("Keyboard: {}", SettingsPage.keyboard-shortcut); }
 
         CheckBox {
             text: @tr("Gamepad: hold these buttons together");
-            checked <=> root.combo-enabled;
+            checked <=> SettingsPage.combo-enabled;
         }
 
         HorizontalLayout {
@@ -58,23 +61,23 @@ export component SettingsSection inherits VerticalLayout {
             alignment: start;
 
             Choice {
-                enabled: root.combo-enabled;
-                options: root.button-names;
-                index <=> root.button-1;
+                enabled: SettingsPage.combo-enabled;
+                options: SettingsPage.button-names;
+                index <=> SettingsPage.button-1;
                 width: 150px;
             }
             BodyText { text: "+"; vertical-alignment: center; }
             Choice {
-                enabled: root.combo-enabled;
-                options: root.button-names;
-                index <=> root.button-2;
+                enabled: SettingsPage.combo-enabled;
+                options: SettingsPage.button-names;
+                index <=> SettingsPage.button-2;
                 width: 150px;
             }
             BodyText { text: "+"; vertical-alignment: center; }
             Choice {
-                enabled: root.combo-enabled;
-                options: root.button-names;
-                index <=> root.button-3;
+                enabled: SettingsPage.combo-enabled;
+                options: SettingsPage.button-names;
+                index <=> SettingsPage.button-3;
                 width: 150px;
             }
         }
@@ -88,10 +91,10 @@ export component SettingsSection inherits VerticalLayout {
                 vertical-alignment: center;
             }
             Choice {
-                enabled: root.combo-enabled;
+                enabled: SettingsPage.combo-enabled;
                 options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
-                index: root.hold-seconds - 1;
-                changed(i) => { root.hold-seconds = i + 1; }
+                index: SettingsPage.hold-seconds - 1;
+                changed(i) => { SettingsPage.hold-seconds = i + 1; }
                 width: 120px;
             }
         }
@@ -102,16 +105,16 @@ export component SettingsSection inherits VerticalLayout {
 
             ActionButton {
                 text: @tr("Save");
-                clicked => { root.save(); }
+                clicked => { SettingsPage.save-combo(); }
             }
 
-            if root.status != 0: Text {
+            if SettingsPage.combo-status != 0: Text {
                 vertical-alignment: center;
                 font-size: Theme.size-body;
-                color: root.status == 1 ? Theme.success : Theme.danger;
-                text: root.status == 1 ? @tr("Saved.")
-                    : root.status == 2 ? @tr("Choose at least two different buttons.")
-                    : @tr("Could not save: {}", root.status-detail);
+                color: SettingsPage.combo-status == 1 ? Theme.success : Theme.danger;
+                text: SettingsPage.combo-status == 1 ? @tr("Saved.")
+                    : SettingsPage.combo-status == 2 ? @tr("Choose at least two different buttons.")
+                    : @tr("Could not save: {}", SettingsPage.combo-detail);
                 wrap: word-wrap;
             }
         }
@@ -157,7 +160,7 @@ export component SettingsSection inherits VerticalLayout {
 
     Panel {
         title: @tr("About");
-        BodyText { text: @tr("lico version {}", root.version); }
+        BodyText { text: @tr("lico version {}", SettingsPage.version); }
         HorizontalLayout {
             alignment: start;
             SlintAttribution { }

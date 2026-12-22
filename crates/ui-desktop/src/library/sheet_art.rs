@@ -10,7 +10,7 @@ use lico_core::services::ArtworkRepository;
 use slint::{ComponentHandle, Image};
 
 use crate::generated::{DesktopWindow, GameSheet};
-use crate::library::FilePicker;
+use crate::picker::{FilePicker, pick_path};
 
 /// Display-ready artwork of a game from local sources only (no network): built by the app.
 pub type ArtPreview = Arc<dyn Fn(&Game) -> GameArt + Send + Sync>;
@@ -20,7 +20,6 @@ const NOT_AN_IMAGE: i32 = 2;
 const NO_DIALOG: i32 = 3;
 
 /// Services of the artwork part.
-#[derive(Clone)]
 pub struct SheetArt {
     pub artwork: Arc<dyn ArtworkRepository>,
     pub preview: ArtPreview,
@@ -56,49 +55,34 @@ impl SheetArt {
     /// Opens the file dialog (on a thread), then stores the chosen image and invokes the sheet's
     /// `art-changed` callback on the UI thread.
     pub fn pick(&self, ui: &DesktopWindow, game: GameId, index: i32) {
-        let title = ui.global::<GameSheet>().get_pick_image().to_string();
-        let this = self.clone();
-        let weak = ui.as_weak();
-        let picker = Arc::clone(&self.picker);
-        let spawned = std::thread::Builder::new()
-            .name("lico-file-dialog".into())
-            .spawn(move || {
-                let result = picker.pick(&title, false, None);
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    let sheet = ui.global::<GameSheet>();
-                    match result {
-                        Ok(Some(path)) => {
-                            // Refuse files the UI cannot show (not an image, broken file).
-                            if Image::load_from_path(&path).is_err() {
-                                sheet.set_status(NOT_AN_IMAGE);
-                                return;
-                            }
-                            let art = Artwork {
-                                kind: kind(index),
-                                location: path.to_string_lossy().into_owned(),
-                            };
-                            match this.artwork.set_artwork_override(&game, &art) {
-                                Ok(()) => {
-                                    tracing::info!(game = %game, kind = ?art.kind, "artwork replaced");
-                                    sheet.invoke_art_changed();
-                                }
-                                Err(err) => {
-                                    sheet.set_status_detail(err.to_string().into());
-                                    sheet.set_status(1);
-                                }
-                            }
-                        }
-                        Ok(None) => {}
-                        Err(err) => {
-                            tracing::warn!(err, "no file dialog");
-                            sheet.set_status(NO_DIALOG);
-                        }
-                    }
-                });
-            });
-        if let Err(err) = spawned {
-            tracing::error!(%err, "cannot open the file dialog");
-        }
+        let title = ui.global::<GameSheet>().get_pick_image();
+        let artwork = Arc::clone(&self.artwork);
+        pick_path(ui, &self.picker, &title, false, None, move |ui, answer| {
+            let sheet = ui.global::<GameSheet>();
+            let Ok(path) = answer else {
+                sheet.set_status(NO_DIALOG);
+                return;
+            };
+            // Refuse files the UI cannot show (not an image, broken file).
+            if Image::load_from_path(&path).is_err() {
+                sheet.set_status(NOT_AN_IMAGE);
+                return;
+            }
+            let art = Artwork {
+                kind: kind(index),
+                location: path.to_string_lossy().into_owned(),
+            };
+            match artwork.set_artwork_override(&game, &art) {
+                Ok(()) => {
+                    tracing::info!(game = %game, kind = ?art.kind, "artwork replaced");
+                    sheet.invoke_art_changed();
+                }
+                Err(err) => {
+                    sheet.set_status_detail(err.to_string().into());
+                    sheet.set_status(1);
+                }
+            }
+        });
     }
 
     /// Back to the automatic artwork of this kind.

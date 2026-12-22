@@ -1,21 +1,22 @@
-//! Emulators section glue: profile list (install state, ROM count), template picker, editor
+//! Emulators section: profile list (install state, ROM count), template picker, editor
 //! fields <-> `EmulatorForm`, save/delete through `EmulatorProfiles`, then a library rescan so
-//! the ROMs show up at once. Rules live in `emulator_form.rs`; file dialogs run in a thread.
+//! the ROMs show up at once. Rules live in `form`.
+
+mod form;
 
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use lico_core::model::{EmulatorProfile, Installed, SourceId, rom};
-use lico_core::services::{
-    EmulatorProfiles, GameRepository, LibraryScanner, Registry, refresh_library,
-};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use lico_core::services::{EmulatorProfiles, GameRepository};
+use slint::{ComponentHandle, SharedString};
 
-use crate::emulator_form::{EmulatorForm, FormError};
+use crate::bind::{action, count, model, with_arg};
 use crate::generated::{DesktopWindow, EmulatorPage, ProfileRow, TemplateRow};
-use crate::library::{FilePicker, Library};
+use crate::library::Library;
+use crate::picker::{FilePicker, pick_path, start_dir};
+use form::{EmulatorForm, FormError};
 
 /// Tells how a profile's emulator is installed on this PC.
 pub type InstallCheck = Arc<dyn Fn(&EmulatorProfile) -> Installed + Send + Sync>;
@@ -35,7 +36,6 @@ enum Editing {
 pub struct EmulatorServices {
     pub profiles: Arc<dyn EmulatorProfiles>,
     pub games: Arc<dyn GameRepository>,
-    pub scanners: Arc<Registry<dyn LibraryScanner>>,
     pub picker: Arc<dyn FilePicker>,
     pub installed: InstallCheck,
     /// Ready-made profiles (with both a program and a Flatpak id).
@@ -72,31 +72,14 @@ impl Emulators {
         this.borrow().show_templates(ui);
         this.borrow_mut().reload(ui);
         let page = ui.global::<EmulatorPage>();
-        let weak = ui.as_weak();
-        let on = |f: fn(&mut Emulators, &DesktopWindow)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move || {
-                if let Some(ui) = weak.upgrade() {
-                    f(&mut state.borrow_mut(), &ui);
-                }
-            }
-        };
-        page.on_add(on(Emulators::add));
-        page.on_refresh(on(Emulators::rescan));
-        page.on_save(on(Emulators::save));
-        page.on_cancel(on(Emulators::cancel));
-        page.on_delete(on(Emulators::delete));
-        let on_index = |f: fn(&mut Emulators, &DesktopWindow, i32)| {
-            let (state, weak) = (Rc::clone(this), weak.clone());
-            move |i: i32| {
-                if let Some(ui) = weak.upgrade() {
-                    f(&mut state.borrow_mut(), &ui, i);
-                }
-            }
-        };
-        page.on_pick_template(on_index(Emulators::pick_template));
-        page.on_edit(on_index(Emulators::edit));
-        page.on_browse(on_index(|s, ui, field| s.browse(ui, field)));
+        page.on_add(action(this, ui, Self::add));
+        page.on_refresh(action(this, ui, Self::rescan));
+        page.on_save(action(this, ui, Self::save));
+        page.on_cancel(action(this, ui, Self::cancel));
+        page.on_delete(action(this, ui, Self::delete));
+        page.on_pick_template(with_arg(this, ui, Self::pick_template));
+        page.on_edit(with_arg(this, ui, Self::edit));
+        page.on_browse(with_arg(this, ui, |s, ui, field| s.browse(ui, field)));
     }
 
     fn show_templates(&self, ui: &DesktopWindow) {
@@ -109,8 +92,7 @@ impl Emulators {
                 installed: install_code(*installed),
             })
             .collect();
-        ui.global::<EmulatorPage>()
-            .set_templates(ModelRc::from(Rc::new(VecModel::from(rows))));
+        ui.global::<EmulatorPage>().set_templates(model(rows));
     }
 
     /// Reads the profiles again and shows them with their ROM counts.
@@ -143,10 +125,10 @@ impl Emulators {
                 platform: p.platform_name().into(),
                 enabled: p.enabled,
                 installed: install_code((self.services.installed)(p)),
-                roms: i32::try_from(roms(&p.id)).unwrap_or(i32::MAX),
+                roms: count(roms(&p.id)),
             })
             .collect();
-        page.set_profiles(ModelRc::from(Rc::new(VecModel::from(rows))));
+        page.set_profiles(model(rows));
         page.set_mode(if self.editing == Editing::Nothing {
             0
         } else {
@@ -156,11 +138,8 @@ impl Emulators {
 
     /// Rescans every source (ROM folders included) and refreshes both sections.
     fn rescan(&mut self, ui: &DesktopWindow) {
-        let results = refresh_library(&self.services.scanners, self.services.games.as_ref());
-        let failed = results.iter().any(|(_, r)| r.is_err());
+        let failed = self.library.borrow_mut().rescan(ui);
         ui.global::<EmulatorPage>().set_refresh_failed(failed);
-        ui.set_library_refresh_failed(failed);
-        self.library.borrow_mut().reload(ui);
         self.reload(ui);
     }
 
@@ -295,34 +274,20 @@ impl Emulators {
             _ => (page.get_pick_roms(), true, page.get_roms_dir()),
         };
         let start = start_dir(&current);
-        let picker = Arc::clone(&self.services.picker);
-        let weak = ui.as_weak();
-        let spawned = std::thread::Builder::new()
-            .name("lico-file-dialog".into())
-            .spawn(move || {
-                let result = picker.pick(&title, directory, start.as_deref());
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    let page = ui.global::<EmulatorPage>();
-                    match result {
-                        Ok(Some(path)) => {
-                            let text: SharedString = path.to_string_lossy().as_ref().into();
-                            match field {
-                                0 => page.set_program(text),
-                                2 => page.set_bios_dir(text),
-                                _ => page.set_roms_dir(text),
-                            }
-                        }
-                        Ok(None) => {}
-                        Err(err) => {
-                            tracing::warn!(err, "no file dialog");
-                            page.set_status(12);
-                        }
-                    }
-                });
-            });
-        if let Err(err) = spawned {
-            tracing::error!(%err, "cannot open the file dialog");
-        }
+        let picker = &self.services.picker;
+        pick_path(ui, picker, &title, directory, start, move |ui, answer| {
+            let page = ui.global::<EmulatorPage>();
+            let Ok(path) = answer else {
+                page.set_status(12);
+                return;
+            };
+            let text: SharedString = path.to_string_lossy().as_ref().into();
+            match field {
+                0 => page.set_program(text),
+                2 => page.set_bios_dir(text),
+                _ => page.set_roms_dir(text),
+            }
+        });
     }
 }
 
@@ -350,17 +315,4 @@ fn error_code(err: FormError) -> (i32, String) {
         FormError::BadSavePaths(d) => (10, d),
         FormError::Invalid(d) => (11, d),
     }
-}
-
-/// Folder the dialog opens in: the current value (or its folder) when it is an absolute path.
-fn start_dir(current: &str) -> Option<PathBuf> {
-    let path = Path::new(current.trim());
-    if !path.is_absolute() {
-        return None;
-    }
-    Some(if path.is_dir() {
-        path.to_path_buf()
-    } else {
-        path.parent().unwrap_or(path).to_path_buf()
-    })
 }
