@@ -42,7 +42,7 @@ gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Ent
 - Native / store-less: command + environment, optional Wine/Proton.
 
 ## Saves
-Two coexisting locators: Ludusavi manifest (automatic) and user-defined/corrected paths (manual wins). Emulators: paths in their profile. Saves are versioned.
+Two coexisting locators: Ludusavi manifest (automatic) and user-defined/corrected paths (manual wins). Emulators: paths in their profile. Saves are versioned. Manifest: weekly download to `~/.cache/lico/ludusavi`, streamed parse (`saphyr-parser`), rules per game stored in the DB and resolved at use time through `PlacesProvider` (D039). Versions: `tar.gz` per snapshot (`tar` + `flate2`) in `<data>/lico/save-versions`, before/after each game launched by lico, last 10 kept (D040).
 
 ## NAS
 Trait `RemoteStorage`; first backend rsync over SSH (differential). SMB/rclone later. Used for saves, store-less games, emulators, ROMs.

@@ -203,17 +203,19 @@ Result: desktop sidebar button *Passer en mode console* → confirmation (warns 
 ## Phase 5 — Saves and NAS
 
 ### 20 — Save location
-Status: TODO · Depends: 05, 12, 13 · Read: `stack.md`
+Status: DONE · Depends: 05, 12, 13 · Read: `stack.md`
 - Download/cache/parse the Ludusavi manifest (update periodically, not at every start); resolve paths (Wine prefixes, Steam userdata, Proton compatdata).
 - Manual paths per game (override automatic); emulator save paths from profiles.
 - Desktop UI: view/correct save locations.
 Done when: resolution tests on fixtures.
+Result: `saves` crate: streamed Ludusavi manifest parse (53k entries, ~0.3 s, ~45 MB peak while parsing, ~6 MB kept after), match by Steam/GOG id then normalized title/alias, rules stored per game (`manifest_saves`, schema v3), weekly background update thread (`[saves]` config). Resolution (`resolve`, `glob`): Linux paths always, Windows paths inside the game's Wine/Proton prefix (`launchers::StorePlaces`: Steam compatdata/userdata, Heroic prefixes, lico's own prefixes), case-insensitive globs there. Locators: manual (DB, wins), emulator profiles (`{rom_name}`/`{rom_dir}`), manifest. Desktop *Sauvegardes* section: search, locations with origin (files of one folder grouped), add folder/file (first correction starts from what was found), *Revenir en automatique*. Checked 2026-12-22 by the agent on this PC's Steam library (temporary XDG dirs): manifest downloaded, Clair Obscur saves found in its Proton prefix, BG3 Steam userdata, screenshots of the section. Real games of other stores and the look → `manual-tests.md`.
 
 ### 21 — Save versioning
-Status: TODO · Depends: 20 · Read: `stack.md`
+Status: DONE · Depends: 20 · Read: `stack.md`
 - Snapshot saves (compressed archive + metadata) before launch and after game end; retention policy (config); restore with confirmation (backup of current state first).
 - Console: restore from game page. Desktop: browse versions.
 Done when: snapshot/restore/retention tests.
+Result: `saves::Versioner`: `tar.gz` of all save locations (saves + config tags, user choice) before launch and after game end through `GameHooks` on the supervisor (not in demo); skipped when the files fingerprint equals the newest version; size limit `max_version_mb` (500); keep `keep_versions` (10, user choice). Restore: current state versioned first, archive unpacked into a sibling staging folder then swapped in. Console: game page X → *Versions des sauvegardes* panel → A → confirmation (Cancel focused) → restore (refused while that game runs). Desktop: versions in the *Sauvegardes* game view (make one now, restore, delete with inline confirmation). Checked 2026-12-22 by the agent: test game with a manual save folder → before/after versions made, restore from the console with the virtual pad put the old file back; desktop *Faire une version maintenant* on Clair Obscur (67 KB, contents checked), second click = unchanged, delete. Real game restore and look → `manual-tests.md`.
 
 ### 22 — NAS backend (rsync/SSH)
 Status: TODO · Depends: 04 · Read: `stack.md`

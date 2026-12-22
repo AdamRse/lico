@@ -41,3 +41,10 @@ Uninstall afterwards if wanted: `sudo sh $T/install.sh --uninstall`.
 2. **Same in the dedicated session** (after step 18's install; logs the user out): switch with the desktop button (item 3), start a game, Guide → menu over the game, B → game back, Guide → *Quitter le jeu*. Steam's Guide option must be off (Steam also runs inside gamescope).
 3. **Desktop button**: `lico --mode desktop` → sidebar *Passer en mode console* → the confirmation says applications will close (dedicated session) → *Basculer*: Plasma closes and the console starts. With *Par-dessus le bureau* chosen in *Paramètres*, the message says apps stay open and the console opens fullscreen over the desktop.
 4. **Look and wording**: console *Paramètres* (switch method line, Steam hint) and the desktop confirmation and *Mode console* settings panel.
+
+## Steps 20–21 — Save locations and versions
+Use a temporary config first (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`, enable `[sources.steam]`/`[sources.heroic]` in its `config.toml`).
+1. **Locations of real games**: `cargo run -p app -- --mode desktop`, wait ~30 s (manifest download, log `save rules matched`), *Sauvegardes*: for 3–4 played games (a Steam/Proton one, a native one, a Heroic one, an emulator ROM if a profile has save paths) the listed folders really hold their saves. If one is wrong: *Ajouter un dossier* with the right one, remove the wrong one, then *Revenir en automatique*.
+2. **Restore on a real game**: in console (`cargo run -p app -- --windowed --mode console`), play a game a few minutes and save in-game, quit; page of the game → X → restore *Avant la partie* → start the game: the in-game save is the older one. Restore the newest *Après la partie* to get it back.
+3. **Look and wording**: the console *Versions des sauvegardes* panel and confirmation, the desktop *Sauvegardes* list and game view.
+
