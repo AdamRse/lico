@@ -1,7 +1,7 @@
 //! Screens through KDE's `kscreen-doctor`: JSON list → `Screen`s, and the arguments that apply a
 //! console layout or put a saved one back. Pure (text in, text out); `setup` runs the commands.
 
-use lico_core::model::setup::{Screen, ScreenMode, ScreenTarget, mhz};
+use lico_core::model::setup::{Screen, ScreenMode, ScreenTarget, main_screen, mhz};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -136,9 +136,71 @@ pub fn saved_targets(saved: &[SavedScreen], now: &[Screen]) -> Option<Vec<Screen
     (!targets.is_empty()).then_some(targets)
 }
 
-/// `kscreen-doctor` arguments turning on `targets` and turning off every other plugged screen.
-/// `json` is the current list (mode ids).
-pub fn arguments(json: &str, now: &[Screen], targets: &[ScreenTarget]) -> Vec<String> {
+/// One `kscreen-doctor` call and the plugs that must be on once it is done.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Step {
+    pub args: Vec<String>,
+    pub on: Vec<String>,
+}
+
+/// Calls turning on `targets` and turning off every other plugged screen. `json` is the current
+/// list (mode ids).
+///
+/// NVIDIA/KWin leave a newly lit screen black when the desktop's main screen goes off with or
+/// after it. So when another lit screen can bridge the gap: main screen off, new screens on,
+/// then the rest off. Otherwise everything at once.
+pub fn steps(json: &str, now: &[Screen], targets: &[ScreenTarget]) -> Vec<Step> {
+    let wanted = |s: &Screen| targets.iter().any(|t| t.connector == s.connector);
+    let off = |s: &&Screen| format!("output.{}.disable", s.connector);
+    let names = |list: &[&Screen]| list.iter().map(|s| s.connector.clone()).collect::<Vec<_>>();
+    let all: Vec<String> = targets.iter().map(|t| t.connector.clone()).collect();
+    let mut set = target_arguments(json, targets);
+
+    let lights_one = now.iter().any(|s| !s.enabled && wanted(s));
+    let main = main_screen(now).filter(|m| lights_one && !wanted(m));
+    let bridge: Vec<&Screen> = now
+        .iter()
+        .filter(|s| s.enabled && main.is_some_and(|m| m.connector != s.connector))
+        .collect();
+    let Some(main) = main.filter(|_| !bridge.is_empty()) else {
+        set.extend(now.iter().filter(|s| !wanted(s)).map(|s| off(&s)));
+        return vec![Step { args: set, on: all }];
+    };
+
+    let leaving: Vec<&Screen> = bridge.iter().filter(|s| !wanted(s)).copied().collect();
+    // Out of the way of the new layout until they go off.
+    let mut x = targets.iter().map(right_edge).max().unwrap_or(0);
+    for s in &leaving {
+        set.push(format!("output.{}.position.{x},0", s.connector));
+        x += s.mode.map_or(0, |m| pixels(m.width.max(m.height)));
+    }
+    let mut lit = all.clone();
+    lit.extend(names(&leaving));
+    let mut steps = vec![
+        Step {
+            args: vec![off(&main)],
+            on: names(&bridge),
+        },
+        Step { args: set, on: lit },
+    ];
+    if !leaving.is_empty() {
+        steps.push(Step {
+            args: leaving.iter().map(off).collect(),
+            on: all,
+        });
+    }
+    steps
+}
+
+fn pixels(side: u32) -> i32 {
+    i32::try_from(side).unwrap_or(0)
+}
+
+fn right_edge(target: &ScreenTarget) -> i32 {
+    target.x + target.mode.map_or(0, |m| pixels(m.width.max(m.height)))
+}
+
+fn target_arguments(json: &str, targets: &[ScreenTarget]) -> Vec<String> {
     let mut args = Vec::new();
     for t in targets {
         let name = &t.connector;
@@ -151,16 +213,10 @@ pub fn arguments(json: &str, now: &[Screen], targets: &[ScreenTarget]) -> Vec<St
             args.push(format!("output.{name}.priority.{}", t.priority));
         }
     }
-    for s in now {
-        if !targets.iter().any(|t| t.connector == s.connector) {
-            args.push(format!("output.{}.disable", s.connector));
-        }
-    }
     args
 }
 
-/// Whether exactly the screens of `targets` are on.
-pub fn applied(now: &[Screen], targets: &[ScreenTarget]) -> bool {
-    now.iter()
-        .all(|s| s.enabled == targets.iter().any(|t| t.connector == s.connector))
+/// Whether exactly the screens on plugs `on` are on.
+pub fn applied(now: &[Screen], on: &[String]) -> bool {
+    now.iter().all(|s| s.enabled == on.contains(&s.connector))
 }

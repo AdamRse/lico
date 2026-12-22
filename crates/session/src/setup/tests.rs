@@ -30,6 +30,8 @@ struct Pc {
     profile: String,
     default_sink: String,
     volumes: BTreeMap<String, (bool, u32)>,
+    /// The TV shows a picture: lost when the main screen goes off with or after it.
+    picture: bool,
     /// Screen changes are accepted but not done.
     stuck: bool,
 }
@@ -51,6 +53,7 @@ impl Pc {
                 (TV_SINK.into(), (true, 10)),
             ]
             .into(),
+            picture: false,
             stuck: false,
         }
     }
@@ -110,6 +113,7 @@ impl Pc {
     }
 
     fn kscreen(&mut self, args: &[&str]) {
+        let main_was_on = self.screens["HDMI-A-3"].0;
         for arg in args.iter().filter(|_| !self.stuck) {
             let parts: Vec<&str> = arg.splitn(4, '.').collect();
             let screen = self.screens.get_mut(parts[1]).unwrap();
@@ -122,6 +126,11 @@ impl Pc {
                 other => panic!("unknown setting {other:?}"),
             }
         }
+        assert!(self.screens.values().any(|s| s.0), "no screen left on");
+        let tv = self.screens.get("DP-3").is_some_and(|s| s.0);
+        let main_went_off = main_was_on && !self.screens["HDMI-A-3"].0;
+        self.picture =
+            tv && !main_went_off && (self.picture || args.contains(&"output.DP-3.enable"));
     }
 
     fn pactl(&mut self, args: &[&str]) {
@@ -224,6 +233,7 @@ fn tv_alone_with_its_sound_then_everything_back() {
         let pc = b.pc.lock().unwrap();
         let on: Vec<_> = pc.screens.iter().filter(|(_, s)| s.0).collect();
         assert_eq!(on.len(), 1);
+        assert!(pc.picture, "main screen off before the TV is on");
         assert_eq!(pc.screens["DP-3"], (true, "23".into(), 0, 1), "smooth mode");
         assert_eq!(pc.default_sink, TV_SINK);
         assert_eq!(pc.volumes[TV_SINK], (false, 65_536));
@@ -235,6 +245,30 @@ fn tv_alone_with_its_sound_then_everything_back() {
     assert_eq!(*b.pc.lock().unwrap(), wanted);
     assert!(!b.setup.file.exists());
     b.setup.restore().unwrap();
+}
+
+#[test]
+fn without_a_bridge_screen_everything_changes_at_once() {
+    let b = bench();
+    b.pc.lock().unwrap().screens.get_mut("DP-2").unwrap().0 = false;
+    let (json, now) = b.setup.read_screens().unwrap();
+    let targets = tv().layout(&now).unwrap();
+    let steps = screens::steps(&json, &now, &targets);
+    assert_eq!(steps.len(), 1);
+    assert_eq!(steps[0].on, ["DP-3"]);
+    b.setup.enter(&tv()).unwrap();
+}
+
+#[test]
+fn a_side_screen_that_stays_on_is_the_bridge() {
+    let b = bench();
+    let wanted = ConsoleSetup {
+        screens: vec!["DP-3".into(), "DP-2".into()],
+        ..tv()
+    };
+    b.setup.enter(&wanted).unwrap();
+    let pc = b.pc.lock().unwrap();
+    assert!(pc.picture && pc.screens["DP-2"].0 && !pc.screens["HDMI-A-3"].0);
 }
 
 #[test]

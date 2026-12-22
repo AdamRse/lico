@@ -29,6 +29,8 @@ use sound::{Card, SavedSound, ScreenSound, Sink};
 
 /// Checks after a change: a TV takes a few seconds to announce its sound.
 const STEP: Duration = Duration::from_millis(250);
+/// Pauses between the calls of a screen change, as checked on a real TV (see `screens::steps`).
+const SETTLE: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(2)];
 const SCREEN_STEPS: u32 = 12;
 const SOUND_STEPS: u32 = 60;
 const RESTORE_STEPS: u32 = 12;
@@ -183,15 +185,24 @@ impl DesktopSetup {
         now: &[Screen],
         targets: &[ScreenTarget],
     ) -> CoreResult<()> {
-        let args = screens::arguments(json, now, targets);
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        for (i, step) in screens::steps(json, now, targets).iter().enumerate() {
+            if let Some(pause) = i.checked_sub(1).and_then(|i| SETTLE.get(i)) {
+                (self.sleep)(*pause);
+            }
+            self.apply_step(step)?;
+        }
+        Ok(())
+    }
+
+    fn apply_step(&self, step: &screens::Step) -> CoreResult<()> {
+        let args: Vec<&str> = step.args.iter().map(String::as_str).collect();
         tracing::info!(?args, "changing the screens");
         self.runner
             .run(screens::PROGRAM, &args)
             .map_err(|e| failed("cannot change the screens", e))?;
         // kscreen-doctor ends well even when the change is refused.
         for _ in 0..SCREEN_STEPS {
-            if screens::applied(&self.read_screens()?.1, targets) {
+            if screens::applied(&self.read_screens()?.1, &step.on) {
                 return Ok(());
             }
             (self.sleep)(STEP);

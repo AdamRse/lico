@@ -32,8 +32,9 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 1. **Look and wording**: console *Paramètres* (switch method line, Steam hint) and the desktop confirmation and *Mode console* settings panel.
 
 ## Screens and sound in console mode
-Checked by the agent on 2026-12-22 on top of the desktop (TV alone, crash, two screens, test button). Still to do, with the new version installed (`sudo`):
-1. **Dedicated session**: *Écrans et son* → tick, *Enregistrer*; *Paramètres* → *Session dédiée*; *Passer en mode console*. Expected: only the TV is on, in 1080p 60 Hz, sound on the TV; back on the desktop: three screens, analog sound. `~/.local/state/lico/session.log` shows `-O DP-3 -W 1920 -H 1080 -r 60`.
+Checked by the agent on 2026-12-22 on top of the desktop (TV alone, crash, two screens, test button), but only from the PC's side: a black TV cannot be seen from there (D052). Still to do, with the new version installed (`sudo`):
+0. **Picture on the TV** after D052 (no install needed): `cargo run -p app -- --mode desktop` → *Écrans et son* → 10-second test, then *Passer en mode console*. Expected: lico on the TV after about 5 s, the other screens off, then the desktop back.
+1. **Dedicated session**: *Écrans et son* → tick, *Enregistrer*; *Paramètres* → *Session dédiée*; *Passer en mode console*. Expected: only the TV is on **with a picture** (gamescope lights it alone, which may hit D052), in 1080p 60 Hz, sound on the TV; back on the desktop: three screens, analog sound. `~/.local/state/lico/session.log` shows `-O DP-3 -W 1920 -H 1080 -r 60`.
 2. **Power off from the console** (on top of the desktop): at the next start the three screens are on, not the TV.
 3. **By ear**: a game's sound really comes out of the TV. Look and wording of the section.
 

@@ -27,3 +27,10 @@ With `-e`, gamescope shows only the window Steam designates (app id atoms); lico
 - **Automatic resolution** = largest with at least 50 Hz: the user's TV prefers 4096x2160 at 24 Hz. Main screen unplugged → screens unchanged, never a black PC.
 - Several screens on: a KWin script moves new windows to the main one (KWin follows the mouse).
 - Resources: one sleeping process during console mode, one short thread for the sound (up to 15 s); no new dependency in the tree.
+
+## D052 — Turning the TV on in three calls (2026-12-22, user report)
+One `kscreen-doctor` call (TV on, the rest off) left the TV black although KWin and `/sys/class/drm` said it was on, a client drew at 60 fps and screenshots were right: **only eyes on the TV can tell**. Tried with the user (NVIDIA 620.73.04, KWin 6.7.5, RTX 3060 Ti, main screen on HDMI, TV on DP-3):
+- Black: main screen turned off with the TV coming on, or after it (all at once, one by one, 4K, another screen kept on).
+- Picture: main screen turned off *before* the TV comes on, another screen staying lit meanwhile; that one can go off afterwards.
+
+So `screens::steps`: main off → new screens on → the rest off, with the pauses that were tested (`SETTLE`, about 5 s in all). With no other lit screen to bridge (two-screen PC) it stays a single call, untested on such a PC. Unknown: the cause in the driver/KWin, and whether what matters is "main screen", its HDMI plug or its display head. Rejected: keeping a dimmed screen on (the user wants the others off). KWin's "couldn't parse EDID" about this TV is harmless (there since July).
