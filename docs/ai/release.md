@@ -14,4 +14,5 @@
 - `.tar.gz` (`lico`, `install.sh`, `lico.desktop`, `lico.svg`, udev rule, `session/`, README, LICENSE) + `packaging/install.sh` for other distros: installs/upgrades in place (atomic binary swap, menu entry with the full binary path), `--uninstall`, prefix `/usr/local` as root else `~/.local`, `--prefix DIR` to force. As root it also installs the udev rule (`/usr/lib/udev/rules.d`) and the dedicated session (`packaging/session/`: session file, `<prefix>/lib/lico/lico-session{,-helper}`, polkit policy, autostart cleanup; paths rewritten for the prefix).
 - `.deb` dependencies: `$auto` + `curl` (artwork); recommends `gamescope`, `pkexec | policykit-1` (dedicated session).
 - Build both locally: `scripts/package.sh` (needs `cargo install cargo-deb`) → `dist/`.
+- `scripts/update-local.sh`: installs the local build over the installed `.deb` and restarts lico (documented in `DEVELOPMENT.md`).
 - No Flatpak.

@@ -8,3 +8,6 @@ Chosen by the user: code freely reusable except for commercial purposes. Not OSI
 
 ## D044 — Packaging: icon, udev rule, app id (2026-12-22, step 24)
 One scalable SVG icon (gamepad in the Nocturne gradient, no PNG sizes: KDE and GNOME render SVG). Both UIs set the Wayland app id `lico` (`ui_kit::set_app_id`) so the task bar finds `lico.desktop`. The udev rule goes to `/usr/lib/udev/rules.d` with both installers; it must sort before `73-seat-late.rules`, which applies `uaccess`. Maintainer scripts only reload udev and remove lico's own SDDM drop-in; menu and icon caches are left to dpkg triggers. The manual crash test kills lico from a system timer (`systemd-run`), and the failed-start test uses an invalid `GAMESCOPE_ARGS`: hiding gamescope would only select the fallback.
+
+## D062 — Local update script (2026-12-23, I07)
+`scripts/update-local.sh` installs with `apt-get install --reinstall ./x.deb` (same version accepted, new dependencies installed; `dpkg -i` would not fetch them). lico is stopped only once the new version is installed, so a failed build or install changes nothing. A game = a child process of the installed console (`systemd-run --scope` becomes the game) or a Steam `reaper`; checked before the build, before the install and before the restart. The helper is stopped by a signal: `--replace` only waits for the old one, it does not stop it.

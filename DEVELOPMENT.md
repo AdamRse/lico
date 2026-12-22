@@ -13,7 +13,10 @@ cargo run -p app -- --windowed --mode console --demo   # mode console avec de fa
 cargo run -p input --example pad_monitor               # affiche chaque action de la manette
 scripts/check.sh                                       # formatage, clippy et tests
 scripts/package.sh                                     # paquets .deb et .tar.gz dans dist/
+scripts/update-local.sh                                # remplace le lico installé par cette version
 ```
+
+`scripts/update-local.sh` compile, installe le paquet `.deb` par-dessus la version en place (même si le numéro n'a pas changé) et relance lico comme il tournait. Réglages, bibliothèque et sauvegardes ne sont pas touchés. Le mot de passe n'est demandé que pour l'installation. Le script refuse de continuer si un jeu est lancé. Il lui faut `cargo install cargo-deb` et un lico déjà installé par son paquet `.deb`.
 
 ## Interface
 
