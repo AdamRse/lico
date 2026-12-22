@@ -4,7 +4,6 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "@lico-ui";
 import { Sidebar, SectionItem } from "sidebar.slint";
-import { Placeholder } from "placeholder.slint";
 import { SettingsSection, SettingsPage } from "settings.slint";
 import { LibrarySection, GameRow, Labels } from "library.slint";
 import { EmulatorsSection, EmulatorPage, ProfileRow, TemplateRow } from "emulators.slint";
@@ -12,9 +11,11 @@ import { LabelsSection, LabelPage, LabelRow, FilterRow, TagEdit, TagText } from 
 import { GameSheet, SheetLabel } from "game-sheet.slint";
 import { ModeSwitch, SwitchDialog } from "mode-switch.slint";
 import { SavesSection, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow } from "saves.slint";
+import { NasSection, NasPage, NasGameRow, NasItemRow } from "nas.slint";
 
 export { SettingsPage, GameRow, Labels, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
-    TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow }
+    TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow,
+    NasPage, NasGameRow, NasItemRow }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -31,6 +32,7 @@ export component DesktopWindow inherits Window {
     changed section => {
         root.section-changed(self.section);
         if self.section == 3 { SavePage.shown(); }
+        if self.section == 4 { NasPage.shown(); }
     }
     in property <string> version;
 
@@ -130,10 +132,7 @@ export component DesktopWindow inherits Window {
                 if root.section == 1: LabelsSection { }
                 if root.section == 2: EmulatorsSection { }
                 if root.section == 3: SavesSection { }
-                if root.section == 4: Placeholder {
-                    title: @tr("NAS");
-                    description: @tr("Copy saves, store-less games, emulators and ROMs to your NAS and keep them in sync.");
-                }
+                if root.section == 4: NasSection { }
                 if root.section == 5: SettingsSection {
                     button-names: root.button-names;
                     combo-enabled <=> root.combo-enabled;

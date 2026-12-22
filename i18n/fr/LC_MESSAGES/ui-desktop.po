@@ -12,25 +12,25 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:88
+#: crates/ui-desktop/ui/desktop.slint:90
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:90
+#: crates/ui-desktop/ui/desktop.slint:92
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:91 crates/ui-desktop/ui/saves.slint:244
+#: crates/ui-desktop/ui/desktop.slint:93 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:93 crates/ui-desktop/ui/nas.slint:205
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:92
-#: crates/ui-desktop/ui/desktop.slint:92
+#: crates/ui-desktop/ui/desktop.slint:94 crates/ui-desktop/ui/nas.slint:382
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:93
-#: crates/ui-desktop/ui/desktop.slint:93
+#: crates/ui-desktop/ui/desktop.slint:95
+#: crates/ui-desktop/ui/desktop.slint:95
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -44,7 +44,6 @@ msgstr ""
 msgid "Find, version and restore the saves of your games."
 msgstr "Retrouver, versionner et restaurer les sauvegardes de tes jeux."
 
-#: crates/ui-desktop/ui/desktop.slint:135
 msgid ""
 "Copy saves, store-less games, emulators and ROMs to your NAS and keep them "
 "in sync."
@@ -60,7 +59,6 @@ msgstr "Bibliothèque ({})"
 msgid "No games yet."
 msgstr "Aucun jeu pour l'instant."
 
-#: crates/ui-desktop/ui/placeholder.slint:20
 msgid "This section arrives in a later version of lico."
 msgstr "Cette section arrive dans une prochaine version de lico."
 
@@ -90,14 +88,14 @@ msgstr "Durée d'appui (secondes)"
 
 #: crates/ui-desktop/ui/emulators.slint:189
 #: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115 crates/ui-desktop/ui/settings.slint:104
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:115 crates/ui-desktop/ui/settings.slint:104
 msgid "Save"
 msgstr "Enregistrer"
 
 #: crates/ui-desktop/ui/mode-switch.slint:67
-#: crates/ui-desktop/ui/mode-switch.slint:67
-#: crates/ui-desktop/ui/mode-switch.slint:67
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:112
+#: crates/ui-desktop/ui/mode-switch.slint:67 crates/ui-desktop/ui/settings.slint:112
 msgid "Saved."
 msgstr "Enregistré."
 
@@ -108,9 +106,9 @@ msgstr "Choisis au moins deux boutons différents."
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107 crates/ui-desktop/ui/nas.slint:193
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:107 crates/ui-desktop/ui/nas.slint:193
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
@@ -129,7 +127,8 @@ msgstr "Confirmer"
 #: crates/ui-desktop/ui/emulators.slint:97
 #: crates/ui-desktop/ui/emulators.slint:97
 #: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225
-#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225 crates/ui-kit/ui/dialog.slint:13
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225 crates/ui-desktop/ui/nas.slint:293
+#: crates/ui-desktop/ui/emulators.slint:97 crates/ui-desktop/ui/labels.slint:225 crates/ui-desktop/ui/nas.slint:293
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -204,6 +203,7 @@ msgstr "/chemin/vers/le/jeu ou C:/.../jeu.exe"
 #: crates/ui-desktop/ui/emulators.slint:124
 #: crates/ui-desktop/ui/emulators.slint:124
 #: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76
+#: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76 crates/ui-desktop/ui/library.slint:90
 #: crates/ui-desktop/ui/emulators.slint:124 crates/ui-desktop/ui/library.slint:76 crates/ui-desktop/ui/library.slint:90
 msgid "Browse…"
 msgstr "Parcourir…"
@@ -527,8 +527,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:89
-#: crates/ui-desktop/ui/desktop.slint:89
+#: crates/ui-desktop/ui/desktop.slint:91
+#: crates/ui-desktop/ui/desktop.slint:91
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -896,11 +896,11 @@ msgstr "Avant une restauration"
 msgid "Made by hand"
 msgstr "Faite à la main"
 
-#: crates/ui-desktop/ui/saves.slint:83
+#: crates/ui-desktop/ui/nas.slint:105 crates/ui-desktop/ui/saves.slint:83
 msgid "{} KB"
 msgstr "{} Ko"
 
-#: crates/ui-desktop/ui/saves.slint:84
+#: crates/ui-desktop/ui/nas.slint:106 crates/ui-desktop/ui/saves.slint:84
 msgid "{} MB"
 msgstr "{} Mo"
 
@@ -956,7 +956,7 @@ msgstr "Version supprimée."
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-desktop/ui/saves.slint:102
+#: crates/ui-desktop/ui/nas.slint:192 crates/ui-desktop/ui/saves.slint:102
 msgid "No file dialog available: {}"
 msgstr "Aucune fenêtre de choix de fichier disponible : {}"
 
@@ -1063,3 +1063,323 @@ msgstr "Dossier BIOS"
 #: crates/ui-desktop/ui/emulators.slint:157
 msgid "Optional: BIOS/firmware files, copied to the NAS on demand"
 msgstr "Facultatif : fichiers BIOS/firmware, copiés sur le NAS à la demande"
+
+#: crates/ui-desktop/ui/nas.slint:75
+msgid "Choose the SSH private key"
+msgstr "Choisir la clé SSH privée"
+
+#: crates/ui-desktop/ui/nas.slint:94
+msgid "The NAS does not answer: is it on and on the network? Check the address."
+msgstr "Le NAS ne répond pas : est-il allumé et sur le réseau ? Vérifie l'adresse."
+
+#: crates/ui-desktop/ui/nas.slint:95
+msgid ""
+"The NAS refused the login: the SSH key is not accepted (see the help above)."
+msgstr "Le NAS a refusé la connexion : la clé SSH n'est pas acceptée (voir l'aide plus haut)."
+
+#: crates/ui-desktop/ui/nas.slint:96
+msgid ""
+"The NAS identity changed since the last connection. If you did not reinstall "
+"it, someone may be impersonating it. Otherwise remove its line from ~/.ssh/"
+"known_hosts."
+msgstr "L'identité du NAS a changé depuis la dernière connexion. Si tu ne l'as pas réinstallé, quelqu'un se fait peut-être passer pour lui. Sinon, supprime sa ligne dans ~/.ssh/known_hosts."
+
+#: crates/ui-desktop/ui/nas.slint:97
+msgid ""
+"rsync is missing or disabled on the NAS (Synology: enable the rsync service "
+"in File Services)."
+msgstr "rsync est absent ou désactivé sur le NAS (Synology : active le service rsync dans Services de fichiers)."
+
+#: crates/ui-desktop/ui/nas.slint:98
+msgid "Not enough space (on the NAS or on this PC)."
+msgstr "Pas assez de place (sur le NAS ou sur ce PC)."
+
+#: crates/ui-desktop/ui/nas.slint:99
+msgid "A file of this PC could not be read or written: {}"
+msgstr "Un fichier de ce PC n'a pas pu être lu ou écrit : {}"
+
+#: crates/ui-desktop/ui/nas.slint:100
+msgid "The NAS is not set up: fill in and save the connection first."
+msgstr "Le NAS n'est pas configuré : remplis et enregistre d'abord la connexion."
+
+#: crates/ui-desktop/ui/nas.slint:101
+msgid "It failed: {}"
+msgstr "Échec : {}"
+
+#: crates/ui-desktop/ui/nas.slint:107
+msgid "{} GB"
+msgstr "{} Go"
+
+#: crates/ui-desktop/ui/nas.slint:111
+msgid "Store-less game"
+msgstr "Jeu sans boutique"
+
+#: crates/ui-desktop/ui/nas.slint:112
+msgid "ROMs"
+msgstr "ROMs"
+
+#: crates/ui-desktop/ui/nas.slint:113
+msgid "Emulator profiles"
+msgstr "Profils d'émulateurs"
+
+#: crates/ui-desktop/ui/nas.slint:114
+msgid "BIOS"
+msgstr "BIOS"
+
+#: crates/ui-desktop/ui/nas.slint:118
+msgid "On this PC and on the NAS"
+msgstr "Sur ce PC et sur le NAS"
+
+#: crates/ui-desktop/ui/nas.slint:119
+msgid "Only on this PC"
+msgstr "Seulement sur ce PC"
+
+#: crates/ui-desktop/ui/nas.slint:120
+msgid "Only on the NAS"
+msgstr "Seulement sur le NAS"
+
+#: crates/ui-desktop/ui/nas.slint:134
+msgid "Connection"
+msgstr "Connexion"
+
+#: crates/ui-desktop/ui/nas.slint:137
+msgid ""
+"lico copies with rsync over SSH and logs in with an SSH key, never a "
+"password. If ssh <host> already works in a terminal without asking anything, "
+"lico works too. Otherwise create a key once with ssh-keygen, then copy it to "
+"the NAS with ssh-copy-id <user>@<host>."
+msgstr "lico copie avec rsync par SSH et se connecte avec une clé SSH, jamais un mot de passe. Si ssh <hôte> marche déjà dans un terminal sans rien demander, lico marche aussi. Sinon, crée une clé une fois avec ssh-keygen, puis copie-la sur le NAS avec ssh-copy-id <utilisateur>@<hôte>."
+
+#: crates/ui-desktop/ui/nas.slint:140
+msgid "Use a NAS"
+msgstr "Utiliser un NAS"
+
+#: crates/ui-desktop/ui/nas.slint:144
+msgid "Address"
+msgstr "Adresse"
+
+#: crates/ui-desktop/ui/nas.slint:145
+msgid "Name, IP address or alias from ~/.ssh/config (e.g. din)"
+msgstr "Nom, adresse IP ou alias de ~/.ssh/config (ex. din)"
+
+#: crates/ui-desktop/ui/nas.slint:148
+msgid "Port"
+msgstr "Port"
+
+#: crates/ui-desktop/ui/nas.slint:149
+msgid "Empty: usual SSH port or the one of ~/.ssh/config"
+msgstr "Vide : port SSH habituel ou celui de ~/.ssh/config"
+
+#: crates/ui-desktop/ui/nas.slint:152
+msgid "User"
+msgstr "Utilisateur"
+
+#: crates/ui-desktop/ui/nas.slint:153
+msgid "Empty: same as on this PC or from ~/.ssh/config"
+msgstr "Vide : le même que sur ce PC ou celui de ~/.ssh/config"
+
+#: crates/ui-desktop/ui/nas.slint:156
+msgid "SSH key"
+msgstr "Clé SSH"
+
+#: crates/ui-desktop/ui/nas.slint:157
+msgid "Empty: your usual SSH keys"
+msgstr "Vide : tes clés SSH habituelles"
+
+#: crates/ui-desktop/ui/nas.slint:161
+msgid "Saves folder"
+msgstr "Dossier des sauvegardes"
+
+#: crates/ui-desktop/ui/nas.slint:162
+msgid "On the NAS, inside your home if it does not start with /"
+msgstr "Sur le NAS, dans ton dossier personnel s'il ne commence pas par /"
+
+#: crates/ui-desktop/ui/nas.slint:165
+msgid "Shared folder"
+msgstr "Dossier commun"
+
+#: crates/ui-desktop/ui/nas.slint:166
+msgid ""
+"Games, ROMs and emulators on the NAS, e.g. /volume1/games (empty: not used)"
+msgstr "Jeux, ROMs et émulateurs sur le NAS, ex. /volume1/jeux (vide : non utilisé)"
+
+#: crates/ui-desktop/ui/nas.slint:169
+msgid "Games fetched to"
+msgstr "Jeux récupérés dans"
+
+#: crates/ui-desktop/ui/nas.slint:170
+msgid "Folder of this PC for store-less games fetched from the NAS"
+msgstr "Dossier de ce PC pour les jeux sans boutique récupérés du NAS"
+
+#: crates/ui-desktop/ui/nas.slint:180
+msgid "Save and test the connection"
+msgstr "Enregistrer et tester la connexion"
+
+#: crates/ui-desktop/ui/nas.slint:190
+msgid "Fill in the NAS address."
+msgstr "Indique l'adresse du NAS."
+
+#: crates/ui-desktop/ui/nas.slint:191
+msgid "The port is a number between 1 and 65535 (or empty)."
+msgstr "Le port est un nombre entre 1 et 65535 (ou vide)."
+
+#: crates/ui-desktop/ui/nas.slint:198
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: crates/ui-desktop/ui/nas.slint:199
+msgid "Connection works."
+msgstr "La connexion fonctionne."
+
+#: crates/ui-desktop/ui/nas.slint:208
+msgid ""
+"After each game, lico sends the new save versions to the NAS (kept there "
+"even when they are removed from this PC, the oldest are deleted beyond a "
+"limit). If the NAS is off, they wait and are sent at the next start of lico "
+"or with the button below."
+msgstr "Après chaque partie, lico envoie les nouvelles versions des sauvegardes sur le NAS (elles y restent même quand ce PC les supprime ; les plus anciennes sont effacées au-delà d'une limite). Si le NAS est éteint, elles attendent et partent au prochain démarrage de lico ou avec le bouton ci-dessous."
+
+#: crates/ui-desktop/ui/nas.slint:212
+msgid "{n} game up to date"
+msgid_plural "{n} games up to date"
+msgstr[0] "{n} jeu à jour"
+msgstr[1] "{n} jeux à jour"
+
+#: crates/ui-desktop/ui/nas.slint:213
+msgid "{n} waiting"
+msgid_plural "{n} waiting"
+msgstr[0] "{n} en attente"
+msgstr[1] "{n} en attente"
+
+#: crates/ui-desktop/ui/nas.slint:214
+msgid "{n} error"
+msgid_plural "{n} errors"
+msgstr[0] "{n} erreur"
+msgstr[1] "{n} erreurs"
+
+#: crates/ui-desktop/ui/nas.slint:215
+msgid "{n} conflict"
+msgid_plural "{n} conflicts"
+msgstr[0] "{n} conflit"
+msgstr[1] "{n} conflits"
+
+#: crates/ui-desktop/ui/nas.slint:221
+msgid "Send now"
+msgstr "Envoyer maintenant"
+
+#: crates/ui-desktop/ui/nas.slint:226
+msgid "Get the saves back from the NAS"
+msgstr "Récupérer les sauvegardes du NAS"
+
+#: crates/ui-desktop/ui/nas.slint:234
+msgid ""
+"Getting the saves back (after reinstalling this PC, for example) adds the "
+"NAS versions to each game's list in Saves, where you choose which one to "
+"restore."
+msgstr "Récupérer les sauvegardes (après une réinstallation de ce PC, par exemple) ajoute les versions du NAS à la liste de chaque jeu dans Sauvegardes, où tu choisis laquelle restaurer."
+
+#: crates/ui-desktop/ui/nas.slint:239
+msgid "Sending…"
+msgstr "Envoi…"
+
+#: crates/ui-desktop/ui/nas.slint:241
+msgid "{} sent, {} still waiting (NAS off?)."
+msgstr "{} envoyés, {} toujours en attente (NAS éteint ?)."
+
+#: crates/ui-desktop/ui/nas.slint:242
+msgid "Everything is on the NAS."
+msgstr "Tout est sur le NAS."
+
+#: crates/ui-desktop/ui/nas.slint:243
+msgid "Getting the saves back…"
+msgstr "Récupération des sauvegardes…"
+
+#: crates/ui-desktop/ui/nas.slint:244
+msgid "{n} version added."
+msgid_plural "{n} versions added."
+msgstr[0] "{n} version ajoutée."
+msgstr[1] "{n} versions ajoutées."
+
+#: crates/ui-desktop/ui/nas.slint:248
+msgid ""
+"Conflicts: the NAS has newer saves than this PC, made elsewhere. Which ones "
+"to keep?"
+msgstr "Conflits : le NAS a des sauvegardes plus récentes que ce PC, faites ailleurs. Lesquelles garder ?"
+
+#: crates/ui-desktop/ui/nas.slint:256
+msgid "Keep this PC's"
+msgstr "Garder celles du PC"
+
+#: crates/ui-desktop/ui/nas.slint:263
+msgid "Take the NAS's"
+msgstr "Prendre celles du NAS"
+
+#: crates/ui-desktop/ui/nas.slint:272
+msgid ""
+"Taking the NAS's restores its newest version; this PC's current saves are "
+"kept as a version first."
+msgstr "Prendre celles du NAS restaure sa version la plus récente ; les sauvegardes actuelles de ce PC sont d'abord gardées en version."
+
+#: crates/ui-desktop/ui/nas.slint:283
+msgid "Looking at what would be copied…"
+msgstr "Calcul de ce qui serait copié…"
+
+#: crates/ui-desktop/ui/nas.slint:289
+msgid "{} files ({}) will be copied to the NAS."
+msgstr "{} fichiers ({}) seront copiés sur le NAS."
+
+#: crates/ui-desktop/ui/nas.slint:290
+msgid ""
+"{} files ({}) will be copied to this PC; files with the same name are "
+"replaced."
+msgstr "{} fichiers ({}) seront copiés sur ce PC ; les fichiers du même nom sont remplacés."
+
+#: crates/ui-desktop/ui/nas.slint:292
+msgid "Copy"
+msgstr "Copier"
+
+#: crates/ui-desktop/ui/nas.slint:297
+msgid "Copying… {}%"
+msgstr "Copie… {} %"
+
+#: crates/ui-desktop/ui/nas.slint:310
+msgid "Copied."
+msgstr "Copié."
+
+#: crates/ui-desktop/ui/nas.slint:311
+msgid "Nothing to copy: already the same."
+msgstr "Rien à copier : déjà identique."
+
+#: crates/ui-desktop/ui/nas.slint:316
+msgid "Games, ROMs and emulators"
+msgstr "Jeux, ROMs et émulateurs"
+
+#: crates/ui-desktop/ui/nas.slint:319
+msgid ""
+"Copied only when you ask. Nothing is ever deleted on the other side: a copy "
+"adds new files and replaces changed ones."
+msgstr "Copiés seulement quand tu le demandes. Rien n'est jamais supprimé de l'autre côté : une copie ajoute les nouveaux fichiers et remplace ceux qui ont changé."
+
+#: crates/ui-desktop/ui/nas.slint:323
+msgid "Set a shared folder above (and save) to use this."
+msgstr "Indique un dossier commun plus haut (et enregistre) pour utiliser ceci."
+
+#: crates/ui-desktop/ui/nas.slint:328
+msgid "Refresh the list"
+msgstr "Actualiser la liste"
+
+#: crates/ui-desktop/ui/nas.slint:334
+msgid "Reading the NAS…"
+msgstr "Lecture du NAS…"
+
+#: crates/ui-desktop/ui/nas.slint:359
+msgid "Send"
+msgstr "Envoyer"
+
+#: crates/ui-desktop/ui/nas.slint:366
+msgid "Fetch"
+msgstr "Récupérer"
+
+#: crates/ui-desktop/ui/nas.slint:385
+msgid "Not available in demo mode."
+msgstr "Pas disponible en mode démo."

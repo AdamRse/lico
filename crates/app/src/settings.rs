@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use storage::config::{self, EditValue};
 use storage::config::{MetadataKeys, SwitchMode};
-use ui_desktop::{ApiKeys, EmergencyExit, SettingsStore};
+use ui_desktop::{ApiKeys, EmergencyExit, NasSettings, SettingsStore};
 
 /// Reads and edits the config file at `file`.
 pub struct ConfigSettings {
@@ -75,6 +75,44 @@ impl SettingsStore for ConfigSettings {
         )
         .map_err(|e| e.to_string())
     }
+
+    fn nas(&self) -> NasSettings {
+        let nas = config::load_or_init(&self.file).config.nas;
+        NasSettings {
+            enabled: nas.enabled,
+            host: nas.host.clone(),
+            port: nas.port,
+            user: config::Nas::text(&nas.user).map(str::to_owned),
+            ssh_key: config::Nas::text(&nas.ssh_key).map(str::to_owned),
+            saves_path: nas.saves_dir().to_owned(),
+            library_path: nas.library_path.clone(),
+            games_dir: nas.games_dir.clone(),
+        }
+    }
+
+    fn set_nas(&self, s: &NasSettings) -> Result<(), String> {
+        let text = |v: &Option<String>| v.clone().map_or(EditValue::Unset, EditValue::Str);
+        let port = s
+            .port
+            .map_or(EditValue::Unset, |p| EditValue::Int(i64::from(p)));
+        config::set_values(
+            &self.file,
+            "nas",
+            &[
+                ("enabled", EditValue::Bool(s.enabled)),
+                ("host", EditValue::Str(s.host.clone())),
+                ("port", port),
+                ("user", text(&s.user)),
+                ("ssh_key", text(&s.ssh_key)),
+                // Former name of `saves_path`: both at once would be refused.
+                ("remote_path", EditValue::Unset),
+                ("saves_path", EditValue::Str(s.saves_path.clone())),
+                ("library_path", EditValue::Str(s.library_path.clone())),
+                ("games_dir", EditValue::Str(s.games_dir.clone())),
+            ],
+        )
+        .map_err(|e| e.to_string())
+    }
 }
 
 impl ui_console::ConsoleSettings for ConfigSettings {
@@ -102,6 +140,37 @@ mod tests {
         assert_eq!(read.hold_ms, 5000);
         let text = std::fs::read_to_string(&store.file).unwrap();
         assert!(text.contains("# Keyboard shortcut that always leaves console mode."));
+    }
+
+    #[test]
+    fn nas_settings_round_trip_and_replace_the_former_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConfigSettings {
+            file: dir.path().join("config.toml"),
+        };
+        std::fs::write(
+            &store.file,
+            "[nas]\nenabled = false\nport = 22\nremote_path = \"\"\n",
+        )
+        .unwrap();
+        assert_eq!(store.nas().saves_path, "lico/saves");
+        let wanted = NasSettings {
+            enabled: true,
+            host: "nas_famille".into(),
+            port: None,
+            user: None,
+            ssh_key: Some("~/.ssh/key".into()),
+            saves_path: "backup/lico".into(),
+            library_path: "/volume1/jeux".into(),
+            games_dir: "~/Games".into(),
+        };
+        store.set_nas(&wanted).unwrap();
+        assert_eq!(store.nas(), wanted);
+        let text = std::fs::read_to_string(&store.file).unwrap();
+        assert!(
+            !text.contains("remote_path") && !text.contains("port"),
+            "{text}"
+        );
     }
 
     #[test]

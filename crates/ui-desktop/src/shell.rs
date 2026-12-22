@@ -20,6 +20,7 @@ use crate::game_sheet::Sheet;
 use crate::generated::{DesktopWindow, ModeSwitch, SettingsPage};
 use crate::labels_page::LabelSection;
 use crate::library::{FilePicker, Library};
+use crate::nas_page::{NasSection, NasServices};
 use crate::saves_page::SaveSection;
 use crate::settings::{ApiKeys, BUTTONS, ComboForm, FormError, SettingsStore};
 use crate::sheet_art::{ArtPreview, SheetArt};
@@ -123,7 +124,7 @@ pub fn run(
             installed: Arc::clone(&services.installed),
             templates: services.templates.clone(),
         },
-        library,
+        Rc::clone(&library),
     );
     Emulators::connect(&Rc::new(RefCell::new(emulators)), &ui);
     let saves = SaveSection::new(
@@ -132,6 +133,18 @@ pub fn run(
         Arc::clone(&services.picker),
     );
     SaveSection::connect(&Rc::new(RefCell::new(saves)), &ui);
+    let nas = NasSection::new(
+        NasServices {
+            settings: Rc::clone(&services.settings),
+            nas: services.nas.clone(),
+            states: Arc::clone(&services.nas_states),
+            games: Arc::clone(&services.games),
+            picker: Arc::clone(&services.picker),
+            scanners: Arc::clone(&services.scanners),
+        },
+        Rc::clone(&library),
+    );
+    NasSection::connect(&Rc::new(RefCell::new(nas)), &ui);
     load_settings(&ui, services.settings.as_ref());
 
     let weak = ui.as_weak();

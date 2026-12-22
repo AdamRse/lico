@@ -1,0 +1,390 @@
+// NAS section: connection settings (saved to config.toml, connection test), the save states
+// (counts, conflicts to settle, errors, send now / fetch back) and the store-less games, ROM
+// folders, emulator profiles and BIOS folders copied to or from the shared folder on demand
+// (preview of what would be copied, confirmation, progress). State lives in the `NasPage`
+// global, filled by Rust (nas_page.rs).
+
+import { Theme, TitleText, BodyText, MutedText, Panel, TextField, ActionButton, ButtonKind,
+    CheckBox } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+export struct NasGameRow {
+    title: string,
+    detail: string,
+}
+
+// `kind` 0 store-less game, 1 ROMs, 2 emulator profiles, 3 BIOS; `place` 0 here and on the NAS,
+// 1 only here, 2 only on the NAS.
+export struct NasItemRow {
+    kind: int,
+    name: string,
+    place: int,
+    local: string,
+}
+
+export global NasPage {
+    // lico runs its NAS thread (not in demo).
+    in property <bool> available;
+    // Connection form.
+    in-out property <bool> enabled;
+    in-out property <string> host;
+    in-out property <string> port;
+    in-out property <string> user;
+    in-out property <string> ssh-key;
+    in-out property <string> saves-path;
+    in-out property <string> library-path;
+    in-out property <string> games-dir;
+    // 0 nothing, 1 saved, 2 host missing, 3 bad port, 4 save failed (detail), 5 no file dialog.
+    in property <int> form-status;
+    in property <string> form-detail;
+    // Connection test: 0 not run, 1 running, 2 works, 3 failed (`test-problem`, detail).
+    in property <int> test-status;
+    in property <int> test-problem;
+    in property <string> test-detail;
+    // The NAS thread is working.
+    in property <bool> busy;
+    // Saves.
+    in property <int> synced;
+    in property <int> pending;
+    in property <[NasGameRow]> conflicts;
+    in property <[NasGameRow]> failed;
+    // Last saves action: 0 none, 1 sending, 2 sent (`saves-count` sent, `saves-waiting` still
+    // waiting), 3 fetching, 4 fetched (`saves-count` versions), 5 failed (`saves-problem`).
+    in property <int> saves-status;
+    in property <int> saves-count;
+    in property <int> saves-waiting;
+    in property <int> saves-problem;
+    in property <string> saves-detail;
+    // Shared folder.
+    in property <bool> has-library;
+    in property <[NasItemRow]> items;
+    // 0 not loaded, 1 loading, 2 loaded, 3 failed (`items-problem`, detail).
+    in property <int> items-status;
+    in property <int> items-problem;
+    in property <string> items-detail;
+    // Copy of one item: index, direction (0 send, 1 fetch), stage: 0 none, 1 preview running,
+    // 2 waiting for confirmation, 3 copying, 4 done, 5 failed (`copy-problem`), 6 nothing to copy.
+    in property <int> copy-item: -1;
+    in property <int> copy-direction;
+    in property <int> copy-stage;
+    in property <int> copy-files;
+    in property <int> copy-kb;
+    in property <float> copy-progress;
+    in property <int> copy-problem;
+    in property <string> copy-detail;
+    out property <string> pick-key: @tr("Choose the SSH private key");
+    callback shown();
+    callback save();
+    callback test();
+    callback browse-key();
+    callback sync-now();
+    callback fetch-all();
+    callback keep-local(int);
+    callback take-remote(int);
+    callback refresh-items();
+    callback copy(int /* item */, int /* 0 send, 1 fetch */);
+    callback confirm-copy();
+    callback cancel-copy();
+    // Events of the NAS thread are queued: Rust processes them.
+    callback pump();
+}
+
+export global NasTexts {
+    public pure function problem(code: int, detail: string) -> string {
+        if code == 1 { return @tr("The NAS does not answer: is it on and on the network? Check the address."); }
+        if code == 2 { return @tr("The NAS refused the login: the SSH key is not accepted (see the help above)."); }
+        if code == 3 { return @tr("The NAS identity changed since the last connection. If you did not reinstall it, someone may be impersonating it. Otherwise remove its line from ~/.ssh/known_hosts."); }
+        if code == 4 { return @tr("rsync is missing or disabled on the NAS (Synology: enable the rsync service in File Services)."); }
+        if code == 5 { return @tr("Not enough space (on the NAS or on this PC)."); }
+        if code == 6 { return @tr("A file of this PC could not be read or written: {}", detail); }
+        if code == 8 { return @tr("The NAS is not set up: fill in and save the connection first."); }
+        @tr("It failed: {}", detail)
+    }
+
+    public pure function size(kb: int) -> string {
+        if kb < 1024 { return @tr("{} KB", kb); }
+        if kb < 1024 * 1024 { return @tr("{} MB", round(kb * 10 / 1024) / 10); }
+        @tr("{} GB", round(kb * 10 / 1024 / 1024) / 10)
+    }
+
+    public pure function kind(code: int) -> string {
+        if code == 0 { return @tr("Store-less game"); }
+        if code == 1 { return @tr("ROMs"); }
+        if code == 2 { return @tr("Emulator profiles"); }
+        @tr("BIOS")
+    }
+
+    public pure function place(code: int) -> string {
+        if code == 0 { return @tr("On this PC and on the NAS"); }
+        if code == 1 { return @tr("Only on this PC"); }
+        @tr("Only on the NAS")
+    }
+}
+
+component Status inherits Text {
+    in property <bool> good;
+    in property <bool> bad;
+    color: root.bad ? Theme.danger : root.good ? Theme.success : Theme.text-muted;
+    font-size: Theme.size-body;
+    wrap: word-wrap;
+    vertical-alignment: center;
+}
+
+component ConnectionPanel inherits Panel {
+    title: @tr("Connection");
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("lico copies with rsync over SSH and logs in with an SSH key, never a password. If ssh <host> already works in a terminal without asking anything, lico works too. Otherwise create a key once with ssh-keygen, then copy it to the NAS with ssh-copy-id <user>@<host>.");
+    }
+    CheckBox {
+        text: @tr("Use a NAS");
+        checked <=> NasPage.enabled;
+    }
+    FormRow {
+        label: @tr("Address");
+        TextField { text <=> NasPage.host; placeholder: @tr("Name, IP address or alias from ~/.ssh/config (e.g. din)"); }
+    }
+    FormRow {
+        label: @tr("Port");
+        TextField { text <=> NasPage.port; placeholder: @tr("Empty: usual SSH port or the one of ~/.ssh/config"); }
+    }
+    FormRow {
+        label: @tr("User");
+        TextField { text <=> NasPage.user; placeholder: @tr("Empty: same as on this PC or from ~/.ssh/config"); }
+    }
+    FormRow {
+        label: @tr("SSH key");
+        TextField { text <=> NasPage.ssh-key; placeholder: @tr("Empty: your usual SSH keys"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.browse-key(); } }
+    }
+    FormRow {
+        label: @tr("Saves folder");
+        TextField { text <=> NasPage.saves-path; placeholder: @tr("On the NAS, inside your home if it does not start with /"); }
+    }
+    FormRow {
+        label: @tr("Shared folder");
+        TextField { text <=> NasPage.library-path; placeholder: @tr("Games, ROMs and emulators on the NAS, e.g. /volume1/games (empty: not used)"); }
+    }
+    FormRow {
+        label: @tr("Games fetched to");
+        TextField { text <=> NasPage.games-dir; placeholder: @tr("Folder of this PC for store-less games fetched from the NAS"); }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        alignment: start;
+        ActionButton {
+            text: @tr("Save");
+            clicked => { NasPage.save(); }
+        }
+        ActionButton {
+            text: @tr("Save and test the connection");
+            kind: ButtonKind.secondary;
+            enabled: NasPage.available && NasPage.test-status != 1;
+            clicked => { NasPage.test(); }
+        }
+    }
+    if NasPage.form-status != 0: Status {
+        good: NasPage.form-status == 1;
+        bad: NasPage.form-status != 1;
+        text: NasPage.form-status == 1 ? @tr("Saved.")
+            : NasPage.form-status == 2 ? @tr("Fill in the NAS address.")
+            : NasPage.form-status == 3 ? @tr("The port is a number between 1 and 65535 (or empty).")
+            : NasPage.form-status == 5 ? @tr("No file dialog available: {}", NasPage.form-detail)
+            : @tr("Could not save: {}", NasPage.form-detail);
+    }
+    if NasPage.test-status != 0: Status {
+        good: NasPage.test-status == 2;
+        bad: NasPage.test-status == 3;
+        text: NasPage.test-status == 1 ? @tr("Connecting…")
+            : NasPage.test-status == 2 ? @tr("Connection works.")
+            : NasTexts.problem(NasPage.test-problem, NasPage.test-detail);
+    }
+}
+
+component SavesPanel inherits Panel {
+    title: @tr("Saves");
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("After each game, lico sends the new save versions to the NAS (kept there even when they are removed from this PC, the oldest are deleted beyond a limit). If the NAS is off, they wait and are sent at the next start of lico or with the button below.");
+    }
+    BodyText {
+        wrap: word-wrap;
+        text: @tr("{n} game up to date" | "{n} games up to date" % NasPage.synced)
+            + "  ·  " + @tr("{n} waiting" | "{n} waiting" % NasPage.pending)
+            + "  ·  " + @tr("{n} error" | "{n} errors" % NasPage.failed.length)
+            + "  ·  " + @tr("{n} conflict" | "{n} conflicts" % NasPage.conflicts.length);
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        ActionButton {
+            text: @tr("Send now");
+            enabled: NasPage.available && !NasPage.busy;
+            clicked => { NasPage.sync-now(); }
+        }
+        ActionButton {
+            text: @tr("Get the saves back from the NAS");
+            kind: ButtonKind.secondary;
+            enabled: NasPage.available && !NasPage.busy;
+            clicked => { NasPage.fetch-all(); }
+        }
+    }
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("Getting the saves back (after reinstalling this PC, for example) adds the NAS versions to each game's list in Saves, where you choose which one to restore.");
+    }
+    if NasPage.saves-status != 0: Status {
+        good: NasPage.saves-status == 2 || NasPage.saves-status == 4;
+        bad: NasPage.saves-status == 5;
+        text: NasPage.saves-status == 1 ? @tr("Sending…")
+            : NasPage.saves-status == 2 ? (NasPage.saves-waiting > 0
+                ? @tr("{} sent, {} still waiting (NAS off?).", NasPage.saves-count, NasPage.saves-waiting)
+                : @tr("Everything is on the NAS."))
+            : NasPage.saves-status == 3 ? @tr("Getting the saves back…")
+            : NasPage.saves-status == 4 ? @tr("{n} version added." | "{n} versions added." % NasPage.saves-count)
+            : NasTexts.problem(NasPage.saves-problem, NasPage.saves-detail);
+    }
+    if NasPage.conflicts.length > 0: BodyText {
+        text: @tr("Conflicts: the NAS has newer saves than this PC, made elsewhere. Which ones to keep?");
+        wrap: word-wrap;
+        color: Theme.warning;
+    }
+    for c[i] in NasPage.conflicts: HorizontalLayout {
+        spacing: Theme.space-3;
+        BodyText { text: c.title; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+        ActionButton {
+            text: @tr("Keep this PC's");
+            kind: ButtonKind.secondary;
+            horizontal-stretch: 0;
+            enabled: !NasPage.busy;
+            clicked => { NasPage.keep-local(i); }
+        }
+        ActionButton {
+            text: @tr("Take the NAS's");
+            kind: ButtonKind.secondary;
+            horizontal-stretch: 0;
+            enabled: !NasPage.busy;
+            clicked => { NasPage.take-remote(i); }
+        }
+    }
+    if NasPage.conflicts.length > 0: MutedText {
+        wrap: word-wrap;
+        text: @tr("Taking the NAS's restores its newest version; this PC's current saves are kept as a version first.");
+    }
+    for f in NasPage.failed: VerticalLayout {
+        BodyText { text: f.title; color: Theme.danger; }
+        MutedText { text: f.detail; wrap: word-wrap; }
+    }
+}
+
+component CopyLine inherits VerticalLayout {
+    in property <int> index;
+    spacing: Theme.space-2;
+    if NasPage.copy-stage == 1: Status { text: @tr("Looking at what would be copied…"); }
+    if NasPage.copy-stage == 2: HorizontalLayout {
+        spacing: Theme.space-3;
+        Status {
+            horizontal-stretch: 1;
+            text: NasPage.copy-direction == 0
+                ? @tr("{} files ({}) will be copied to the NAS.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb))
+                : @tr("{} files ({}) will be copied to this PC; files with the same name are replaced.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb));
+        }
+        ActionButton { text: @tr("Copy"); horizontal-stretch: 0; clicked => { NasPage.confirm-copy(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.cancel-copy(); } }
+    }
+    if NasPage.copy-stage == 3: VerticalLayout {
+        spacing: Theme.space-1;
+        Status { text: @tr("Copying… {}%", round(NasPage.copy-progress * 100)); }
+        Rectangle {
+            height: Theme.space-2;
+            border-radius: self.height / 2;
+            background: Theme.surface-2;
+            Rectangle {
+                x: 0;
+                width: parent.width * clamp(NasPage.copy-progress, 0, 1);
+                border-radius: parent.border-radius;
+                background: Theme.accent-gradient;
+            }
+        }
+    }
+    if NasPage.copy-stage == 4: Status { good: true; text: @tr("Copied."); }
+    if NasPage.copy-stage == 6: Status { text: @tr("Nothing to copy: already the same."); }
+    if NasPage.copy-stage == 5: Status { bad: true; text: NasTexts.problem(NasPage.copy-problem, NasPage.copy-detail); }
+}
+
+component LibraryPanel inherits Panel {
+    title: @tr("Games, ROMs and emulators");
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("Copied only when you ask. Nothing is ever deleted on the other side: a copy adds new files and replaces changed ones.");
+    }
+    if !NasPage.has-library: BodyText {
+        wrap: word-wrap;
+        text: @tr("Set a shared folder above (and save) to use this.");
+    }
+    if NasPage.has-library: HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: @tr("Refresh the list");
+            kind: ButtonKind.secondary;
+            enabled: NasPage.available && !NasPage.busy;
+            clicked => { NasPage.refresh-items(); }
+        }
+    }
+    if NasPage.has-library && NasPage.items-status == 1: Status { text: @tr("Reading the NAS…"); }
+    if NasPage.has-library && NasPage.items-status == 3: Status {
+        bad: true;
+        text: NasTexts.problem(NasPage.items-problem, NasPage.items-detail);
+    }
+    if NasPage.has-library && NasPage.items-status == 2: VerticalLayout {
+        spacing: Theme.space-3;
+        for item[i] in NasPage.items: VerticalLayout {
+            spacing: Theme.space-1;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    BodyText {
+                        text: item.kind == 2 ? NasTexts.kind(item.kind) : item.name;
+                        overflow: elide;
+                    }
+                    MutedText {
+                        text: (item.kind == 2 ? "" : NasTexts.kind(item.kind) + "  ·  ")
+                            + NasTexts.place(item.place)
+                            + (item.local != "" ? "  ·  " + item.local : "");
+                        overflow: elide;
+                    }
+                }
+                ActionButton {
+                    text: @tr("Send");
+                    kind: ButtonKind.secondary;
+                    horizontal-stretch: 0;
+                    enabled: item.place != 2 && !NasPage.busy && (NasPage.copy-stage == 0 || NasPage.copy-stage >= 4);
+                    clicked => { NasPage.copy(i, 0); }
+                }
+                ActionButton {
+                    text: @tr("Fetch");
+                    kind: ButtonKind.secondary;
+                    horizontal-stretch: 0;
+                    enabled: item.place != 1 && !NasPage.busy && (NasPage.copy-stage == 0 || NasPage.copy-stage >= 4);
+                    clicked => { NasPage.copy(i, 1); }
+                }
+            }
+            if NasPage.copy-item == i && NasPage.copy-stage != 0: CopyLine { index: i; }
+        }
+    }
+}
+
+export component NasSection inherits VerticalLayout {
+    spacing: Theme.space-5;
+    alignment: start;
+
+    TitleText { text: @tr("NAS"); }
+    if !NasPage.available: MutedText {
+        wrap: word-wrap;
+        text: @tr("Not available in demo mode.");
+    }
+    ConnectionPanel { }
+    SavesPanel { }
+    LibraryPanel { }
+}

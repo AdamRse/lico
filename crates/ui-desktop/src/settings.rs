@@ -2,6 +2,8 @@
 //! (enabled combo = at least two different buttons). Pure; the store is a trait implemented by
 //! the app (config file).
 
+pub use crate::nas_form::NasSettings;
+
 /// Config names of the selectable buttons with their label (index 0 = none).
 pub const BUTTONS: [(&str, &str); 14] = [
     ("", "—"),
@@ -52,6 +54,10 @@ pub trait SettingsStore {
     fn dedicated_session(&self) -> bool;
     /// Saves the switch method; the error is shown to the user.
     fn set_dedicated_session(&self, on: bool) -> Result<(), String>;
+    /// Current NAS settings.
+    fn nas(&self) -> NasSettings;
+    /// Saves the NAS settings; the error is shown to the user.
+    fn set_nas(&self, settings: &NasSettings) -> Result<(), String>;
 }
 
 /// What the form shows: enabled flag, three combo indexes, hold in whole seconds.
