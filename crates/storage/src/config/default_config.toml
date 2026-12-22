@@ -95,6 +95,8 @@ host = ""
 saves_path = "lico/saves"
 # Shared folder for store-less games, ROMs and emulators (empty = not used), e.g. "/volume1/games".
 library_path = ""
+# Folder of this PC where store-less games fetched from the NAS are put.
+games_dir = "~/Games"
 # Seconds without any answer before giving up (1 to 600).
 timeout_secs = 15
 # Save versions kept per game on the NAS.

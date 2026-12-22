@@ -163,6 +163,7 @@ mod tests {
             command: ProfileCommand::default(),
             vars: Default::default(),
             save_paths: vec!["~/saves/{rom_name}.*".into()],
+            bios_dir: None,
         };
         let profiles = MemoryProfiles::default();
         profiles.save(&profile).unwrap();

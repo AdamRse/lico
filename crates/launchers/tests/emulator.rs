@@ -25,6 +25,7 @@ fn profile(id: &str, platform: &str, roms: &str, ext: &[&str]) -> EmulatorProfil
         },
         vars: Default::default(),
         save_paths: Vec::new(),
+        bios_dir: None,
     }
 }
 

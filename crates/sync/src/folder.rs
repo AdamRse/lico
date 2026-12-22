@@ -1,6 +1,6 @@
 //! `FolderRemote`: `RemoteStorage` on a folder of this PC (a NAS share mounted by the system, or a
 //! temporary folder in tests). Copies a file when its size or modification time differ, keeps the
-//! time, skips symbolic links. Remote paths are relative to `base` (or absolute).
+//! time, skips symbolic links. Remote paths, relative or absolute, always stay inside `base`.
 
 use std::fs;
 use std::io;
@@ -95,8 +95,14 @@ fn copy_tree(
 }
 
 impl FolderRemote {
+    /// Remote path inside `base` (absolute paths too: never outside the share; `~/` = base).
     fn path(&self, remote: &Path) -> PathBuf {
-        self.base.join(remote)
+        let inside: PathBuf = remote
+            .components()
+            .filter(|c| matches!(c, std::path::Component::Normal(_)))
+            .filter(|c| c.as_os_str() != "~")
+            .collect();
+        self.base.join(inside)
     }
 }
 
@@ -248,6 +254,21 @@ mod tests {
             .pull(Path::new("nothing"), back.path(), none, &mut |_| {})
             .unwrap();
         assert_eq!(missing, TransferReport::default());
+    }
+
+    #[test]
+    fn paths_never_leave_the_share() {
+        let remote = FolderRemote {
+            base: "/mnt/nas".into(),
+        };
+        assert_eq!(
+            remote.path(Path::new("/shared/x")),
+            Path::new("/mnt/nas/shared/x")
+        );
+        assert_eq!(
+            remote.path(Path::new("~/a/../b")),
+            Path::new("/mnt/nas/a/b")
+        );
     }
 
     #[test]

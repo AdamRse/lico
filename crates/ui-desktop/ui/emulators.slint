@@ -43,6 +43,7 @@ export global EmulatorPage {
     in-out property <string> extensions;
     in-out property <string> roms-dir;
     in-out property <string> save-paths;
+    in-out property <string> bios-dir;
     in-out property <string> env;
     // 0 none; 1 name, 2 program, 3 Flatpak id, 4 extensions, 5 ROM folder, 6 no {rom},
     // 7 arguments, 8 variables, 9 environment, 10 save folders, 11 invalid (all with detail);
@@ -55,11 +56,12 @@ export global EmulatorPage {
     // Translated texts Rust needs.
     out property <string> pick-program: @tr("Choose the emulator's program");
     out property <string> pick-roms: @tr("Choose the ROM folder");
+    out property <string> pick-bios: @tr("Choose the BIOS folder");
     callback add();
     callback pick-template(int /* -1 = empty profile */);
     callback edit(int);
     callback refresh();
-    callback browse(int /* 0 program, 1 ROM folder */);
+    callback browse(int /* 0 program, 1 ROM folder, 2 BIOS folder */);
     callback save();
     callback cancel();
     callback delete();
@@ -149,6 +151,11 @@ component Editor inherits Panel {
     FormRow {
         label: @tr("Save folders");
         TextField { text <=> EmulatorPage.save-paths; placeholder: @tr("Optional: where the emulator writes its saves"); }
+    }
+    FormRow {
+        label: @tr("BIOS folder");
+        TextField { text <=> EmulatorPage.bios-dir; placeholder: @tr("Optional: BIOS/firmware files, copied to the NAS on demand"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { EmulatorPage.browse(2); } }
     }
     FormRow {
         label: @tr("Environment");

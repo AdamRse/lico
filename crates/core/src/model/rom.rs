@@ -195,6 +195,7 @@ mod tests {
             command: ProfileCommand::default(),
             vars: BTreeMap::new(),
             save_paths: Vec::new(),
+            bios_dir: None,
         }
     }
 

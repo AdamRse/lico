@@ -42,6 +42,9 @@ pub struct EmulatorProfile {
     /// Where the emulator writes saves (used by save management).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub save_paths: Vec<String>,
+    /// Folder of BIOS/firmware files the emulator needs (copied to the NAS on demand).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bios_dir: Option<String>,
 }
 
 fn enabled_default() -> bool {
@@ -228,6 +231,7 @@ mod tests {
             },
             vars: [("core".to_owned(), "snes9x".to_owned())].into(),
             save_paths: Vec::new(),
+            bios_dir: None,
         }
     }
 

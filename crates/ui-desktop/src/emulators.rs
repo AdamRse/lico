@@ -214,6 +214,7 @@ impl Emulators {
         page.set_extensions(form.extensions.as_str().into());
         page.set_roms_dir(form.roms_dir.as_str().into());
         page.set_save_paths(form.save_paths.as_str().into());
+        page.set_bios_dir(form.bios_dir.as_str().into());
         page.set_env(form.env.as_str().into());
         page.set_status(0);
         page.set_confirm_delete(false);
@@ -235,6 +236,7 @@ impl Emulators {
             vars: page.get_vars().into(),
             env: page.get_env().into(),
             save_paths: page.get_save_paths().into(),
+            bios_dir: page.get_bios_dir().into(),
         }
     }
 
@@ -284,11 +286,12 @@ impl Emulators {
         self.rescan(ui);
     }
 
-    /// Opens a file dialog: field 0 program, 1 ROM folder.
+    /// Opens a file dialog: field 0 program, 1 ROM folder, 2 BIOS folder.
     fn browse(&self, ui: &DesktopWindow, field: i32) {
         let page = ui.global::<EmulatorPage>();
         let (title, directory, current) = match field {
             0 => (page.get_pick_program(), false, page.get_program()),
+            2 => (page.get_pick_bios(), true, page.get_bios_dir()),
             _ => (page.get_pick_roms(), true, page.get_roms_dir()),
         };
         let start = start_dir(&current);
@@ -303,10 +306,10 @@ impl Emulators {
                     match result {
                         Ok(Some(path)) => {
                             let text: SharedString = path.to_string_lossy().as_ref().into();
-                            if field == 0 {
-                                page.set_program(text);
-                            } else {
-                                page.set_roms_dir(text);
+                            match field {
+                                0 => page.set_program(text),
+                                2 => page.set_bios_dir(text),
+                                _ => page.set_roms_dir(text),
                             }
                         }
                         Ok(None) => {}

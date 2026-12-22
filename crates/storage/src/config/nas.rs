@@ -1,6 +1,7 @@
 //! `[nas]` section of `config.toml`: the NAS reached over SSH (host, optional port/user/key so
 //! `~/.ssh/config` aliases work as is), where saves go (under the SSH user's home by default)
-//! and the shared folder for store-less games, ROMs and emulators, time limit, versions kept.
+//! and the shared folder for store-less games, ROMs and emulators (plus the local folder for
+//! games fetched from it), time limit, versions kept.
 //! Must not do I/O.
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +34,8 @@ pub struct Nas {
     pub saves_path: String,
     /// Shared folder for store-less games, ROMs and emulators (empty = those features are off).
     pub library_path: String,
+    /// Folder of this PC where store-less games fetched from the NAS are put.
+    pub games_dir: String,
     /// Seconds without any answer before a connection or transfer is given up.
     pub timeout_secs: u64,
     /// Save versions kept per game on the NAS (the oldest are deleted).
@@ -50,6 +53,7 @@ impl Default for Nas {
             ssh_key: None,
             saves_path: DEFAULT_SAVES_PATH.into(),
             library_path: String::new(),
+            games_dir: "~/Games".into(),
             timeout_secs: 15,
             keep_versions: 30,
         }

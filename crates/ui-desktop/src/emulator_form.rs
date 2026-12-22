@@ -23,6 +23,8 @@ pub struct EmulatorForm {
     pub env: String,
     /// Save folders, shell-like list.
     pub save_paths: String,
+    /// BIOS/firmware folder (optional).
+    pub bios_dir: String,
 }
 
 /// Why the form cannot be saved.
@@ -64,6 +66,7 @@ impl EmulatorForm {
             vars: pairs(&profile.vars),
             env: pairs(&c.env),
             save_paths: join_args(&profile.save_paths),
+            bios_dir: profile.bios_dir.clone().unwrap_or_default(),
         }
     }
 
@@ -128,6 +131,7 @@ impl EmulatorForm {
             },
             vars: parse_env(&self.vars).map_err(FormError::BadVars)?,
             save_paths: split_args(&self.save_paths).map_err(FormError::BadSavePaths)?,
+            bios_dir: Some(self.bios_dir.trim().to_owned()).filter(|d| !d.is_empty()),
         };
         profile.validate().map_err(FormError::Invalid)?;
         Ok(profile)
@@ -157,6 +161,7 @@ mod tests {
             },
             vars: [("core".to_owned(), "snes9x_libretro".to_owned())].into(),
             save_paths: vec!["~/My Saves".into()],
+            bios_dir: Some("~/Bios/snes".into()),
         }
     }
 
@@ -169,7 +174,11 @@ mod tests {
         assert_eq!(form.extensions, "sfc, smc");
         assert_eq!(form.vars, "core=snes9x_libretro");
         assert_eq!(form.save_paths, "'~/My Saves'");
+        assert_eq!(form.bios_dir, "~/Bios/snes");
         assert_eq!(form.to_profile(Some(&p), None, &[]), Ok(p));
+        let mut no_bios = form.clone();
+        no_bios.bios_dir = " ".into();
+        assert_eq!(no_bios.to_profile(None, None, &[]).unwrap().bios_dir, None);
     }
 
     #[test]
