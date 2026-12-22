@@ -18,6 +18,7 @@ use serde_json::Value;
 use super::library::{ATTR_CAN_RUN_OFFLINE, ATTR_CONFIG, ATTR_PLATFORM};
 use super::settings::{GameSettings, read_json};
 use super::{Store, find_tool, shell_quote};
+use crate::proton::use_host_libraries;
 
 /// Proton game-fix id used when Heroic knows none (generic fixes only).
 const DEFAULT_UMU_ID: &str = "umu-0";
@@ -32,6 +33,8 @@ pub struct HeroicLauncher {
     pub path_var: Option<OsString>,
     /// Steam install folder, given to Proton (`STEAM_COMPAT_CLIENT_INSTALL_PATH`) if found.
     pub steam_root: Option<PathBuf>,
+    /// The system's library given to Proton (`proton::host_xkbcommon`).
+    pub host_xkbcommon: Option<PathBuf>,
 }
 
 impl Sourced for HeroicLauncher {
@@ -84,7 +87,8 @@ impl Launcher for HeroicLauncher {
             umu_id: &umu_id,
             offline: settings.offline_mode,
         };
-        let spec = launch_spec(self.store, game, &ctx)?;
+        let mut spec = launch_spec(self.store, game, &ctx)?;
+        use_host_libraries(&mut spec, self.host_xkbcommon.as_deref());
         prepare(game, &spec, &settings)?;
         let first = self.runner.spawn(&spec)?;
         let retry = self.store == Store::Epic
@@ -94,7 +98,8 @@ impl Launcher for HeroicLauncher {
             return Ok(first);
         }
         ctx.offline = true;
-        let offline = launch_spec(self.store, game, &ctx)?;
+        let mut offline = launch_spec(self.store, game, &ctx)?;
+        use_host_libraries(&mut offline, self.host_xkbcommon.as_deref());
         Ok(Box::new(OfflineRetry::new(
             first,
             Arc::clone(&self.runner),

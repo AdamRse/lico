@@ -13,7 +13,7 @@ use launchers::heroic::{self, Store};
 use launchers::steam::{self, ProcFs};
 use launchers::{
     EmulatorLauncher, EmulatorScanner, GameSupervisor, HeroicLauncher, HeroicScanner,
-    NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, runners,
+    NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, proton, runners,
 };
 use lico_core::model::SourceId;
 use lico_core::services::{
@@ -128,6 +128,7 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
                 installs: heroic::default_installs(startup.paths.home.as_deref()),
                 path_var: std::env::var_os("PATH"),
                 steam_root: runners::find_steam_root(&steam_roots(startup)),
+                host_xkbcommon: proton::host_xkbcommon(),
             }))?;
         }
     }
@@ -142,6 +143,7 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
         runner,
         prefixes: startup.paths.data.join("prefixes"),
         steam_root: runners::find_steam_root(&steam_roots(startup)),
+        host_xkbcommon: proton::host_xkbcommon(),
     }))?;
     Ok(GameSupervisor::new(
         registry,

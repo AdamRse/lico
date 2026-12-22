@@ -287,6 +287,7 @@ fn launcher(setup: &Setup, store: Store, runner: Arc<RecordingRunner>) -> Heroic
         installs: setup.installs.clone(),
         path_var: None,
         steam_root: None,
+        host_xkbcommon: Some("/lib/xkb.so".into()),
     }
 }
 
@@ -329,6 +330,9 @@ fn failed_online_epic_launch_is_retried_offline_once() {
     assert_eq!(spawned.len(), 2);
     assert!(!spawned[0].args.contains(&"--offline".to_owned()));
     assert!(spawned[1].args.contains(&"--offline".to_owned()));
+    for spec in &spawned {
+        assert_eq!(env(spec, "LD_PRELOAD").as_deref(), Some("/lib/xkb.so"));
+    }
 }
 
 #[test]

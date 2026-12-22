@@ -7,6 +7,7 @@ pub mod heroic;
 pub mod native;
 pub mod places;
 pub mod process;
+pub mod proton;
 pub mod runners;
 pub mod scope;
 pub mod steam;

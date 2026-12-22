@@ -23,3 +23,6 @@ User choices: desktop editor with ready-made templates; clean titles (`(…)`/`[
 
 ## D030 — Following programs that change scope (2026-12-21, step 14)
 `flatpak run` moves itself (same pid, exec'd into `bwrap`) into its own `app-flatpak-<id>-<n>.scope`, so lico's game scope empties at once. `ScopeWatch::find` now accepts the first `.scope` cgroup the started process reaches outside lico's own, and `signal` re-reads the leader's cgroup first (checked against a pidfd, so a reused pid is never followed) and switches to its new scope. The end is still the leader exiting then the watched scope emptying. Tested with `exec systemd-run --scope` (same move) and a real Flatpak app.
+
+## D059 — System libxkbcommon preloaded for Proton (2026-12-22, B06)
+Proton outside Steam's container puts its own libraries first (`LD_LIBRARY_PATH`); its old `libxkbcommon.so.0` stops the system's SDL 3 from loading (`version V_1.10.0 not found`, then "Failed loading SDL3 library." in `last-game.log`). Wine reads evdev gamepads through SDL only, so games saw none. `launchers::proton` adds the system's 64-bit copy to `LD_PRELOAD` for every Proton launch (Heroic stores and store-less); not found = no change. Checked with REANIMAL and a virtual pad: A works in its menus. Rejected: umu / Steam runtime (D027).

@@ -9,6 +9,8 @@ use lico_core::model::{Game, LaunchSpec, NativeGame, RunnerKind, SourceId};
 use lico_core::services::{Launcher, ProcessRunner, RunningProcess, Sourced};
 use lico_core::{CoreError, CoreResult};
 
+use crate::proton::use_host_libraries;
+
 /// Program used for Wine games without a chosen Wine build.
 const DEFAULT_WINE: &str = "wine";
 
@@ -19,6 +21,8 @@ pub struct NativeLauncher {
     pub prefixes: PathBuf,
     /// Steam install folder, given to Proton (`STEAM_COMPAT_CLIENT_INSTALL_PATH`) if found.
     pub steam_root: Option<PathBuf>,
+    /// The system's library given to Proton (`proton::host_xkbcommon`).
+    pub host_xkbcommon: Option<PathBuf>,
 }
 
 impl Sourced for NativeLauncher {
@@ -29,7 +33,8 @@ impl Sourced for NativeLauncher {
 
 impl Launcher for NativeLauncher {
     fn launch(&self, game: &Game) -> CoreResult<Box<dyn RunningProcess>> {
-        let spec = launch_spec(game, &self.prefixes, self.steam_root.as_deref())?;
+        let mut spec = launch_spec(game, &self.prefixes, self.steam_root.as_deref())?;
+        use_host_libraries(&mut spec, self.host_xkbcommon.as_deref());
         for key in ["WINEPREFIX", "STEAM_COMPAT_DATA_PATH"] {
             if let Some(dir) = spec.env.get(key) {
                 std::fs::create_dir_all(dir).map_err(|e| {
