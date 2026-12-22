@@ -1,4 +1,4 @@
-// Desktop window: sidebar (library, labels, emulators, saves, NAS, settings) and the current section.
+// Desktop window: sidebar (library, labels, emulators, saves, NAS, screens and sound, settings) and the current section.
 // Mouse and keyboard (Tab between widgets, Up/Down in the sidebar). Desktop size set of the theme.
 
 import { ScrollView } from "std-widgets.slint";
@@ -12,10 +12,11 @@ import { GameSheet, SheetLabel } from "game-sheet.slint";
 import { ModeSwitch, SwitchDialog } from "mode-switch.slint";
 import { SavesSection, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow } from "saves.slint";
 import { NasSection, NasPage, NasGameRow, NasItemRow } from "nas.slint";
+import { ScreensSection, ScreensPage, ScreenRow } from "screens.slint";
 
 export { SettingsPage, GameRow, LibraryPage, EmulatorPage, ProfileRow, TemplateRow, LabelPage, LabelRow, FilterRow,
     TagEdit, TagText, GameSheet, SheetLabel, ModeSwitch, SavePage, SaveGameRow, SaveLocationRow, SaveVersionRow,
-    NasPage, NasGameRow, NasItemRow }
+    NasPage, NasGameRow, NasItemRow, ScreensPage, ScreenRow }
 
 export component DesktopWindow inherits Window {
     title: "lico";
@@ -26,7 +27,7 @@ export component DesktopWindow inherits Window {
     background: Theme.background;
     default-font-family: Theme.font-body;
 
-    // 0 library, 1 labels, 2 emulators, 3 saves, 4 NAS, 5 settings.
+    // 0 library, 1 labels, 2 emulators, 3 saves, 4 NAS, 5 screens and sound, 6 settings.
     in-out property <int> section: 0;
     // Rust reads the section's data again each time it is shown.
     changed section => {
@@ -34,6 +35,7 @@ export component DesktopWindow inherits Window {
         if self.section == 1 { LabelPage.shown(); }
         if self.section == 3 { SavePage.shown(); }
         if self.section == 4 { NasPage.shown(); }
+        if self.section == 5 { ScreensPage.shown(); }
     }
 
     init => {
@@ -50,6 +52,7 @@ export component DesktopWindow inherits Window {
                 { label: @tr("Emulators") },
                 { label: @tr("Saves") },
                 { label: @tr("NAS") },
+                { label: @tr("Screens and sound") },
                 { label: @tr("Settings") },
             ];
         }
@@ -64,7 +67,8 @@ export component DesktopWindow inherits Window {
                 if root.section == 2: EmulatorsSection { }
                 if root.section == 3: SavesSection { }
                 if root.section == 4: NasSection { }
-                if root.section == 5: SettingsSection { }
+                if root.section == 5: ScreensSection { }
+                if root.section == 6: SettingsSection { }
             }
         }
     }

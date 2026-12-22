@@ -1,5 +1,7 @@
 //! `SettingsStore`: the settings the desktop UI reads and saves, as plain types (`EmergencyExit`,
-//! `ApiKeys`, `NasSettings`). Implemented by the app on `config.toml` (`app/src/settings.rs`).
+//! `ApiKeys`, `NasSettings`, core's `ConsoleSetup`). Implemented by the app on `config.toml` (`app/src/settings.rs`).
+
+use lico_core::model::setup::ConsoleSetup;
 
 /// Emergency exit settings as stored in `[input]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,4 +52,8 @@ pub trait SettingsStore {
     fn nas(&self) -> NasSettings;
     /// Saves the NAS settings; the error is shown to the user.
     fn set_nas(&self, settings: &NasSettings) -> Result<(), String>;
+    /// Screens and sound of console mode.
+    fn console_setup(&self) -> ConsoleSetup;
+    /// Saves the console setup; the error is shown to the user.
+    fn set_console_setup(&self, setup: &ConsoleSetup) -> Result<(), String>;
 }

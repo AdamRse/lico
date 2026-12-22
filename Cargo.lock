@@ -3979,6 +3979,7 @@ name = "session"
 version = "0.9.0"
 dependencies = [
  "lico-core",
+ "serde",
  "serde_json",
  "tempfile",
  "tracing",

@@ -1,5 +1,5 @@
 //! Command-line interface of `lico` (clap): `--windowed`, `--mode`, `--demo`, `--log-level`,
-//! `--action`, `--replace`.
+//! `--action`, `--replace`, and the internal `--restore-setup`.
 //! Main types: `Cli`, `Mode`, `Action`. Only parses arguments; must not act on them.
 
 use clap::{Parser, ValueEnum};
@@ -69,6 +69,15 @@ pub struct Cli {
     /// Wait for the running lico to quit instead of waking it (used when switching modes).
     #[arg(long)]
     pub replace: bool,
+
+    /// Put back the desktop's screens and sound if console mode left them changed, and exit
+    /// (run at login, and by lico itself).
+    #[arg(long, hide = true)]
+    pub restore_setup: bool,
+
+    /// With `--restore-setup`: first wait until the lico that started this one has ended.
+    #[arg(long, hide = true, requires = "restore_setup")]
+    pub wait_parent: bool,
 }
 
 impl Cli {

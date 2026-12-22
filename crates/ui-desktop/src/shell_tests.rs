@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 
 use lico_core::CoreResult;
+use lico_core::model::setup::{ConsoleSetup, DetectedSetup};
 use lico_core::model::{
     Game, GameArt, GameId, Installed, SaveLocation, SaveVersion, SnapshotKind, SourceId,
 };
@@ -55,6 +56,13 @@ impl SettingsStore for Settings {
     }
     fn set_nas(&self, _: &NasSettings) -> Result<(), String> {
         self.saved.borrow_mut().push("nas");
+        Ok(())
+    }
+    fn console_setup(&self) -> ConsoleSetup {
+        ConsoleSetup::default()
+    }
+    fn set_console_setup(&self, _: &ConsoleSetup) -> Result<(), String> {
+        self.saved.borrow_mut().push("setup");
         Ok(())
     }
 }
@@ -113,6 +121,18 @@ impl NasControl for Nas {
     fn listen(&self, _: Box<dyn Fn(NasEvent) + Send + Sync>) {}
 }
 
+/// No screens: they are read on a thread, which needs an event loop to answer.
+struct NoScreens;
+
+impl SetupControl for NoScreens {
+    fn detect(&self) -> CoreResult<DetectedSetup> {
+        Ok(DetectedSetup::default())
+    }
+    fn test(&self, _: &ConsoleSetup) -> CoreResult<()> {
+        Ok(())
+    }
+}
+
 struct Desktop {
     ui: DesktopWindow,
     repos: Arc<MemoryRepos>,
@@ -169,6 +189,7 @@ fn desktop() -> Desktop {
         saves: Arc::new(NoSaves),
         nas: Some(nas.clone()),
         nas_states: repos.clone(),
+        setup: Arc::new(NoScreens),
     };
     let options = DesktopOptions {
         language: "en".into(),

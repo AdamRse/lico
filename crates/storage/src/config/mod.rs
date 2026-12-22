@@ -2,6 +2,7 @@
 //! A broken section falls back to its defaults and is reported as a `ConfigIssue`; lico keeps running.
 //! Must not hold business rules; consumers map these plain types to their own (e.g. core `Mode`).
 
+mod console_setup;
 mod edit;
 mod emulator;
 mod input;
@@ -16,6 +17,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+pub use console_setup::ConsoleSetupConfig;
 pub use edit::{EditValue, edit_text, set_values};
 pub use emulator::{
     EXAMPLE_PROFILE_TOML, LoadedProfiles, ProfileFiles, TEMPLATES, load_or_init_profiles,
@@ -46,6 +48,7 @@ pub struct Config {
     pub nas: Nas,
     pub metadata: MetadataKeys,
     pub saves: Saves,
+    pub console_setup: ConsoleSetupConfig,
 }
 
 impl Default for Config {
@@ -59,6 +62,7 @@ impl Default for Config {
             nas: Nas::default(),
             metadata: MetadataKeys::default(),
             saves: Saves::default(),
+            console_setup: ConsoleSetupConfig::default(),
         }
     }
 }

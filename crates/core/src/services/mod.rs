@@ -20,6 +20,7 @@ mod repository;
 mod saves;
 mod scanner;
 mod session;
+mod setup;
 
 pub use clock::{Clock, SystemClock};
 pub use gamepad::{GamepadSource, edit_game};
@@ -44,3 +45,4 @@ pub use repository::{
 pub use saves::{PlacesProvider, SaveLocator, SaveManager, locate_saves};
 pub use scanner::LibraryScanner;
 pub use session::{SessionBackend, WindowStacking};
+pub use setup::SetupControl;

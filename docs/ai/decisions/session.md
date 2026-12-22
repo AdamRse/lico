@@ -19,3 +19,11 @@ gamescope drives one screen and picked a connected 4K screen disabled in Plasma.
 
 ## D046 — No gamescope Steam mode in the lico session (2026-12-22, step 25)
 With `-e`, gamescope shows only the window Steam designates (app id atoms); lico has none, so the dedicated session ran but stayed black. Reproduced nested on the desktop (`gamescope --backend wayland -e`: no window; without `-e`: lico shown). Default arguments are now `-f`; the Guide menu relies on "newest window gets the focus", which does not need `-e` (D037, checked without it). gamescope 3.16.24 aborts (double free) while closing: harmless, the session script goes on and the desktop comes back.
+
+## D051 — Screens and sound of console mode (2026-12-22, user request)
+`[console_setup]`, edited only in the desktop window (user choice: nothing in the console UI). Fallback mode: `session::setup` drives Plasma with `kscreen-doctor` and the sound with `pactl` (`pw-metadata` to choose an output that is not there yet). Dedicated session: gamescope lights one screen, so the main one and its mode go to `console-screen` (`-O -W -H -r`), and only the sound is changed by lico.
+- **Restore**: the desktop's state is written to `<data>/desktop-setup.json` before any change and removed once restored; an existing file is never overwritten. A sleeping second lico (`Guard`, `--restore-setup --wait-parent`, waits on a pipe) restores even after a crash or `kill -9`. Also restored before reboot/power off (Plasma remembers the last layout), at login (autostart entry) and when the desktop window starts.
+- **Sound of a screen** is found by model name (EDID name = `device.product.name` of the card's port): HDMI outputs exist only while the screen is on and their number changes. Two identical models cannot be told apart. The card's profile is forced only if the sound server did not switch by itself, since it remembers a forced one.
+- **Automatic resolution** = largest with at least 50 Hz: the user's TV prefers 4096x2160 at 24 Hz. Main screen unplugged → screens unchanged, never a black PC.
+- Several screens on: a KWin script moves new windows to the main one (KWin follows the mouse).
+- Resources: one sleeping process during console mode, one short thread for the sound (up to 15 s); no new dependency in the tree.

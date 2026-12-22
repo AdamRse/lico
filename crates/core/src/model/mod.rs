@@ -1,5 +1,5 @@
 //! Domain types: games and sources, labels, tags, smart filters and sort orders, launch specs,
-//! play sessions, saves and their NAS state, metadata, gamepad support, store-less (native) game settings, emulator profiles and
+//! play sessions, saves and their NAS state, metadata, gamepad support, screens and sound of the console, store-less (native) game settings, emulator profiles and
 //! ROM scanning rules, text helpers.
 //! Plain data plus pure business rules; no I/O.
 
@@ -18,6 +18,7 @@ pub mod rom;
 mod save;
 mod save_rule;
 mod save_version;
+pub mod setup;
 mod tag;
 pub mod text;
 

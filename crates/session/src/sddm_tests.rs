@@ -22,7 +22,11 @@ impl Runner for Log {
 
     fn output(&self, program: &str, _args: &[&str]) -> Option<String> {
         (program == "kscreen-doctor").then(|| {
-            r#"{"outputs":[{"name":"HDMI-A-3","enabled":true,"connected":true,"priority":1}]}"#
+            r#"{"outputs":[
+                {"name":"HDMI-A-3","enabled":true,"connected":true,"priority":1,"modes":[]},
+                {"name":"DP-3","enabled":false,"connected":true,"priority":1,"modes":[
+                    {"id":"1","refreshRate":24,"size":{"width":4096,"height":2160}},
+                    {"id":"2","refreshRate":59.94,"size":{"width":1920,"height":1080}}]}]}"#
                 .into()
         })
     }
@@ -73,6 +77,7 @@ fn setup(fail_on: Option<&'static str>) -> Setup {
         },
         path: vec![root.join("bin")],
         runner: Box::new(log.clone()),
+        setup: Box::new(ConsoleSetup::default),
     };
     Setup {
         _tmp: tmp,
@@ -110,6 +115,22 @@ fn console_prepares_autologin_then_ends_the_session() {
     assert_eq!(screen, "HDMI-A-3\n");
     let saved = std::fs::read_to_string(&s.backend.files.return_session).unwrap();
     assert_eq!(saved.trim(), "plasma");
+}
+
+#[test]
+fn console_screen_of_the_settings_wins_when_plugged_in() {
+    let written = |main: &'static str| {
+        let mut s = setup(None);
+        s.backend.setup = Box::new(move || ConsoleSetup {
+            enabled: true,
+            main_screen: main.into(),
+            ..ConsoleSetup::default()
+        });
+        s.backend.switch_to(Mode::Console).unwrap();
+        std::fs::read_to_string(&s.backend.files.console_screen).unwrap()
+    };
+    assert_eq!(written("DP-3"), "DP-3\n1920x1080@60\n");
+    assert_eq!(written("DP-9"), "HDMI-A-3\n");
 }
 
 #[test]

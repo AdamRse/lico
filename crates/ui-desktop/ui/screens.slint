@@ -1,0 +1,179 @@
+// "Screens and sound" section: which screens are on in console mode, the main one and its
+// resolution, the sound output and the volume; a test shows the result for a few seconds.
+
+import { Theme, TitleText, BodyText, MutedText, Panel, CheckBox, Choice, ActionButton, ButtonKind } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+export struct ScreenRow {
+    name: string,
+    plug: string,
+    // What the desktop does with it: 0 off, 1 on, 2 main screen, 3 not plugged in.
+    desktop: int,
+    // Size on the desktop ("2560 × 1080"), empty if unknown.
+    size: string,
+    // On in console mode.
+    on: bool,
+}
+
+// Fields and actions of the section, filled by Rust (`src/screens/`).
+export global ScreensPage {
+    in-out property <bool> enabled;
+    in property <[ScreenRow]> screens;
+    // Main screen: index in `screens` (same order in `main-names`).
+    in property <[string]> main-names;
+    in-out property <int> main-index;
+    in property <[string]> mode-names;
+    in-out property <int> mode-index;
+    in property <[string]> sound-names;
+    in-out property <int> sound-index;
+    in-out property <bool> full-volume;
+    // 0 loading, 1 ready, 2 screens cannot be read (see detail).
+    in property <int> state;
+    // 0 nothing, 1 saved, 2 save failed, 3 test running, 4 test done, 5 test failed (see detail).
+    in property <int> status;
+    in property <string> detail;
+    callback shown();
+    // The screens were read by a thread: Rust takes the answer.
+    callback detected();
+    callback toggle-screen(int, bool);
+    callback main-changed(int);
+    callback mode-changed(int);
+    callback sound-changed(int);
+    callback save();
+    callback test();
+
+    // Texts of list entries built by Rust.
+    public pure function auto-mode(mode: string) -> string { @tr("Automatic ({})", mode) }
+    public pure function keep-sound() -> string { @tr("Same as the desktop") }
+    public pure function screen-sound(name: string) -> string { @tr("Screen: {}", name) }
+    public pure function missing(name: string) -> string { @tr("{} (not plugged in)", name) }
+}
+
+component ScreenLine inherits HorizontalLayout {
+    in property <ScreenRow> screen;
+    in property <bool> main;
+    callback toggled(bool);
+    spacing: Theme.space-4;
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        BodyText { text: root.screen.name; }
+        MutedText {
+            text: root.screen.plug + " · " + (root.screen.desktop == 3 ? @tr("not plugged in")
+                : root.screen.desktop == 2 ? @tr("main screen of the desktop, {}", root.screen.size)
+                : root.screen.desktop == 1 ? @tr("on in the desktop, {}", root.screen.size)
+                : @tr("off in the desktop"));
+        }
+    }
+    CheckBox {
+        // The main screen is always on.
+        text: root.main ? @tr("Main screen") : root.screen.on ? @tr("Turned on") : @tr("Turned off");
+        enabled: !root.main && root.screen.desktop != 3;
+        checked: root.main || root.screen.on;
+        toggled(on) => { root.toggled(on); }
+        width: 160px;
+    }
+}
+
+export component ScreensSection inherits VerticalLayout {
+    spacing: Theme.space-5;
+    alignment: start;
+
+    TitleText { text: @tr("Screens and sound"); }
+
+    MutedText {
+        text: @tr("Choose what console mode uses, for example only the TV with its own sound. Your desktop comes back exactly as it was when you leave console mode.");
+        wrap: word-wrap;
+    }
+
+    CheckBox {
+        text: @tr("Change screens and sound in console mode");
+        checked <=> ScreensPage.enabled;
+    }
+
+    if ScreensPage.state == 0: MutedText { text: @tr("Looking for screens…"); }
+    if ScreensPage.state == 2: Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        text: @tr("The screens cannot be read (KDE Plasma is required): {}", ScreensPage.detail);
+        wrap: word-wrap;
+    }
+
+    if ScreensPage.state == 1: Panel {
+        title: @tr("Screens in console mode");
+
+        for row[i] in ScreensPage.screens: ScreenLine {
+            screen: row;
+            main: i == ScreensPage.main-index;
+            toggled(on) => { ScreensPage.toggle-screen(i, on); }
+        }
+        FormRow {
+            label: @tr("Main screen");
+            Choice {
+                options: ScreensPage.main-names;
+                index <=> ScreensPage.main-index;
+                changed(i) => { ScreensPage.main-changed(i); }
+            }
+        }
+        FormRow {
+            label: @tr("Resolution");
+            Choice {
+                options: ScreensPage.mode-names;
+                index <=> ScreensPage.mode-index;
+                changed(i) => { ScreensPage.mode-changed(i); }
+            }
+        }
+        MutedText {
+            text: @tr("lico and the games open on the main screen. Below 50 Hz, games look jerky. With the dedicated session, only the main screen is used. If the main screen is not plugged in, screens do not change.");
+            wrap: word-wrap;
+        }
+    }
+
+    if ScreensPage.state == 1: Panel {
+        title: @tr("Sound in console mode");
+
+        FormRow {
+            label: @tr("Sound output");
+            Choice {
+                options: ScreensPage.sound-names;
+                index <=> ScreensPage.sound-index;
+                changed(i) => { ScreensPage.sound-changed(i); }
+            }
+        }
+        CheckBox {
+            text: @tr("PC volume at 100% (set the volume on the TV)");
+            checked <=> ScreensPage.full-volume;
+        }
+    }
+
+    // Above the buttons: below them it would be out of the window.
+    if ScreensPage.state == 1 && ScreensPage.status != 0: Text {
+        font-size: Theme.size-body;
+        color: ScreensPage.status == 2 || ScreensPage.status == 5 ? Theme.danger
+            : ScreensPage.status == 3 ? Theme.text-muted : Theme.success;
+        text: ScreensPage.status == 1 ? @tr("Saved. Applies the next time console mode starts.")
+            : ScreensPage.status == 2 ? @tr("Could not save: {}", ScreensPage.detail)
+            : ScreensPage.status == 3 ? @tr("Test running: the desktop comes back by itself…")
+            : ScreensPage.status == 4 ? @tr("Test done, the desktop is back. Save to keep these settings.")
+            : @tr("The test failed: {}", ScreensPage.detail);
+        wrap: word-wrap;
+    }
+
+    if ScreensPage.state == 1: HorizontalLayout {
+        spacing: Theme.space-4;
+        alignment: start;
+
+        ActionButton {
+            text: @tr("Save");
+            enabled: ScreensPage.status != 3;
+            clicked => { ScreensPage.save(); }
+        }
+        ActionButton {
+            text: @tr("Test for 10 seconds");
+            kind: ButtonKind.secondary;
+            enabled: ScreensPage.status != 3;
+            clicked => { ScreensPage.test(); }
+        }
+    }
+}

@@ -12,25 +12,25 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:48
+#: crates/ui-desktop/ui/desktop.slint:50
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:50
+#: crates/ui-desktop/ui/desktop.slint:52
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:51 crates/ui-desktop/ui/nas.slint:205
-#: crates/ui-desktop/ui/desktop.slint:51 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:53 crates/ui-desktop/ui/nas.slint:205
+#: crates/ui-desktop/ui/desktop.slint:53 crates/ui-desktop/ui/nas.slint:205
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:52 crates/ui-desktop/ui/nas.slint:382
+#: crates/ui-desktop/ui/desktop.slint:54 crates/ui-desktop/ui/nas.slint:382
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:53
-#: crates/ui-desktop/ui/desktop.slint:53
+#: crates/ui-desktop/ui/desktop.slint:56
+#: crates/ui-desktop/ui/desktop.slint:56
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -88,8 +88,9 @@ msgstr "Durée d'appui (secondes)"
 
 #: crates/ui-desktop/ui/emulators.slint:189
 #: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/settings.slint:107
-#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/settings.slint:107
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
+#: crates/ui-desktop/ui/emulators.slint:189 crates/ui-desktop/ui/library.slint:129 crates/ui-desktop/ui/screens.slint:168
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -106,6 +107,7 @@ msgstr "Choisis au moins deux boutons différents."
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
@@ -518,6 +520,7 @@ msgstr "Ces fichiers de profil sont illisibles et ignorés :\n{}"
 msgid "No emulator yet."
 msgstr "Aucun émulateur pour l'instant."
 
+#. The main screen is always on.
 #: crates/ui-desktop/ui/emulators.slint:258
 msgid "Off"
 msgstr "Désactivé"
@@ -528,8 +531,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:49
-#: crates/ui-desktop/ui/desktop.slint:49
+#: crates/ui-desktop/ui/desktop.slint:51
+#: crates/ui-desktop/ui/desktop.slint:51
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -1440,6 +1443,8 @@ msgstr "Manette et mode console"
 msgid "Compatibility"
 msgstr "Compatibilité"
 
+#. Texts of list entries built by Rust.
+#: crates/ui-desktop/ui/game-sheet.slint:130
 #: crates/ui-desktop/ui/game-sheet.slint:130
 msgid "Automatic ({})"
 msgstr "Automatique ({})"
@@ -1471,3 +1476,124 @@ msgstr "Ce jeu est masqué en mode console."
 #: crates/ui-desktop/ui/library.slint:200
 msgid "Hidden in console mode"
 msgstr "Masqué en mode console"
+
+#: crates/ui-desktop/ui/desktop.slint:55 crates/ui-desktop/ui/screens.slint:83
+msgid "Screens and sound"
+msgstr "Écrans et son"
+
+#: crates/ui-desktop/ui/screens.slint:47
+msgid "Same as the desktop"
+msgstr "Comme sur le bureau"
+
+#: crates/ui-desktop/ui/screens.slint:48
+msgid "Screen: {}"
+msgstr "Écran : {}"
+
+#: crates/ui-desktop/ui/screens.slint:49
+msgid "{} (not plugged in)"
+msgstr "{} (non branché)"
+
+#: crates/ui-desktop/ui/screens.slint:63
+msgid "not plugged in"
+msgstr "non branché"
+
+#: crates/ui-desktop/ui/screens.slint:64
+msgid "main screen of the desktop, {}"
+msgstr "écran principal du bureau, {}"
+
+#: crates/ui-desktop/ui/screens.slint:65
+msgid "on in the desktop, {}"
+msgstr "allumé sur le bureau, {}"
+
+#: crates/ui-desktop/ui/screens.slint:66
+msgid "off in the desktop"
+msgstr "éteint sur le bureau"
+
+#. The main screen is always on.
+#: crates/ui-desktop/ui/screens.slint:71
+#: crates/ui-desktop/ui/screens.slint:71
+msgid "Main screen"
+msgstr "Écran principal"
+
+#: crates/ui-desktop/ui/screens.slint:86
+msgid ""
+"Choose what console mode uses, for example only the TV with its own sound. "
+"Your desktop comes back exactly as it was when you leave console mode."
+msgstr ""
+"Choisis ce que le mode console utilise, par exemple seulement la TV avec son "
+"propre son. Ton bureau revient exactement comme avant quand tu quittes le "
+"mode console."
+
+#: crates/ui-desktop/ui/screens.slint:91
+msgid "Change screens and sound in console mode"
+msgstr "Changer les écrans et le son en mode console"
+
+#: crates/ui-desktop/ui/screens.slint:95
+msgid "Looking for screens…"
+msgstr "Recherche des écrans…"
+
+#: crates/ui-desktop/ui/screens.slint:99
+msgid "The screens cannot be read (KDE Plasma is required): {}"
+msgstr "Impossible de lire les écrans (il faut KDE Plasma) : {}"
+
+#: crates/ui-desktop/ui/screens.slint:104
+msgid "Screens in console mode"
+msgstr "Écrans en mode console"
+
+#: crates/ui-desktop/ui/screens.slint:120
+msgid "Resolution"
+msgstr "Définition"
+
+#: crates/ui-desktop/ui/screens.slint:128
+msgid ""
+"lico and the games open on the main screen. Below 50 Hz, games look jerky. "
+"With the dedicated session, only the main screen is used. If the main screen "
+"is not plugged in, screens do not change."
+msgstr ""
+"lico et les jeux s'ouvrent sur l'écran principal. En dessous de 50 Hz, les "
+"jeux paraissent saccadés. Avec la session dédiée, seul l'écran principal "
+"est utilisé. Si l'écran principal n'est pas branché, les écrans ne "
+"changent pas."
+
+#: crates/ui-desktop/ui/screens.slint:134
+msgid "Sound in console mode"
+msgstr "Son en mode console"
+
+#: crates/ui-desktop/ui/screens.slint:137
+msgid "Sound output"
+msgstr "Sortie son"
+
+#: crates/ui-desktop/ui/screens.slint:145
+msgid "PC volume at 100% (set the volume on the TV)"
+msgstr "Volume du PC à 100 % (règle le volume sur la TV)"
+
+#: crates/ui-desktop/ui/screens.slint:173
+msgid "Test for 10 seconds"
+msgstr "Tester 10 secondes"
+
+#: crates/ui-desktop/ui/screens.slint:155
+msgid "Saved. Applies the next time console mode starts."
+msgstr "Enregistré. S'applique au prochain passage en mode console."
+
+#: crates/ui-desktop/ui/screens.slint:157
+msgid "Test running: the desktop comes back by itself…"
+msgstr "Test en cours : le bureau revient tout seul…"
+
+#: crates/ui-desktop/ui/screens.slint:158
+msgid "Test done, the desktop is back. Save to keep these settings."
+msgstr ""
+"Test terminé, le bureau est revenu. Enregistre pour garder ces réglages."
+
+#: crates/ui-desktop/ui/screens.slint:159
+msgid "The test failed: {}"
+msgstr "Le test a échoué : {}"
+
+#. The main screen is always on.
+#: crates/ui-desktop/ui/screens.slint:71
+msgid "Turned on"
+msgstr "Allumé"
+
+#. The main screen is always on.
+#: crates/ui-desktop/ui/screens.slint:71
+msgid "Turned off"
+msgstr "Éteint"

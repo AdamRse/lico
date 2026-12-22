@@ -10,7 +10,7 @@ use ::session::{
     SystemRunner, SystemSpawner,
 };
 use lico_core::services::{SessionBackend, WindowStacking};
-use storage::config::SwitchMode;
+use storage::config::{self, SwitchMode};
 
 use crate::startup::Startup;
 
@@ -57,6 +57,10 @@ impl Sessions {
                 .map(|p| std::env::split_paths(&p).collect())
                 .unwrap_or_default(),
             runner: Box::new(SystemRunner),
+            setup: {
+                let file = startup.paths.config_file();
+                Box::new(move || config::load_or_init(&file).config.console_setup.setup())
+            },
         };
         if let Some(why) = sddm.missing() {
             tracing::info!(why, "SDDM dedicated session unavailable");

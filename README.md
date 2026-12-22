@@ -40,7 +40,8 @@ Pour la session console dédiée, il faut aussi **gamescope** (`sudo apt install
 1. Ouvre **lico** depuis le menu des applications. Les jeux Steam et Heroic installés apparaissent tout seuls dans *Bibliothèque*.
 2. Ajoute ce qui manque : *Ajouter un jeu sans boutique*, *Émulateurs*, *NAS*.
 3. Clique *Passer en mode console*. Avec la session dédiée, **les applications ouvertes se ferment** (certaines demandent d'abord d'enregistrer).
-4. Pour revenir : bouton **Guide** (le bouton rond avec le logo Xbox, au centre de la manette) puis *Revenir au bureau*.
+4. Pour jouer sur la TV : *Écrans et son* choisit les écrans allumés, l'écran principal, la sortie son et le volume du mode console (KDE Plasma). *Tester 10 secondes* montre le résultat ; ton bureau revient comme avant quand tu quittes la console.
+5. Pour revenir : bouton **Guide** (le bouton rond avec le logo Xbox, au centre de la manette) puis *Revenir au bureau*.
 
 | Manette | Clavier | Action |
 |---|---|---|
@@ -71,7 +72,8 @@ Si tu es bloqué en mode console :
 - **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
 - **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, le bureau n'est pas KDE Plasma, l'écran de connexion n'est pas SDDM, ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
 - **Le bureau se ferme puis revient sans la console** : regarde `~/.local/state/lico/session.log`. Si `/etc/sddm.conf` contient une section `[Autologin]`, elle passe avant lico : déplace-la dans un fichier de `/etc/sddm.conf.d/`. En attendant, choisis *Par-dessus le bureau*.
-- **La console s'affiche sur le mauvais écran** : elle s'ouvre sur l'écran principal de Plasma. Pour en imposer un autre, crée `~/.config/lico/session.env` avec `GAMESCOPE_ARGS="-O HDMI-A-1 -f"` (noms des écrans : `kscreen-doctor -o`).
+- **La console s'affiche sur le mauvais écran** : choisis l'écran principal dans *Écrans et son*. Sans ce réglage, elle s'ouvre sur l'écran principal de Plasma.
+- **Les écrans ou le son du bureau ne sont pas revenus** : ouvre lico, ou tape `lico --restore-setup` (Ctrl+Alt+T ouvre un terminal).
 - **Un jeu ne démarre pas** : ce qu'il affiche est dans `~/.cache/lico/last-game.log`.
 - **Signaler un bug** : joins ces fichiers (et `~/.local/state/lico/console.log`) après avoir vérifié qu'ils ne contiennent rien de privé, et indique la version (`lico --version`).
 

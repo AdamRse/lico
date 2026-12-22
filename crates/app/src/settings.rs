@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use lico_core::model::setup::ConsoleSetup;
 use storage::config::{self, EditValue};
 use storage::config::{MetadataKeys, SwitchMode};
 use ui_desktop::{ApiKeys, EmergencyExit, NasSettings, SettingsStore};
@@ -113,6 +114,39 @@ impl SettingsStore for ConfigSettings {
         )
         .map_err(|e| e.to_string())
     }
+
+    fn console_setup(&self) -> ConsoleSetup {
+        config::load_or_init(&self.file)
+            .config
+            .console_setup
+            .setup()
+    }
+
+    fn set_console_setup(&self, setup: &ConsoleSetup) -> Result<(), String> {
+        self.write_setup(setup)
+    }
+}
+
+impl ConfigSettings {
+    fn write_setup(&self, s: &ConsoleSetup) -> Result<(), String> {
+        let text = |s: String| EditValue::Str(s);
+        config::set_values(
+            &self.file,
+            "console_setup",
+            &[
+                ("enabled", EditValue::Bool(s.enabled)),
+                ("screens", EditValue::StrList(s.screens.clone())),
+                ("main_screen", text(s.main_screen.clone())),
+                (
+                    "mode",
+                    text(s.mode.map_or_else(String::new, |m| m.to_string())),
+                ),
+                ("sound", text(s.sound.to_string())),
+                ("full_volume", EditValue::Bool(s.full_volume)),
+            ],
+        )
+        .map_err(|e| e.to_string())
+    }
 }
 
 impl ui_console::ConsoleSettings for ConfigSettings {
@@ -171,6 +205,32 @@ mod tests {
             !text.contains("remote_path") && !text.contains("port"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn console_setup_round_trips_in_an_older_file() {
+        use lico_core::model::setup::{ScreenMode, SoundChoice};
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConfigSettings {
+            file: dir.path().join("config.toml"),
+        };
+        std::fs::write(&store.file, "[general]\nlanguage = \"en\"\n").unwrap();
+        assert_eq!(store.console_setup(), ConsoleSetup::default());
+        let wanted = ConsoleSetup {
+            enabled: true,
+            screens: vec!["DP-3".into(), "DP-2".into()],
+            main_screen: "DP-3".into(),
+            mode: ScreenMode::parse("1920x1080@59.94"),
+            sound: SoundChoice::Screen("DP-3".into()),
+            full_volume: false,
+        };
+        store.set_console_setup(&wanted).unwrap();
+        assert_eq!(store.console_setup(), wanted);
+        let no_screen = ConsoleSetup {
+            enabled: true,
+            ..ConsoleSetup::default()
+        };
+        assert!(store.set_console_setup(&no_screen).is_err());
     }
 
     #[test]

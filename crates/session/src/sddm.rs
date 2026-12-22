@@ -9,11 +9,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use lico_core::model::Mode;
+use lico_core::model::setup::ConsoleSetup;
 use lico_core::services::SessionBackend;
 use lico_core::{CoreError, CoreResult};
 
 use crate::env::Environment;
-use crate::plasma;
+use crate::{plasma, setup};
 
 /// Runs the commands of a switch (mocked in tests).
 pub trait Runner: Send + Sync {
@@ -59,7 +60,8 @@ pub struct SddmFiles {
     pub session_dirs: Vec<PathBuf>,
     /// File remembering the desktop session to go back to (read by the session script).
     pub return_session: PathBuf,
-    /// File naming the screen for gamescope (read by the session script).
+    /// File naming the screen for gamescope, and its mode on a second line when the user chose
+    /// the console's screens (read by the session script).
     pub console_screen: PathBuf,
 }
 
@@ -107,6 +109,8 @@ pub struct SddmBackend {
     /// Programs needed (`pkexec`, `gamescope`, `loginctl`) are found in these folders.
     pub path: Vec<PathBuf>,
     pub runner: Box<dyn Runner>,
+    /// The user's console setup, read at switch time (the settings may just have changed it).
+    pub setup: Box<dyn Fn() -> ConsoleSetup + Send + Sync>,
 }
 
 /// Programs a switch needs.
@@ -147,14 +151,16 @@ impl SddmBackend {
 }
 
 impl SddmBackend {
-    /// Writes the main screen of the desktop for the session script: left alone, gamescope may
-    /// pick a screen the user has turned off.
+    /// Writes the screen of the console for the session script: the one chosen in the settings,
+    /// else the main screen of the desktop. Left alone, gamescope may pick a screen the user has
+    /// turned off, and the preferred mode of a TV (often 4K at 24 Hz).
     fn remember_screen(&self) {
         let (program, args) = plasma::SCREENS;
-        let screen = self
-            .runner
-            .output(program, args)
-            .and_then(|json| plasma::main_screen(&json));
+        let json = self.runner.output(program, args);
+        let screen = json.as_deref().and_then(|json| {
+            self.chosen_screen(json)
+                .or_else(|| plasma::main_screen(json))
+        });
         let file = &self.files.console_screen;
         let done = match &screen {
             Some(name) => std::fs::write(file, format!("{name}\n")),
@@ -167,6 +173,28 @@ impl SddmBackend {
             Ok(()) => tracing::info!(?screen, "console screen"),
             Err(err) => tracing::warn!(%err, "cannot remember the console screen"),
         }
+    }
+}
+
+impl SddmBackend {
+    /// Plug and mode (`DP-3\n1920x1080@60`) of the main screen of the console setup, if it is
+    /// used and plugged in.
+    fn chosen_screen(&self, json: &str) -> Option<String> {
+        let wanted = (self.setup)();
+        if !wanted.enabled {
+            return None;
+        }
+        let screens = setup::screens::parse(json, |_| None)?;
+        let Some(layout) = wanted.layout(&screens) else {
+            tracing::warn!(screen = wanted.main_screen, "console screen not plugged in");
+            return None;
+        };
+        let main = layout.into_iter().next()?;
+        Some(match main.mode {
+            // gamescope takes whole Hz.
+            Some(m) => format!("{}\n{}x{}@{}", main.connector, m.width, m.height, m.hz()),
+            None => main.connector,
+        })
     }
 }
 

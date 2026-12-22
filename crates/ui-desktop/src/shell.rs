@@ -11,7 +11,7 @@ use input::{InputEvent, RemoteCommand};
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
     ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner,
-    NasControl, Registry, SaveManager, SyncRepository,
+    NasControl, Registry, SaveManager, SetupControl, SyncRepository,
 };
 use slint::ComponentHandle;
 
@@ -22,6 +22,7 @@ use crate::library::{ArtPreview, Library, LibraryChanged, Sheet, SheetArt};
 use crate::nas::{NasSection, NasServices};
 use crate::picker::FilePicker;
 use crate::saves::SaveSection;
+use crate::screens::ScreenSection;
 use crate::settings::{self, SettingsStore};
 
 /// Services the desktop window needs.
@@ -53,6 +54,8 @@ pub struct DesktopServices {
     pub nas: Option<Arc<dyn NasControl>>,
     /// NAS state of each game's saves.
     pub nas_states: Arc<dyn SyncRepository>,
+    /// Screens and sound outputs of the PC (Screens and sound section).
+    pub setup: Arc<dyn SetupControl>,
 }
 
 /// Desktop start options.
@@ -159,6 +162,8 @@ fn connect(
         Rc::clone(&library),
     );
     NasSection::connect(&Rc::new(RefCell::new(nas)), ui);
+    let screens = ScreenSection::new(Rc::clone(&services.settings), Arc::clone(&services.setup));
+    ScreenSection::connect(&Rc::new(RefCell::new(screens)), ui);
     settings::connect(ui, &services.settings);
     let console = Arc::new(AtomicBool::new(false));
     settings::connect_mode_switch(

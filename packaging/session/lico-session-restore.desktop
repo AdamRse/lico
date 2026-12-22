@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=lico session cleanup
-Comment=Removes lico's one-shot autologin after coming back from console mode
-Exec=sh -c 'test -e /etc/sddm.conf.d/zz-lico.conf && exec pkexec /usr/lib/lico/lico-session-helper restore'
+Comment=After console mode: removes lico's one-shot autologin, puts screens and sound back
+Exec=sh -c 'test -e /etc/sddm.conf.d/zz-lico.conf && pkexec /usr/lib/lico/lico-session-helper restore; exec lico --restore-setup'
 NoDisplay=true
 X-KDE-autostart-phase=1

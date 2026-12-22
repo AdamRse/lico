@@ -13,6 +13,7 @@ mod nas;
 mod picker;
 mod saves;
 mod settings;
+mod setup;
 mod startup;
 
 use std::rc::Rc;
@@ -29,6 +30,9 @@ fn main() -> Result<()> {
     logging::init(cli.log_level.as_deref())?;
     if let Some(action) = cli.action {
         return instance::send(action.command());
+    }
+    if cli.restore_setup {
+        return setup::restore_and_exit(cli.wait_parent);
     }
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
@@ -51,19 +55,37 @@ fn main() -> Result<()> {
         drop(startup);
         return Ok(backend.switch_to(Mode::Console)?);
     }
+    let dev = cli.windowed || cli.demo;
+    let desktop_setup = Arc::new(setup::service(&startup.paths, &sessions.env));
+    if startup.mode == Mode::Desktop && !dev {
+        // Left changed by a console that ended badly.
+        if let Err(err) = desktop_setup.restore() {
+            tracing::error!(%err, "cannot put the desktop's screens and sound back");
+        }
+    }
     let scanners = games::scanners(&startup);
     games::refresh(&startup, &scanners);
     saves::start_manifest_update(&startup);
     match startup.mode {
         Mode::Console => {
-            run_console(startup, cli.windowed, modes::stacking(&sessions.env))?;
+            let active = (!dev)
+                .then(|| setup::enter(&startup.config, desktop_setup))
+                .flatten();
+            run_console(
+                startup,
+                cli.windowed,
+                modes::stacking(&sessions.env),
+                active,
+            )?;
             // Leaving console mode (menu or emergency exit) always goes back to the desktop.
             backend.switch_to(Mode::Desktop)?;
         }
         Mode::Desktop => {
             let config_file = startup.paths.config_file();
             let dedicated = sessions.dedicated_available();
-            if run_desktop(startup, scanners, dedicated)? == ui_desktop::DesktopExit::Console {
+            if run_desktop(startup, scanners, dedicated, desktop_setup)?
+                == ui_desktop::DesktopExit::Console
+            {
                 // The switch method may have been changed in the window.
                 let method = storage::config::load_or_init(&config_file)
                     .config
@@ -80,6 +102,7 @@ fn run_console(
     mut startup: startup::Startup,
     windowed: bool,
     stacking: Option<Arc<dyn lico_core::services::WindowStacking>>,
+    active: Option<Arc<session::setup::Active>>,
 ) -> Result<()> {
     let input = startup
         .input
@@ -106,7 +129,10 @@ fn run_console(
         history: startup.database.clone(),
         filters: startup.database.clone(),
         control: Arc::new(control),
-        power: Arc::new(session::SystemdPower),
+        power: Arc::new(setup::RestoringPower {
+            active: active.clone(),
+            inner: session::SystemdPower,
+        }),
         clock: Arc::new(SystemClock),
         stacking,
         settings: Rc::new(settings::ConfigSettings {
@@ -134,7 +160,10 @@ fn run_console(
         game_events,
         art_events,
     )?;
-    // Keep the IPC socket until the UI is gone.
+    if let Some(active) = active {
+        active.leave();
+    }
+    // Keep the IPC socket until the UI is gone and the desktop is back.
     drop(startup.ipc);
     Ok(())
 }
@@ -143,6 +172,7 @@ fn run_desktop(
     startup: startup::Startup,
     scanners: lico_core::services::Registry<dyn lico_core::services::LibraryScanner>,
     dedicated_available: bool,
+    setup: Arc<session::setup::DesktopSetup>,
 ) -> Result<ui_desktop::DesktopExit> {
     let save_service = Arc::new(saves::service(&startup));
     let nas = nas::start(&startup, save_service.clone());
@@ -164,6 +194,7 @@ fn run_desktop(
         saves: save_service.clone(),
         nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
         nas_states: startup.database.clone(),
+        setup,
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),

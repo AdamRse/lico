@@ -14,7 +14,6 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every tas
 - **B02** (2026-12-22) Slow return to the desktop — leaving the dedicated session shows a black screen for ~25–30 s: gamescope 3.16.24 hangs while closing (`libseat: Could not close device: Connection timed out`), then crashes. Idea: `lico-session` kills gamescope ~2 s after lico ended; needs a real test (session closed, NVIDIA).
 
 ## Ideas
-- **I02** (2026-12-22) Choose the console screen — setting (both UIs) for the screen used by console mode; today: Plasma's main screen at switch time, or `-O` in `session.env` (D045). User: « J'ajouterai une option plus tard ».
 - **I03** (2026-12-22) Dedicated session outside Plasma — needs a clean logout command per desktop (D045); other desktops use the fallback.
 - **I01** (2026-12-21) Emulator updates — keep recent / in-development emulators up to date from lico where possible (Flatpak: `flatpak update <id>`; AppImages and others: research), else show how to update by hand; some emulators update themselves. More templates as emulators appear (one file in `crates/storage/templates/emulators`). See `decisions/launching.md` D029. Decide with the user (form); test the update path on one Flatpak emulator.
 

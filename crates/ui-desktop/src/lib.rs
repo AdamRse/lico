@@ -1,5 +1,5 @@
 //! Small desktop management UI. One folder per sidebar section (`library`, `labels`, `emulators`,
-//! `saves`, `nas`, `settings`): `mod.rs` binds the section's Slint global (`ui/<section>.slint`)
+//! `saves`, `nas`, `screens`, `settings`): `mod.rs` binds the section's Slint global (`ui/<section>.slint`)
 //! to the services, `form`/`rules`/`combo` files hold its pure, tested logic. `bind` and `picker`
 //! are the shared helpers, `shell` builds the window.
 //! Must not do I/O itself; talks to services through core traits and `SettingsStore`.
@@ -11,6 +11,7 @@ mod library;
 mod nas;
 mod picker;
 mod saves;
+mod screens;
 mod settings;
 mod shell;
 

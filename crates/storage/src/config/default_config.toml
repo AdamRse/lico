@@ -127,3 +127,20 @@ keep_versions = 10
 max_version_mb = 500
 # Folder of the save versions. Default: save-versions/ in lico's data folder.
 # versions_dir = "~/lico-saves"
+
+# Screens and sound in console mode (easier to set in the desktop window, "Screens and sound").
+# They are put back as they were when console mode ends. Needs KDE Plasma and PipeWire.
+[console_setup]
+enabled = false
+# Plugs of the screens turned on, the others are turned off (names: `kscreen-doctor -o`).
+screens = []
+# Main screen, where console mode and the games open. If it is unplugged, nothing changes.
+main_screen = ""
+# Resolution and refresh rate of the main screen, e.g. "1920x1080@60". Empty = the largest one
+# with at least 50 Hz.
+mode = ""
+# Sound: "" = same as the desktop, "screen:DP-3" = through that screen's cable, or
+# "output:<name>" (names: `pactl list short sinks`).
+sound = ""
+# Volume of the PC at 100 % on that output (set the real one on the TV).
+full_volume = true
