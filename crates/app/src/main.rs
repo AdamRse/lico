@@ -82,7 +82,7 @@ fn main() -> Result<()> {
                 modes::stacking(&sessions.env),
                 // `--windowed` keeps the desktop usable: games there may be windows too.
                 (!dev)
-                    .then(|| modes::plasma_help(&sessions.env, hide_cursor_s))
+                    .then(|| modes::game_help(&sessions.env, hide_cursor_s))
                     .flatten()
                     .map(Arc::new),
                 active,
@@ -112,7 +112,7 @@ fn run_console(
     mut startup: startup::Startup,
     windowed: bool,
     stacking: Option<Arc<dyn lico_core::services::WindowStacking>>,
-    plasma: Option<Arc<session::PlasmaHelp>>,
+    help: Option<Arc<session::GameHelp>>,
     active: Option<Arc<session::setup::Active>>,
 ) -> Result<()> {
     let input = startup
@@ -123,12 +123,12 @@ fn run_console(
     let control = games::supervisor(&startup, game_sender)?;
     let save_service = Arc::new(saves::service(&startup));
     let nas = nas::start(&startup, save_service.clone());
-    // KWin's help, versions before and after each game, then sent to the NAS (not in demo: its
+    // The compositor's help, versions before and after each game, then sent to the NAS (not in demo: its
     // games are not real).
     if !startup.demo {
         let mut hooks: Vec<Arc<dyn lico_core::services::GameHooks>> = Vec::new();
-        if let Some(plasma) = &plasma {
-            hooks.push(plasma.clone());
+        if let Some(help) = &help {
+            hooks.push(help.clone());
         }
         hooks.push(save_service.clone());
         if let Some(worker) = &nas {
@@ -177,8 +177,8 @@ fn run_console(
         game_events,
         art_events,
     )?;
-    if let Some(plasma) = plasma {
-        plasma.stop();
+    if let Some(help) = help {
+        help.stop();
     }
     if let Some(active) = active {
         active.leave();

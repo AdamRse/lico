@@ -1,11 +1,11 @@
-//! Help given by Plasma's KWin while a game runs on top of the desktop: `DuringGame` is one kind
-//! of help (`fullscreen`, `cursor`), `PlasmaHelp` runs them all (implements `GameHooks`). Must
-//! not know what each one does.
+//! What lico arranges around a running game: `DuringGame` is one kind of help (`fullscreen`,
+//! `cursor`, `steam_windows`), `GameHelp` runs them all (implements `GameHooks`). Must not know
+//! what each one does.
 
 use lico_core::model::Game;
 use lico_core::services::GameHooks;
 
-/// Something asked to KWin before a game starts, undone once it is over. Failures are logged:
+/// Something set up before a game starts, undone once it is over. Failures are logged:
 /// they never stop a game.
 pub trait DuringGame: Send + Sync {
     fn start(&self, game: &Game);
@@ -14,16 +14,16 @@ pub trait DuringGame: Send + Sync {
 }
 
 /// Every help in use.
-pub struct PlasmaHelp(pub Vec<Box<dyn DuringGame>>);
+pub struct GameHelp(pub Vec<Box<dyn DuringGame>>);
 
-impl PlasmaHelp {
+impl GameHelp {
     /// Undoes everything (console mode left during a game).
     pub fn stop(&self) {
         self.0.iter().for_each(|h| h.stop());
     }
 }
 
-impl GameHooks for PlasmaHelp {
+impl GameHooks for GameHelp {
     fn before_launch(&self, game: &Game) {
         self.0.iter().for_each(|h| h.start(game));
     }

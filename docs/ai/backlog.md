@@ -11,7 +11,6 @@ Bugs to fix and ideas to add, from the 0.9 beta to 1.0 and beyond. Not every tas
 ## Bugs
 
 ## Ideas
-- **I06** (2026-12-23) Steam games start with Steam invisible — the user wants neither Steam's interface nor its launch popup (« Il faut que ce soit invisible »), as Playnite did. Steam still runs in the background, already asked with `-silent` (D025): first reproduce which windows show, with Steam closed and already running. Hide the launch popup, for example with a KWin script (like `session::fullscreen`); if impossible, keep it behind lico's window in console mode (loading screen, D060). Windows waiting for an answer (cloud conflict, licence, login, error) must stay reachable, else the game looks stuck: find how to tell them apart. Check the dedicated session (gamescope, no KWin) too.
 - **I05** (2026-12-22) Ajouter l'activation du mode performance (Au moment de fermer lico, on revient au mode utilisé avant l'activation de lico).
 - **I04** (2026-12-22) Dedicated session without gamescope — KWin alone (`kwin_wayland` running lico) could light a TV that gamescope leaves black on NVIDIA (D052, D056), with the desktop really closed. Small gain expected on the user's PC (Plasma: ~0.2 GB of video memory out of 8); worth it if a heavy game lacks smoothness. Needs tests with the user (session closed).
 - **I03** (2026-12-22) Dedicated session outside Plasma — needs a clean logout command per desktop (D045); other desktops use the fallback.

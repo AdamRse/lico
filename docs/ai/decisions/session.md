@@ -61,4 +61,12 @@ Seen in a nested 1920x1080 Plasma: REANIMAL's window opens fullscreen, KWin shri
 
 ## D061 — Mouse cursor hidden in games (2026-12-23, B07)
 A cursor that has not moved for 3 s (`[general] hide_cursor_s`, 0 = never) is hidden while a game runs, comes back when it moves, and never changes place. Plasma: `session::cursor` loads KWin's `hidecursor` effect. By default that effect only hides while typing: its delay exists only in `kwinrc`, so lico writes it, has KWin read it (`reconfigureEffect`) and deletes it at once; a delay or an effect set by the user is left alone. lico's crash: a KWin script unloads the effect when lico's window is gone (no guard process). Checked on the user's desktop (hides even if the mouse never moved; Spectacle's captures with the pointer tell the truth) and in a virtual Plasma (start, end, kill -9). Dedicated session: gamescope `--hide-cursor-delay 3000`, changeable in `session.env`.
-`DuringGame` = one thing KWin does during a game; add the next one to `modes::plasma_help`.
+`DuringGame` = one thing arranged during a game; add the next one to `modes::game_help`.
+
+## D063 — Steam's windows hidden while its games start (2026-12-23, I06)
+`-silent` hides only Steam's main window. Seen with Spelunky, Steam closed or running: the small "Steam" window (start, update), "Launching…" (3 to 7 s) and notifications. User wish: all invisible.
+- **Telling them apart**: Steam's interface code (`steamui/*.js`) shows that the launch window only shows progress, under one title per language; every question (cloud conflict, licence, other session, error) is another window. So only known titles are hidden (`session::steam_windows`, 27 titles). Unknown = shown: if Steam renames its window it is visible again, but a question is never lost. Questions are put over lico's loading screen; they need the mouse, lico ignores the gamepad without the focus.
+- **Plasma**: KWin script, transparent then minimized (no flash, lico gets the focus back, so the loading screen of D060 lasts until the game).
+- **gamescope** (it gave the whole screen to "Launching…"): lico is an X11 client there and sets `_NET_WM_WINDOW_OPACITY` to 0, which gamescope skips. `x11rb` was already built for Slint; one thread per Steam game, blocked on X events.
+- Rejected: hiding by size (could hide a question), reading the titles from Steam's files at run time (142 MB of minified code), gamescope's Steam mode (D046).
+- Checked in a virtual Plasma and a headless gamescope with the real Steam, plus fake windows for the splash and a question; not seen: a real cloud conflict.

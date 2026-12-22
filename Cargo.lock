@@ -4029,6 +4029,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tracing",
+ "x11rb",
 ]
 
 [[package]]
