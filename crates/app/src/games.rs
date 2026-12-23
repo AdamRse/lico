@@ -9,6 +9,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use anyhow::Result;
+use launchers::builds::BuildChoice;
 use launchers::heroic::{self, Store};
 use launchers::steam::{self, ProcFs};
 use launchers::{
@@ -38,7 +39,7 @@ pub fn steam_roots(startup: &Startup) -> Vec<PathBuf> {
 }
 
 /// Config key of the Heroic stores (Epic, GOG, Amazon): `[sources.heroic]`.
-const HEROIC: &str = "heroic";
+pub const HEROIC: &str = "heroic";
 
 /// Heroic folders to look at: `[sources.heroic] path` first, then the native and Flatpak ones.
 pub fn heroic_dirs(startup: &Startup) -> Vec<PathBuf> {
@@ -91,7 +92,12 @@ pub fn refresh(startup: &Startup, scanners: &Registry<dyn LibraryScanner>) {
 }
 
 /// The supervisor launching games for the console.
-pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSupervisor> {
+/// `builds`: lico's Proton builds for the Heroic games.
+pub fn supervisor(
+    startup: &Startup,
+    events: Sender<GameEvent>,
+    builds: Option<Arc<dyn BuildChoice>>,
+) -> Result<GameSupervisor> {
     let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
     let scopes = Scopes::detect(std::env::var_os("PATH").as_deref(), runtime_dir.as_deref());
     if scopes.is_some() {
@@ -129,6 +135,7 @@ pub fn supervisor(startup: &Startup, events: Sender<GameEvent>) -> Result<GameSu
                 path_var: std::env::var_os("PATH"),
                 steam_root: runners::find_steam_root(&steam_roots(startup)),
                 host_xkbcommon: proton::host_xkbcommon(),
+                builds: builds.clone(),
             }))?;
         }
     }
@@ -165,7 +172,11 @@ pub fn install_check(startup: &Startup) -> ui_desktop::InstallCheck {
 
 /// Wine/Proton builds offered by the store-less game editor.
 pub fn detect_runners(startup: &Startup) -> Vec<lico_core::model::DetectedRunner> {
-    let found = runners::detect(std::env::var_os("PATH").as_deref(), &steam_roots(startup));
+    let found = runners::detect(
+        std::env::var_os("PATH").as_deref(),
+        &steam_roots(startup),
+        Some(&crate::proton::builds_dir(startup)),
+    );
     tracing::info!(count = found.len(), "Wine/Proton builds detected");
     found
 }

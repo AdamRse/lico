@@ -12,13 +12,14 @@ use lico_core::model::setup::{ConsoleSetup, DetectedSetup};
 use lico_core::model::{
     Game, GameArt, GameId, Installed, SaveLocation, SaveVersion, SnapshotKind, SourceId,
 };
-use lico_core::services::{NasEvent, NasJob, set_label};
-use lico_core::testing::{MemoryProfiles, MemoryRepos, StaticScanner};
+use lico_core::services::{NasEvent, NasJob, ProtonView, set_label};
+use lico_core::testing::{FakeProton, MemoryProfiles, MemoryRepos, StaticScanner};
 use slint::Model;
 
 use super::*;
 use crate::generated::{
-    EmulatorPage, GameSheet, LabelPage, LibraryPage, ModeSwitch, NasPage, SavePage, StartupPage,
+    EmulatorPage, GameProton, GameSheet, LabelPage, LibraryPage, ModeSwitch, NasPage, ProtonPage,
+    SavePage, StartupPage,
 };
 use crate::settings::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings};
 
@@ -64,6 +65,14 @@ impl SettingsStore for Settings {
     }
     fn set_console_setup(&self, _: &ConsoleSetup) -> Result<(), String> {
         self.saved.borrow_mut().push("setup");
+        Ok(())
+    }
+    fn proton_auto(&self) -> bool {
+        true
+    }
+    fn set_proton_auto(&self, on: bool) -> Result<(), String> {
+        assert!(!on);
+        self.saved.borrow_mut().push("proton");
         Ok(())
     }
     fn background(&self) -> BackgroundSettings {
@@ -151,6 +160,7 @@ struct Desktop {
     repos: Arc<MemoryRepos>,
     settings: Rc<Settings>,
     nas: Arc<Nas>,
+    proton: Arc<FakeProton>,
     console: Arc<AtomicBool>,
     /// How many times the library was said to have changed.
     lookups: Arc<AtomicUsize>,
@@ -176,6 +186,7 @@ fn desktop() -> Desktop {
         .unwrap();
     let settings = Rc::new(Settings::default());
     let nas = Arc::new(Nas::default());
+    let proton = Arc::new(FakeProton::recommending_11_19());
     let lookups = Arc::new(AtomicUsize::new(0));
     let services = DesktopServices {
         games: repos.clone(),
@@ -204,6 +215,7 @@ fn desktop() -> Desktop {
         nas: Some(nas.clone()),
         nas_states: repos.clone(),
         setup: Arc::new(NoScreens),
+        proton: Some(proton.clone()),
     };
     let dedicated = Rc::new(Cell::new(DedicatedState::Usable));
     let options = DesktopOptions {
@@ -221,6 +233,7 @@ fn desktop() -> Desktop {
         repos,
         settings,
         nas,
+        proton,
         console,
         lookups,
         dedicated,
@@ -393,4 +406,42 @@ fn startup_settings_are_checked_and_saved() {
     page.invoke_save();
     assert_eq!(page.get_status(), 2, "two different buttons");
     assert_eq!(*d.settings.saved.borrow(), ["background"]);
+}
+
+#[test]
+fn proton_version_is_chosen_in_the_sheet_and_the_settings() {
+    let d = desktop();
+    let (page, block) = (d.ui.global::<LibraryPage>(), d.ui.global::<GameProton>());
+    page.invoke_open(0);
+    assert!(!block.get_shown(), "not a game lico manages Proton for");
+    let recommended = d.proton.status.recommended.clone().unwrap();
+    *d.proton.view.lock().unwrap() = Some(ProtonView {
+        automatic: recommended.clone(),
+        builds: vec![recommended],
+        previous: Some("GE-Proton10-34".into()),
+        ..ProtonView::default()
+    });
+    page.invoke_open(0);
+    let lines: Vec<_> = block.get_options().iter().collect();
+    // In the language of this PC.
+    assert!(lines[0].ends_with(" (GE-Proton11-19)"), "{}", lines[0]);
+    let day = |line: &str| line.contains("2026-12-14") || line.contains("14/12/2026");
+    assert!(lines[1].starts_with("GE-Proton11-19 (") && day(&lines[1]));
+    assert_eq!(block.get_previous(), "GE-Proton10-34");
+    block.invoke_choose(1);
+    assert_eq!(block.get_index(), 1);
+    block.invoke_choose(0);
+    assert_eq!(block.get_index(), 0);
+    block.invoke_went_back("native:2".into(), 1, "".into());
+    assert_eq!(block.get_status(), 0, "another game's answer");
+    block.invoke_went_back("native:1".into(), 3, "why".into());
+    assert_eq!(block.get_status(), 3);
+
+    let settings = d.ui.global::<ProtonPage>();
+    assert!(settings.get_available() && settings.get_auto());
+    assert_eq!(settings.get_current().name, "GE-Proton11-19");
+    settings.invoke_auto_changed(false);
+    assert_eq!(*d.settings.saved.borrow(), ["proton"]);
+    let calls = ["choose GE-Proton11-19", "choose automatic", "wake"];
+    assert_eq!(d.proton.calls(), calls);
 }

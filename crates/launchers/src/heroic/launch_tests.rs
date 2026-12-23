@@ -288,6 +288,7 @@ fn launcher(setup: &Setup, store: Store, runner: Arc<RecordingRunner>) -> Heroic
         path_var: None,
         steam_root: None,
         host_xkbcommon: Some("/lib/xkb.so".into()),
+        builds: None,
     }
 }
 
@@ -315,6 +316,29 @@ fn launches_a_scanned_game_and_creates_its_prefix() {
         wrapper.starts_with("/usr/bin/mangohud --dlsym "),
         "{wrapper}"
     );
+}
+
+#[test]
+fn licos_own_proton_build_replaces_heroics() {
+    struct Own(PathBuf);
+    impl BuildChoice for Own {
+        fn script(&self, _: &Game) -> Option<PathBuf> {
+            Some(self.0.clone())
+        }
+    }
+    let setup = setup();
+    let own = setup.root.join("own build/proton");
+    std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+    std::fs::write(&own, "").unwrap();
+    let runner = Arc::new(RecordingRunner::exiting(0));
+    let epic = HeroicLauncher {
+        builds: Some(Arc::new(Own(own.clone()))),
+        ..launcher(&setup, Store::Epic, runner.clone())
+    };
+    epic.launch(&scanned(&setup, Store::Epic, ALBA)).unwrap();
+    let wrapper = runner.spawned()[0].args.last().cloned().unwrap();
+    let wanted = format!("--dlsym '{}' run", own.display());
+    assert!(wrapper.ends_with(&wanted), "{wrapper}");
 }
 
 #[test]

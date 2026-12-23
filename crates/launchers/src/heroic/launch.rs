@@ -18,6 +18,7 @@ use serde_json::Value;
 use super::library::{ATTR_CAN_RUN_OFFLINE, ATTR_CONFIG, ATTR_PLATFORM};
 use super::settings::{GameSettings, read_json};
 use super::{Store, find_tool, shell_quote};
+use crate::builds::BuildChoice;
 use crate::proton::use_host_libraries;
 
 /// Proton game-fix id used when Heroic knows none (generic fixes only).
@@ -35,6 +36,8 @@ pub struct HeroicLauncher {
     pub steam_root: Option<PathBuf>,
     /// The system's library given to Proton (`proton::host_xkbcommon`).
     pub host_xkbcommon: Option<PathBuf>,
+    /// lico's own Proton builds, used instead of Heroic's `GE-Proton-latest`.
+    pub builds: Option<Arc<dyn BuildChoice>>,
 }
 
 impl Sourced for HeroicLauncher {
@@ -68,7 +71,10 @@ impl Launcher for HeroicLauncher {
                 self.store.tool()
             ))
         })?;
-        let settings = GameSettings::load(&config_dir, &game.external_id);
+        let mut settings = GameSettings::load(&config_dir, &game.external_id);
+        if let Some(script) = self.builds.as_ref().and_then(|b| b.script(game)) {
+            settings.wine_version.bin = script.to_string_lossy().into_owned();
+        }
         let gamemode = settings
             .use_game_mode
             .then(|| {

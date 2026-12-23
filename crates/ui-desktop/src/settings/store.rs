@@ -67,6 +67,10 @@ pub trait SettingsStore {
     fn console_setup(&self) -> ConsoleSetup;
     /// Saves the console setup; the error is shown to the user.
     fn set_console_setup(&self, setup: &ConsoleSetup) -> Result<(), String>;
+    /// Whether lico manages GE-Proton builds by itself.
+    fn proton_auto(&self) -> bool;
+    /// Saves it; the error is shown to the user.
+    fn set_proton_auto(&self, on: bool) -> Result<(), String>;
     /// What stays active while lico is closed.
     fn background(&self) -> BackgroundSettings;
     /// Saves it and puts it into effect at once; the error is shown to the user.

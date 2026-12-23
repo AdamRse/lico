@@ -1,4 +1,4 @@
-// Settings section: start at login and by gamepad, console mode switch method, gamepad emergency exit (buttons + hold time), keyboard shortcut (read
+// Settings section: start at login and by gamepad, console mode switch method, Proton builds, gamepad emergency exit (buttons + hold time), keyboard shortcut (read
 // only), and About with the "Made with Slint" attribution required by the license (D004).
 
 import { Theme, TitleText, BodyText, MutedText, Panel, SlintAttribution, CheckBox, ActionButton, TextField } from "@lico-ui";
@@ -6,6 +6,7 @@ import { FormRow } from "common.slint";
 import { SwitchSettings } from "mode-switch.slint";
 import { ComboFields } from "combo.slint";
 import { StartupSettings } from "startup.slint";
+import { ProtonSettings, ProtonPage } from "proton.slint";
 
 // Fields and actions of the section, filled by Rust (`src/settings/`). The emergency exit and
 // the artwork keys are saved separately.
@@ -44,6 +45,8 @@ export component SettingsSection inherits VerticalLayout {
     StartupSettings { }
 
     SwitchSettings { }
+
+    if ProtonPage.available: ProtonSettings { }
 
     Panel {
         title: @tr("Emergency exit");

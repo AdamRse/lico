@@ -131,6 +131,15 @@ impl SettingsStore for ConfigSettings {
         self.write_setup(setup)
     }
 
+    fn proton_auto(&self) -> bool {
+        config::load_or_init(&self.file).config.proton.auto
+    }
+
+    fn set_proton_auto(&self, on: bool) -> Result<(), String> {
+        config::set_values(&self.file, "proton", &[("auto", EditValue::Bool(on))])
+            .map_err(|e| e.to_string())
+    }
+
     fn background(&self) -> BackgroundSettings {
         let b = config::load_or_init(&self.file).config.background;
         BackgroundSettings {
@@ -210,6 +219,9 @@ mod tests {
         assert_eq!(read.hold_ms, 5000);
         let text = std::fs::read_to_string(&store.file).unwrap();
         assert!(text.contains("# Keyboard shortcut that always leaves console mode."));
+        assert!(store.proton_auto());
+        store.set_proton_auto(false).unwrap();
+        assert!(!store.proton_auto());
     }
 
     #[test]

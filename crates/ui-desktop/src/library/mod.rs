@@ -6,6 +6,7 @@ mod native_form;
 mod sheet;
 mod sheet_art;
 mod sheet_gamepad;
+mod sheet_proton;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -21,6 +22,7 @@ use crate::picker::{FilePicker, pick_path, start_dir};
 use native_form::{FormError, NativeForm, RunnerChoice, runner_choices};
 pub use sheet::Sheet;
 pub use sheet_art::{ArtPreview, SheetArt};
+pub use sheet_proton::{SheetProton, build as proton_build, download as proton_download};
 
 /// Told that games were added or rescanned: built by the app, must return at once.
 pub type LibraryChanged = Arc<dyn Fn() + Send + Sync>;

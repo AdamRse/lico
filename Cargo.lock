@@ -2474,11 +2474,15 @@ dependencies = [
 name = "launchers"
 version = "0.9.0"
 dependencies = [
+ "flate2",
  "lico-core",
  "rustix 1.1.6",
  "serde",
  "serde_json",
+ "sha2",
+ "tar",
  "tempfile",
+ "thiserror 2.0.21",
  "tracing",
 ]
 

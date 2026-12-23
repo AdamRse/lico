@@ -8,10 +8,14 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+flate2.workspace = true
 lico-core = { path = "../core" }
 rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

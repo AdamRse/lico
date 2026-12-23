@@ -1,6 +1,6 @@
 //! Finds Wine and Proton builds on the system, for the store-less game editor: `wine` in
 //! `$PATH`, Proton builds in Steam's `compatibilitytools.d` (GE-Proton...) and
-//! `steamapps/common/Proton*`. Read-only directory listing, done once when the editor needs it.
+//! `steamapps/common/Proton*`, and lico's own (`builds`). Read-only directory listing, done once when the editor needs it.
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
@@ -26,8 +26,12 @@ pub fn find_steam_root(roots: &[PathBuf]) -> Option<PathBuf> {
 }
 
 /// Wine from `path_var` (the `$PATH` value), then Proton builds of `steam_roots`, newest
-/// names first. The same build reached through two roots (symlinks) is listed once.
-pub fn detect(path_var: Option<&OsStr>, steam_roots: &[PathBuf]) -> Vec<DetectedRunner> {
+/// names first, `own` being lico's folder of builds. The same build reached through two roots (symlinks) is listed once.
+pub fn detect(
+    path_var: Option<&OsStr>,
+    steam_roots: &[PathBuf],
+    own: Option<&Path>,
+) -> Vec<DetectedRunner> {
     let mut found = Vec::new();
     if let Some(wine) = path_var.and_then(|p| find_in_path(p, "wine")) {
         found.push(DetectedRunner {
@@ -38,29 +42,31 @@ pub fn detect(path_var: Option<&OsStr>, steam_roots: &[PathBuf]) -> Vec<Detected
     }
     let mut seen = BTreeSet::new();
     let mut protons = Vec::new();
-    for root in steam_roots {
-        for dir in [
-            root.join("compatibilitytools.d"),
-            root.join("steamapps/common"),
-        ] {
-            let Ok(entries) = std::fs::read_dir(&dir) else {
+    let steam = steam_roots.iter().flat_map(|root| {
+        [
+            (root.join("compatibilitytools.d"), ""),
+            (root.join("steamapps/common"), "Proton"),
+        ]
+    });
+    // lico's folder also holds builds being unpacked, under hidden names.
+    let own = own.map(|dir| (dir.to_owned(), "GE-Proton"));
+    for (dir, start) in steam.chain(own) {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let script = entry.path().join("proton");
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.starts_with(start) || !script.is_file() {
                 continue;
-            };
-            for entry in entries.flatten() {
-                let script = entry.path().join("proton");
-                let name = entry.file_name().to_string_lossy().into_owned();
-                let is_proton = dir.ends_with("compatibilitytools.d") || name.starts_with("Proton");
-                if !is_proton || !script.is_file() {
-                    continue;
-                }
-                let key = std::fs::canonicalize(&script).unwrap_or_else(|_| script.clone());
-                if seen.insert(key) {
-                    protons.push(DetectedRunner {
-                        kind: RunnerKind::Proton,
-                        name,
-                        path: script,
-                    });
-                }
+            }
+            let key = std::fs::canonicalize(&script).unwrap_or_else(|_| script.clone());
+            if seen.insert(key) {
+                protons.push(DetectedRunner {
+                    kind: RunnerKind::Proton,
+                    name,
+                    path: script,
+                });
             }
         }
     }
@@ -117,11 +123,20 @@ mod tests {
             tmp.path().join("link"),
             tmp.path().join("missing"),
         ];
-        let found = detect(Some(&path_var), &roots);
+        let own = tmp.path().join("own");
+        touch(&own.join("GE-Proton11-19/proton"), true);
+        touch(&own.join(".new-GE-Proton11-20/proton"), true);
+        let found = detect(Some(&path_var), &roots, Some(&own));
         let names: Vec<&str> = found.iter().map(|r| r.name.as_str()).collect();
         assert_eq!(
             names,
-            vec!["Wine", "Proton 9.0", "GE-Proton9-20", "GE-Proton10-34"]
+            vec![
+                "Wine",
+                "Proton 9.0",
+                "GE-Proton9-20",
+                "GE-Proton11-19",
+                "GE-Proton10-34"
+            ]
         );
         assert_eq!(found[0].kind, RunnerKind::Wine);
         assert_eq!(found[0].path, bin.join("wine"));
@@ -132,8 +147,8 @@ mod tests {
     fn ignores_non_executable_wine() {
         let tmp = tempfile::tempdir().unwrap();
         touch(&tmp.path().join("wine"), false);
-        assert!(detect(Some(tmp.path().as_os_str()), &[]).is_empty());
-        assert!(detect(None, &[]).is_empty());
+        assert!(detect(Some(tmp.path().as_os_str()), &[], None).is_empty());
+        assert!(detect(None, &[], None).is_empty());
     }
 
     #[test]

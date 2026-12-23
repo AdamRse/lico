@@ -2,6 +2,7 @@
 //! scanners, real process supervision (`SystemRunner`, process groups) and `GameSupervisor`
 //! (`GameControl`). One module per source; must not contain UI code.
 
+pub mod builds;
 pub mod emulator;
 pub mod heroic;
 pub mod native;

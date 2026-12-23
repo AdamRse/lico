@@ -1,12 +1,13 @@
 // Game sheet (Library section): opened by clicking a game. Shows its source and ROM file, its
 // artwork (replace with an image file, back to automatic), its labels (remove, add a new or
-// existing one), how it plays with a gamepad (which decides whether console mode lists it)
-// and, for ROM games, the emulator that runs it.
+// existing one), how it plays with a gamepad (which decides whether console mode lists it),
+// its Proton version (`proton.slint`) and, for ROM games, the emulator that runs it.
 // State lives in the `GameSheet` global, filled by Rust (`src/library/sheet.rs`).
 
 import { Sources, Theme, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
     ButtonKind } from "@lico-ui";
 import { FormRow } from "common.slint";
+import { ProtonBlock, GameProton } from "proton.slint";
 
 export struct SheetLabel {
     name: string,
@@ -152,6 +153,8 @@ export component GameSheetPanel inherits Panel {
         text: GameSheet.in-console ? @tr("This game appears in console mode.") : @tr("This game is hidden in console mode.");
         wrap: word-wrap;
     }
+
+    if GameProton.shown: ProtonBlock { }
 
     BodyText { text: @tr("Artwork"); font-weight: Theme.weight-bold; }
     HorizontalLayout {

@@ -12,6 +12,7 @@ mod logging;
 mod modes;
 mod nas;
 mod picker;
+mod proton;
 mod saves;
 mod settings;
 mod setup;
@@ -120,10 +121,16 @@ fn run_console(
         .take()
         .context("gamepad input is not started in console mode")?;
     let (game_sender, game_events) = mpsc::channel();
-    let control = games::supervisor(&startup, game_sender)?;
     let save_service = Arc::new(saves::service(&startup));
+    // Kept alive while the UI runs; dropping it ends its thread.
+    let proton = proton::start(&startup, save_service.clone(), Some(game_sender.clone()));
+    let choice = proton
+        .as_ref()
+        .map(|p| p.builds.clone() as Arc<dyn launchers::builds::BuildChoice>);
+    let control = games::supervisor(&startup, game_sender, choice)?;
     let nas = nas::start(&startup, save_service.clone());
-    // The compositor's help, versions before and after each game, then sent to the NAS (not in demo: its
+    // The compositor's help, versions before and after each game, its Windows files copied before
+    // a new Proton build, then the versions sent to the NAS (not in demo: its
     // games are not real).
     if !startup.demo {
         let mut hooks: Vec<Arc<dyn lico_core::services::GameHooks>> = Vec::new();
@@ -131,6 +138,9 @@ fn run_console(
             hooks.push(help.clone());
         }
         hooks.push(save_service.clone());
+        if let Some(proton) = &proton {
+            hooks.push(proton.builds.clone());
+        }
         if let Some(worker) = &nas {
             hooks.push(worker.clone());
         }
@@ -196,6 +206,8 @@ fn run_desktop(
 ) -> Result<ui_desktop::DesktopExit> {
     let save_service = Arc::new(saves::service(&startup));
     let nas = nas::start(&startup, save_service.clone());
+    // Kept alive while the window is open; dropping it ends its thread.
+    let proton = proton::start(&startup, save_service.clone(), None);
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
         filters: startup.database.clone(),
@@ -217,6 +229,9 @@ fn run_desktop(
         nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
         nas_states: startup.database.clone(),
         setup,
+        proton: proton
+            .as_ref()
+            .map(|p| p.builds.clone() as Arc<dyn lico_core::services::ProtonControl>),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),

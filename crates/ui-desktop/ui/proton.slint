@@ -1,0 +1,152 @@
+// Proton builds managed by lico: the "Proton version" block of the game sheet (choice of a
+// build, back to the previous one; global `GameProton`, filled by `src/library/sheet_proton.rs`)
+// and the settings panel (global `ProtonPage`, filled by `src/settings/proton.rs`).
+
+import { Theme, BodyText, MutedText, Panel, Choice, CheckBox, ActionButton, ButtonKind } from "@lico-ui";
+import { FormRow } from "common.slint";
+
+export struct ProtonBuild {
+    name: string,
+    // Release date; year 0 = unknown.
+    year: int,
+    month: int,
+    day: int,
+    // The one lico uses by itself.
+    recommended: bool,
+    // Its author says not to use it.
+    withdrawn: bool,
+}
+
+// A build being fetched: name "" = none, percent 100 = being unpacked.
+export struct ProtonDownload {
+    name: string,
+    percent: int,
+}
+
+global ProtonTexts {
+    public pure function date(build: ProtonBuild) -> string {
+        build.year == 0 ? ""
+            : @tr("{0}-{1}-{2}", build.year, (build.month < 10 ? "0" : "") + build.month, (build.day < 10 ? "0" : "") + build.day)
+    }
+    // "date · recommended · withdrawn", whatever is known.
+    public pure function details(build: ProtonBuild) -> string {
+        root.date(build)
+            + (build.recommended ? (build.year != 0 ? " · " : "") + @tr("recommended") : "")
+            + (build.withdrawn ? (build.year != 0 || build.recommended ? " · " : "") + @tr("not advised by its author") : "")
+    }
+    public pure function download(download: ProtonDownload) -> string {
+        download.percent >= 100 ? @tr("{} is being installed…", download.name)
+            : @tr("{} is being downloaded ({} %)", download.name, download.percent)
+    }
+}
+
+export global GameProton {
+    // The game can use lico's builds: the block is shown.
+    in property <bool> shown;
+    // Automatic, then the builds.
+    in property <[string]> options;
+    in-out property <int> index;
+    // The build the choice gives now.
+    in property <ProtonBuild> current;
+    in property <ProtonDownload> download;
+    // Build "back to the previous version" returns to ("" = nothing to go back to).
+    in property <string> previous;
+    in property <bool> busy;
+    // 0 nothing, 1 went back, 2 the older build is downloaded first, 3 failed (status-detail).
+    in property <int> status;
+    in property <string> status-detail;
+    callback choose(int);
+    callback go-back();
+    // Invoked by Rust: something changed in the background, or going back ended (game, status,
+    // detail).
+    callback refresh();
+    callback went-back(string, int, string);
+
+    // Lines of `options`, asked by Rust.
+    public pure function automatic-text(name: string) -> string { @tr("Automatic ({})", name) }
+    public pure function build-text(build: ProtonBuild) -> string {
+        ProtonTexts.details(build) == "" ? build.name : build.name + " (" + ProtonTexts.details(build) + ")"
+    }
+}
+
+export component ProtonBlock inherits VerticalLayout {
+    spacing: Theme.space-3;
+
+    BodyText { text: @tr("Proton version"); font-weight: Theme.weight-bold; }
+    FormRow {
+        label: @tr("Version");
+        Choice {
+            options: GameProton.options;
+            index <=> GameProton.index;
+            changed(i) => { GameProton.choose(i); }
+        }
+    }
+    if ProtonTexts.details(GameProton.current) != "" || GameProton.download.name != "": MutedText {
+        text: ProtonTexts.details(GameProton.current)
+            + (ProtonTexts.details(GameProton.current) != "" && GameProton.download.name != "" ? "  —  " : "")
+            + (GameProton.download.name != "" ? ProtonTexts.download(GameProton.download) : "");
+        wrap: word-wrap;
+    }
+    if GameProton.previous != "": HorizontalLayout {
+        spacing: Theme.space-4;
+        ActionButton {
+            text: GameProton.busy ? @tr("Going back…") : @tr("Back to the previous version");
+            kind: ButtonKind.secondary;
+            enabled: !GameProton.busy;
+            horizontal-stretch: 0;
+            clicked => { GameProton.go-back(); }
+        }
+        MutedText {
+            text: @tr("Puts the game back as it was with {}, with your latest saves.", GameProton.previous);
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+    }
+    if GameProton.status != 0: Text {
+        color: GameProton.status == 1 ? Theme.success : GameProton.status == 2 ? Theme.text-muted : Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: GameProton.status == 1 ? @tr("Done: the game stays on this version.")
+            : GameProton.status == 2 ? @tr("This version is no longer on the PC: lico is downloading it. Try again in a few minutes.")
+            : @tr("Could not change the version: {}", GameProton.status-detail);
+    }
+}
+
+export global ProtonPage {
+    // lico manages builds here (not in demo, Heroic enabled).
+    in property <bool> available;
+    in-out property <bool> auto;
+    // The build of automatic games ("" = Heroic's own).
+    in property <ProtonBuild> current;
+    in property <ProtonDownload> download;
+    // Save error ("" = none).
+    in property <string> error;
+    callback auto-changed(bool);
+    callback refresh();
+}
+
+export component ProtonSettings inherits Panel {
+    title: @tr("Proton (Windows games)");
+
+    CheckBox {
+        text: @tr("Manage Proton automatically");
+        checked <=> ProtonPage.auto;
+        toggled(on) => { ProtonPage.auto-changed(on); }
+    }
+    MutedText {
+        text: @tr("lico downloads new GE-Proton versions in the background, once they have proved reliable, and uses them for the Heroic games set to GE-Proton-latest. A version can be chosen for each game in its sheet (Library).");
+        wrap: word-wrap;
+    }
+    if ProtonPage.auto: MutedText {
+        text: ProtonPage.current.name == "" ? @tr("Version used: Heroic's, for now")
+            : @tr("Version used: {}", GameProton.build-text(ProtonPage.current));
+    }
+    if ProtonPage.download.name != "": MutedText { text: ProtonTexts.download(ProtonPage.download); }
+    if ProtonPage.error != "": Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("Could not save: {}", ProtonPage.error);
+    }
+}

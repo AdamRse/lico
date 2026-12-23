@@ -11,14 +11,14 @@ use input::{InputEvent, RemoteCommand};
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
     ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, LibraryScanner,
-    NasControl, Registry, SaveManager, SetupControl, SyncRepository,
+    NasControl, ProtonControl, Registry, SaveManager, SetupControl, SyncRepository,
 };
 use slint::ComponentHandle;
 
 use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
 use crate::generated::{DesktopWindow, SettingsPage};
 use crate::labels::LabelSection;
-use crate::library::{ArtPreview, Library, LibraryChanged, Sheet, SheetArt};
+use crate::library::{ArtPreview, Library, LibraryChanged, Sheet, SheetArt, SheetProton};
 use crate::nas::{NasSection, NasServices};
 use crate::picker::FilePicker;
 use crate::saves::SaveSection;
@@ -56,6 +56,8 @@ pub struct DesktopServices {
     pub nas_states: Arc<dyn SyncRepository>,
     /// Screens and sound outputs of the PC (Screens and sound section).
     pub setup: Arc<dyn SetupControl>,
+    /// Proton builds of the Heroic games; `None` in demo or without Heroic.
+    pub proton: Option<Arc<dyn ProtonControl>>,
 }
 
 /// Desktop start options.
@@ -130,6 +132,7 @@ fn connect(
             preview: Arc::clone(&services.art_preview),
             picker: Arc::clone(&services.picker),
         },
+        SheetProton::connect(ui, Arc::clone(&services.games), services.proton.clone()),
     );
     Sheet::connect(&Rc::new(RefCell::new(sheet)), ui);
     let labels = LabelSection::new(Arc::clone(&services.games), Arc::clone(&services.filters));
@@ -164,7 +167,7 @@ fn connect(
     NasSection::connect(&Rc::new(RefCell::new(nas)), ui);
     let screens = ScreenSection::new(Rc::clone(&services.settings), Arc::clone(&services.setup));
     ScreenSection::connect(&Rc::new(RefCell::new(screens)), ui);
-    settings::connect(ui, &services.settings);
+    settings::connect(ui, &services.settings, services.proton.as_ref());
     let console = Arc::new(AtomicBool::new(false));
     settings::connect_mode_switch(
         ui,

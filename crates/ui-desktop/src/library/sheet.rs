@@ -1,7 +1,7 @@
 //! Game sheet (Library section): shows one game's labels and, for ROM games, the emulator
 //! choice; adds/removes labels through core's `set_label` and stores the chosen emulator in
 //! the game's `emulator` attribute (kept across rescans), artwork through `sheet_art`,
-//! gamepad settings through `sheet_gamepad`.
+//! gamepad settings through `sheet_gamepad`, Proton version through `sheet_proton`.
 //! Refreshes the game list after edits.
 
 use std::cell::RefCell;
@@ -13,7 +13,7 @@ use lico_core::model::{Game, GameId, SourceId, label_uses};
 use lico_core::services::{EmulatorProfiles, GameRepository, edit_game, set_label};
 use slint::{ComponentHandle, Model, SharedString};
 
-use super::{Library, SheetArt, sheet_gamepad};
+use super::{Library, SheetArt, SheetProton, sheet_gamepad};
 use crate::bind::{action, indexed, model, with_arg};
 use crate::generated::{DesktopWindow, GameSheet, LibraryPage, SheetLabel};
 
@@ -23,6 +23,7 @@ pub struct Sheet {
     profiles: Arc<dyn EmulatorProfiles>,
     library: Rc<RefCell<Library>>,
     art: SheetArt,
+    proton: Rc<RefCell<SheetProton>>,
     current: Option<GameId>,
     /// Label names offered by the "existing label" choice (index 0 = "choose…").
     suggestions: Vec<String>,
@@ -36,12 +37,14 @@ impl Sheet {
         profiles: Arc<dyn EmulatorProfiles>,
         library: Rc<RefCell<Library>>,
         art: SheetArt,
+        proton: Rc<RefCell<SheetProton>>,
     ) -> Self {
         Self {
             games,
             profiles,
             library,
             art,
+            proton,
             current: None,
             suggestions: Vec::new(),
             emulators: Vec::new(),
@@ -137,6 +140,7 @@ impl Sheet {
         sheet.set_labels(model(labels));
         self.art.show(ui, &game);
         sheet_gamepad::show(&sheet, &game);
+        self.proton.borrow_mut().open(ui, &game);
 
         let all = self.games.games().unwrap_or_default();
         self.suggestions = std::iter::once(String::new())

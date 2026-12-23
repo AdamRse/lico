@@ -4,12 +4,14 @@
 
 mod control;
 mod profiles;
+mod proton;
 mod repos;
 mod sources;
 mod system;
 
 pub use control::{FakeGameControl, FakePower};
 pub use profiles::MemoryProfiles;
+pub use proton::FakeProton;
 pub use repos::MemoryRepos;
 pub use sources::{FakeLauncher, StaticMetadata, StaticSaveLocator, StaticScanner};
 pub use system::{FakeControl, FakeProcess, FakeSession, FixedClock, RecordingRunner};

@@ -1,14 +1,16 @@
-//! Settings section: start at login and by gamepad (`background`), emergency exit form (rules in `combo`), artwork API keys, switch method and
+//! Settings section: start at login and by gamepad (`background`), emergency exit form (rules in `combo`), Proton builds (`proton`), artwork API keys, switch method and
 //! the "switch to console mode" button. Everything is read and saved through `SettingsStore`.
 
 mod background;
 mod combo;
+mod proton;
 mod store;
 
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use lico_core::services::ProtonControl;
 use slint::{ComponentHandle, SharedString};
 
 use crate::bind::model;
@@ -17,9 +19,14 @@ use combo::{BUTTONS, ComboForm, FormError};
 pub use store::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsStore};
 
 /// Fills the section and connects its "Save" buttons.
-pub fn connect(ui: &DesktopWindow, store: &Rc<dyn SettingsStore>) {
+pub fn connect(
+    ui: &DesktopWindow,
+    store: &Rc<dyn SettingsStore>,
+    proton: Option<&Arc<dyn ProtonControl>>,
+) {
     load(ui, store.as_ref());
     background::connect(ui, store);
+    proton::connect(ui, store, proton);
     let page = ui.global::<SettingsPage>();
     let (weak, s) = (ui.as_weak(), Rc::clone(store));
     page.on_save_combo(move || {
