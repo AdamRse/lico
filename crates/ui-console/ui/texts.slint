@@ -121,12 +121,14 @@ export global Texts {
         @tr("Shut down")
     }
 
-    // Steps of a start: 1 preparing, 2 asked to the store, 3 process running, 4 cancelling.
+    // Steps of a start: 1 preparing, 2 asked to the store, 3 process running, 4 cancelling,
+    // 5 copying the game's Windows files before a new Proton build.
     public pure function launch-step(step: int, source: string) -> string {
         if step == 1 { return @tr("Preparing the saves…"); }
         if step == 2 { return @tr("{} is preparing the game…", Sources.name(source)); }
         if step == 3 { return @tr("The game is starting…"); }
         if step == 4 { return @tr("Cancelling…"); }
+        if step == 5 { return @tr("New Proton version: making a safety copy of the game…"); }
         ""
     }
 

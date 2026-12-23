@@ -65,6 +65,8 @@ fn cancel_stops_the_game_once_it_can() {
     // Saves still being copied: right after.
     let (mut s, id) = launching();
     assert_eq!(confirm_cancel(&mut s), vec![]);
+    assert_eq!(s.launch_step(&id, LaunchStep::CopyingPrefix), vec![]);
+    assert_eq!(s.launch, Some(LaunchStep::Cancelling));
     assert_eq!(
         s.launch_step(&id, LaunchStep::Waiting),
         vec![Effect::QuitGame]

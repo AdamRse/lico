@@ -59,6 +59,7 @@ pub fn render(
         Some(LaunchStep::Waiting) => 2,
         Some(LaunchStep::Starting) => 3,
         Some(LaunchStep::Cancelling) => 4,
+        Some(LaunchStep::CopyingPrefix) => 5,
     });
     ui.set_menu_open(state.menu.is_some());
     if let Some(menu) = &state.menu {

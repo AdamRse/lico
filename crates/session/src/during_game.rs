@@ -31,4 +31,8 @@ impl GameHooks for GameHelp {
     fn after_end(&self, _: &Game) {
         self.stop();
     }
+
+    fn launch_failed(&self, _: &Game) {
+        self.stop();
+    }
 }

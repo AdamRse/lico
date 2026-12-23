@@ -99,7 +99,11 @@ impl GameControl for GameSupervisor {
         if let Some(hooks) = self.inner.hooks.get() {
             hooks.before_launch(game);
         }
-        let process = launcher.launch(game)?;
+        let process = launcher.launch(game).inspect_err(|_| {
+            if let Some(hooks) = self.inner.hooks.get() {
+                hooks.launch_failed(game);
+            }
+        })?;
         let session = PlaySession::start(game.id.clone(), self.inner.clock.now());
         self.inner.record(&session);
         let (ended_tx, ended_rx) = mpsc::channel();

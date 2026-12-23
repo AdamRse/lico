@@ -49,6 +49,8 @@ pub enum Confirm {
 pub enum LaunchStep {
     /// Work before the launch (save versions).
     Preparing,
+    /// Work before the launch: the game's Windows files are copied (new Proton build).
+    CopyingPrefix,
     /// The store was asked; the game's process is not there yet.
     Waiting,
     /// The game's process runs, its window is not there yet.

@@ -9,6 +9,7 @@ mod emulator;
 mod input;
 mod load;
 mod nas;
+mod proton;
 mod saves;
 mod sections;
 
@@ -28,6 +29,7 @@ pub use emulator::{
 pub use input::{Bindings, Input};
 pub use load::{load_or_init, parse, save};
 pub use nas::{DEFAULT_SAVES_PATH, Nas};
+pub use proton::{Proton, RELEASES_URL};
 pub use saves::{MANIFEST_URL, Saves};
 pub use sections::{
     Emulators, General, MetadataKeys, SourceConfig, Sources, StartMode, SwitchMode, default_sources,
@@ -50,6 +52,7 @@ pub struct Config {
     pub nas: Nas,
     pub metadata: MetadataKeys,
     pub saves: Saves,
+    pub proton: Proton,
     pub console_setup: ConsoleSetupConfig,
     pub background: Background,
 }
@@ -65,6 +68,7 @@ impl Default for Config {
             nas: Nas::default(),
             metadata: MetadataKeys::default(),
             saves: Saves::default(),
+            proton: Proton::default(),
             console_setup: ConsoleSetupConfig::default(),
             background: Background::default(),
         }

@@ -1,6 +1,6 @@
 //! Library refresh: merges the result of each `LibraryScanner` into the `GameRepository`.
 //! Rules: the scanner owns title, install state, folder, attributes and automatic labels; the
-//! user's labels (and removed automatic ones) and user attributes (chosen emulator), metadata attributes and genre labels are kept; a game no longer found is marked not
+//! user's labels (and removed automatic ones) and user attributes (chosen emulator, Proton build), metadata attributes and genre labels are kept; a game no longer found is marked not
 //! installed (hidden in console) but kept with its play time, so a reinstall brings it back.
 
 use std::collections::BTreeMap;
@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use tracing::{info, warn};
 
 use crate::error::CoreResult;
-use crate::model::{Game, GameId, LabelKind, SourceId, gamepad, media};
+use crate::model::{Game, GameId, LabelKind, SourceId, gamepad, media, proton};
 
 use super::{GameRepository, LibraryScanner, Registry};
 
@@ -62,7 +62,7 @@ pub fn sync_source(
 }
 
 /// Attributes set by the user or the metadata service (never by scanners): kept across rescans.
-const KEPT_ATTRIBUTES: [&str; 8] = [
+const KEPT_ATTRIBUTES: [&str; 9] = [
     crate::model::rom::attr::EMULATOR,
     media::attr::GENRES,
     media::attr::DESCRIPTION,
@@ -71,6 +71,7 @@ const KEPT_ATTRIBUTES: [&str; 8] = [
     gamepad::attr::CHECKED,
     gamepad::attr::CORRECTED,
     gamepad::attr::PLAY_WITH,
+    proton::attr::BUILD,
 ];
 
 /// `old` updated with the scanner's view `found`, user labels and attributes kept.

@@ -131,6 +131,20 @@ max_version_mb = 500
 # Folder of the save versions. Default: save-versions/ in lico's data folder.
 # versions_dir = "~/lico-saves"
 
+# Proton (what runs Windows games) for the Heroic games set to "GE-Proton-latest".
+[proton]
+# lico downloads new GE-Proton builds by itself and uses them. A build can be chosen per game in
+# the desktop window. Off = Heroic's own build.
+auto = true
+# Days a new build must have been out before lico takes it (0 to 90).
+min_age_days = 7
+# Days between two changes of build, unless its author withdrew the one in use (1 to 365).
+change_every_days = 30
+# A game's Windows files are copied before a new build changes them, unless bigger than this (MB).
+max_prefix_copy_mb = 5000
+# Where the builds are listed (GitHub API).
+# releases_url = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases"
+
 # Screens and sound in console mode (easier to set in the desktop window, "Screens and sound").
 # They are put back as they were when console mode ends. Needs KDE Plasma and PipeWire.
 [console_setup]

@@ -14,6 +14,7 @@ mod nas;
 mod power;
 mod process;
 mod profiles;
+mod proton;
 mod registry;
 mod remote;
 mod repository;
@@ -33,6 +34,7 @@ pub use nas::{NasControl, NasEvent, NasJob};
 pub use power::{PowerAction, PowerControl};
 pub use process::{ExitStatus, ProcessControl, ProcessRunner, RunningProcess};
 pub use profiles::{BrokenProfile, EmulatorProfiles, ProfileList};
+pub use proton::{BuildDownload, BuildInfo, GoneBack, ProtonControl, ProtonStatus, ProtonView};
 pub use registry::{Registry, Sourced};
 pub use remote::{
     RemoteEntry, RemoteError, RemoteProblem, RemoteResult, RemoteStorage, TransferOptions,

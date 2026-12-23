@@ -64,6 +64,10 @@ impl Shell {
 
     pub(super) fn on_game(&mut self, event: GameEvent) {
         match event {
+            GameEvent::CopyingPrefix(id) => {
+                let effects = self.state.launch_step(&id, LaunchStep::CopyingPrefix);
+                self.apply(effects);
+            }
             GameEvent::Launching(id) => {
                 let effects = self.state.launch_step(&id, LaunchStep::Waiting);
                 self.apply(effects);

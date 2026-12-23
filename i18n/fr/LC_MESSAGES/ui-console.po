@@ -210,19 +210,19 @@ msgstr "Les jeux et applications ouverts seront fermés."
 msgid "Quit"
 msgstr "Quitter"
 
-#: crates/ui-console/ui/texts.slint:136
+#: crates/ui-console/ui/texts.slint:138
 msgid "Another game is already running. Quit it from the menu first."
 msgstr "Un autre jeu est déjà lancé. Quitte-le d'abord depuis le menu."
 
-#: crates/ui-console/ui/texts.slint:137
+#: crates/ui-console/ui/texts.slint:139
 msgid "The game could not be started: {}"
 msgstr "Le jeu n'a pas pu démarrer : {}"
 
-#: crates/ui-console/ui/texts.slint:138
+#: crates/ui-console/ui/texts.slint:140
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-console/ui/texts.slint:139
+#: crates/ui-console/ui/texts.slint:141
 msgid "The game stopped with an error (code {})."
 msgstr "Le jeu s'est arrêté sur une erreur (code {})."
 
@@ -415,15 +415,15 @@ msgid_plural "{n} hours ago"
 msgstr[0] "Il y a {n} heure"
 msgstr[1] "Il y a {n} heures"
 
-#: crates/ui-console/ui/texts.slint:140
+#: crates/ui-console/ui/texts.slint:142
 msgid "Saves restored."
 msgstr "Sauvegardes restaurées."
 
-#: crates/ui-console/ui/texts.slint:141
+#: crates/ui-console/ui/texts.slint:143
 msgid "Saves: {}"
 msgstr "Sauvegardes : {}"
 
-#: crates/ui-console/ui/texts.slint:142
+#: crates/ui-console/ui/texts.slint:144
 msgid "Quit the game before restoring its saves."
 msgstr "Quitte le jeu avant de restaurer ses sauvegardes."
 
@@ -532,19 +532,19 @@ msgid "The store has already been asked: the game may still open."
 msgstr ""
 "La demande est déjà partie vers la boutique : le jeu peut encore s'ouvrir."
 
-#: crates/ui-console/ui/texts.slint:126
+#: crates/ui-console/ui/texts.slint:127
 msgid "Preparing the saves…"
 msgstr "Préparation des sauvegardes…"
 
-#: crates/ui-console/ui/texts.slint:127
+#: crates/ui-console/ui/texts.slint:128
 msgid "{} is preparing the game…"
 msgstr "{} prépare le jeu…"
 
-#: crates/ui-console/ui/texts.slint:128
+#: crates/ui-console/ui/texts.slint:129
 msgid "The game is starting…"
 msgstr "Le jeu démarre…"
 
-#: crates/ui-console/ui/texts.slint:129
+#: crates/ui-console/ui/texts.slint:130
 msgid "Cancelling…"
 msgstr "Annulation…"
 
@@ -555,3 +555,7 @@ msgstr "Attendre"
 #: crates/ui-console/ui/texts.slint:120
 msgid "Stop"
 msgstr "Arrêter"
+
+#: crates/ui-console/ui/texts.slint:131
+msgid "New Proton version: making a safety copy of the game…"
+msgstr "Nouvelle version de Proton : copie de sécurité du jeu…"
