@@ -39,6 +39,9 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 
 2. **Performance mode in the dedicated session** (D066; the agent checked it windowed on the desktop): choose the *balanced* power mode in Plasma, switch to console mode with the dedicated session, leave it. Expected: `performance mode on` then `performance mode released` in `~/.local/state/lico/session.log`, and Plasma back on *balanced*.
 
+3. **Dedicated session after D068** (new version installed, the user's Plasma + SDDM): switch to console mode, leave it. Expected: as before. `ls /etc/sddm.conf.d` shows no `zz-lico.conf` afterwards.
+4. **Another distribution** (nobody to do it for now): a real GNOME (GDM) or COSMIC PC with gamescope: switch, play, come back, without a password. Log of the switch: `journalctl -b -u lico-switch`.
+
 ## Sounds and intro
 D067; the agent checked that they play, on a recording, but cannot hear them.
 1. **By ear, on the TV**: `cargo run -p app -- --windowed --mode console --demo`: intro, moves, opening *Demo timer*, *Jouer*. The user judges the levels between sounds, the time between random sounds, the look of the intro and of the disc.

@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use lico_core::services::WindowStacking;
 use lico_core::{CoreError, CoreResult};
 
+use crate::dedicated::{Runner, SystemRunner};
 use crate::env::Environment;
 use crate::kwin_script;
-use crate::sddm::{Runner, SystemRunner};
 
 /// Raises/lowers the window of process `pid` with KWin scripts written to `dir`.
 pub struct KwinStacking {

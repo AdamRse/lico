@@ -7,9 +7,9 @@ use std::path::PathBuf;
 
 use lico_core::model::Game;
 
+use crate::dedicated::Runner;
 use crate::during_game::DuringGame;
 use crate::kwin_script;
-use crate::sddm::Runner;
 
 const NAME: &str = "lico-fullscreen";
 

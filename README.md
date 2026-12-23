@@ -6,7 +6,7 @@
 
 **Transforme ton PC Linux en console de jeu, puis retrouve ton bureau quand tu as fini.**
 
-Lanceur de jeux plein écran piloté à la manette, pour Linux et KDE Plasma : Steam, Heroic (Epic, GOG, Amazon), émulateurs et jeux sans boutique dans une seule bibliothèque, avec sauvegardes versionnées et copie sur NAS.
+Lanceur de jeux plein écran piloté à la manette, pour Linux : Steam, Heroic (Epic, GOG, Amazon), émulateurs et jeux sans boutique dans une seule bibliothèque, avec sauvegardes versionnées et copie sur NAS.
 
 [**Télécharger**](https://github.com/AdamRse/lico/releases) · [Installer](#installer) · [Fonctionnalités](#fonctionnalités) · [Un problème ?](#un-problème-)
 
@@ -29,9 +29,9 @@ Tous tes jeux sont au même endroit, d'où qu'ils viennent.
 
 ## Installer
 
-**Il te faut** un PC 64 bits sous Ubuntu ou Kubuntu 24.04 (ou plus récent), ou une distribution équivalente. Une manette Xbox est conseillée.
+**Il te faut** un PC 64 bits sous une distribution Linux de 2022 ou plus récente : Ubuntu 22.04, Debian 12, Linux Mint 21, Fedora, Arch, openSUSE Tumbleweed et leurs dérivées. NixOS et Alpine ne conviennent pas. Une manette Xbox est conseillée.
 
-### Ubuntu, Kubuntu, Debian
+### Ubuntu, Kubuntu, Linux Mint, Debian
 
 1. Télécharge le fichier qui finit par **`.deb`** dans la [dernière version](https://github.com/AdamRse/lico/releases).
 2. Ouvre un terminal (`Ctrl+Alt+T`) et tape ces deux lignes (ton mot de passe est demandé) :
@@ -57,13 +57,25 @@ Sans `sudo`, lico s'installe pour toi seul, mais sans la session dédiée (voir 
 
 ### Conseillé : la session dédiée
 
-lico peut **fermer le bureau** pendant que tu joues, pour laisser toute la puissance du PC au jeu. Il faut pour cela le bureau **KDE Plasma**, l'écran de connexion **SDDM** (celui de Kubuntu) et **gamescope** :
+lico peut **fermer le bureau** pendant que tu joues, pour laisser toute la puissance du PC au jeu. Il faut pour cela **gamescope** :
 
-```sh
-sudo apt install gamescope
-```
+| Distribution | Commande |
+|---|---|
+| Ubuntu, Kubuntu 26.04 ou plus récent | `sudo apt install gamescope` |
+| Fedora, Nobara | `sudo dnf install gamescope` |
+| Arch, CachyOS, EndeavourOS, Manjaro | `sudo pacman -S gamescope` |
+| openSUSE Tumbleweed | `sudo zypper install gamescope pkexec` |
+| Ubuntu 24.04, Linux Mint 22, Debian 13 | gamescope n'y est pas proposé : lico s'affiche par-dessus le bureau |
 
-S'il en manque un, lico marche quand même : il s'affiche en plein écran par-dessus le bureau.
+La session dédiée connaît :
+
+- **les bureaux** KDE Plasma, GNOME, Cinnamon, MATE, Xfce, LXQt, Budgie, COSMIC, Sway, Hyprland, niri et labwc ;
+- **les écrans de connexion** SDDM, Plasma Login Manager, GDM, LightDM et greetd (dont celui de COSMIC).
+
+S'il manque quelque chose, lico marche quand même : il s'affiche en plein écran par-dessus le bureau.
+
+> [!NOTE]
+> lico est utilisé tous les jours sur Kubuntu. Sur les autres distributions, le passage du bureau à la console a été vérifié en simulation, pas encore sur de vrais PC : dis-le dans les [Issues](https://github.com/AdamRse/lico/issues) si quelque chose ne va pas.
 
 <details>
 <summary><b>Mettre à jour ou désinstaller</b></summary>
@@ -150,7 +162,7 @@ Sur le bureau, lico est une petite fenêtre pour gérer jeux, étiquettes, émul
 
 - **Jouer sur la TV** : *Écrans et son* choisit les écrans allumés, la sortie son et le volume du mode console (KDE Plasma). Tout revient comme avant quand tu quittes.
 - **À pleine puissance** : le mode console active le mode performance du PC, puis remet le mode d'énergie d'avant quand tu le quittes. Pour t'en passer : *Paramètres → Mode console*.
-- **Démarrer à la manette** : une fois l'option activée dans *Paramètres → Démarrage*, maintiens **View + Menu** 2 secondes pour lancer le mode console, même si lico est fermé. Sans effet quand l'écran est verrouillé.
+- **Démarrer à la manette** : une fois l'option activée dans *Paramètres → Démarrage*, maintiens **View + Menu** 2 secondes pour lancer le mode console, même si lico est fermé. Sans effet quand l'écran est verrouillé, ni sur les bureaux où lico ne peut pas le savoir (Sway, Hyprland, niri, labwc, LXQt, Budgie).
 
 ## Un problème ?
 
@@ -162,10 +174,10 @@ Clique sur la ligne pour voir les solutions aux problèmes connus.
 - **L'écran reste noir une trentaine de secondes en revenant au bureau** : c'est normal pour l'instant avec la session dédiée, attends sans rien toucher.
 - **Le bouton Guide ouvre Steam** : dans Steam, *Paramètres → Manette*, désactive « Le bouton Guide met Steam au premier plan ».
 - **Le bouton Guide ne fait rien** : débranche puis rebranche la manette.
-- **La combinaison de la manette ne lance pas le mode console** : vérifie que l'écran n'est pas verrouillé, puis enregistre à nouveau *Paramètres → Démarrage*.
-- **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, le bureau n'est pas KDE Plasma, l'écran de connexion n'est pas SDDM, `/etc/sddm.conf` contient une connexion automatique (section `[Autologin]`, qui passerait avant lico : déplace-la dans un fichier de `/etc/sddm.conf.d/`), ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. Avec une carte NVIDIA, c'est aussi voulu quand l'écran choisi dans *Écrans et son* n'est pas l'écran principal du bureau : la session dédiée le laisserait noir. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
+- **La combinaison de la manette ne lance pas le mode console** : vérifie que l'écran n'est pas verrouillé et que ton bureau est pris en charge (KDE Plasma, GNOME, Cinnamon, MATE, COSMIC, Xfce avec son propre verrouillage), puis enregistre à nouveau *Paramètres → Démarrage*.
+- **La console s'ouvre par-dessus le bureau au lieu de le remplacer** : gamescope manque, lico ne connaît pas le bureau ou l'écran de connexion, une connexion automatique est réglée dans `/etc/sddm.conf`, `/etc/plasmalogin.conf` ou `/etc/lightdm/lightdm.conf` (elle passerait avant lico : déplace-la dans un fichier du dossier du même nom terminé par `.d`), ton compte n'est pas dans le groupe `autologin` (Arch avec LightDM : `sudo groupadd -f autologin && sudo gpasswd -a $USER autologin`, puis reconnecte-toi), ou *Paramètres → Mode console* est sur *Par-dessus le bureau*. Avec une carte NVIDIA, c'est aussi voulu quand l'écran choisi dans *Écrans et son* n'est pas l'écran principal du bureau : la session dédiée le laisserait noir. La raison est affichée par `lico --mode desktop` lancé dans un terminal.
 - **Le bureau se ferme puis revient sans la console** : regarde `~/.local/state/lico/session.log`. En attendant, choisis *Par-dessus le bureau*.
-- **La console s'affiche sur le mauvais écran** : choisis l'écran principal dans *Écrans et son*. Sans ce réglage, elle s'ouvre sur l'écran principal de Plasma.
+- **La console s'affiche sur le mauvais écran** : choisis l'écran principal dans *Écrans et son*. Sans ce réglage (KDE Plasma seulement), elle s'ouvre sur l'écran principal du bureau.
 - **Les écrans ou le son du bureau ne sont pas revenus** : ouvre lico, ou tape `lico --restore-setup` (Ctrl+Alt+T ouvre un terminal).
 - **Un jeu ne démarre pas** : ce qu'il affiche est dans `~/.cache/lico/last-game.log`.
 - **Signaler un bug** : joins ces fichiers (et `~/.local/state/lico/console.log`) après avoir vérifié qu'ils ne contiennent rien de privé, et indique la version (`lico --version`).

@@ -1,10 +1,12 @@
 #!/bin/sh
-# Removes lico's one-shot SDDM autologin if one is left, so the next login is the user's own.
+# Removes lico's one-shot autologin if one is left, so the next login is the user's own.
 # User data (~/.config/lico, ~/.local/share/lico) is never touched.
 set -e
 case "$1" in
     remove | purge)
-        rm -f /etc/sddm.conf.d/zz-lico.conf /etc/sddm.conf.d/zz-lico.conf.tmp
+        for dir in sddm.conf.d plasmalogin.conf.d lightdm/lightdm.conf.d; do
+            rm -f "/etc/$dir/zz-lico.conf" "/etc/$dir/zz-lico.conf.tmp"
+        done
         if [ -d /run/udev ] && command -v udevadm >/dev/null 2>&1; then
             udevadm control --reload || true
         fi

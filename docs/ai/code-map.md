@@ -49,6 +49,7 @@ Every list ends with: tests, `scripts/i18n.sh` if a text changed, `scripts/check
 - **Gamepad support source**: `GamepadSource` in `crates/metadata/src/`, added to `lookup` in `crates/app/src/gamepad.rs`.
 - **NAS backend**: `RemoteStorage` in `crates/sync/src/`, a name in `remote` (`crates/app/src/nas.rs`).
 - **NAS request**: `NasJob`/`NasEvent` in `crates/core/src/services/nas.rs`, `crates/sync/src/worker.rs`, `crates/ui-desktop/src/nas/mod.rs`.
-- **Display manager**: `SessionBackend` in `crates/session/src/`, added to `dedicated` in `crates/app/src/modes.rs`.
+- **Display manager** (login screen): `Manager` in `crates/session/src/manager.rs`, its `autologin_x` in `packaging/session/lico-session-helper` (and `restore`), a case in `crates/session/tests/session_helper.rs`.
+- **Desktop** (closed for the dedicated session): an entry of `DESKTOPS` in `crates/session/src/desktops.rs`.
 - **Stored data**: new numbered file in `crates/storage/src/db/migrations/` + its line in `crates/storage/src/db/migrate.rs` (never edit an old one), repository trait in `crates/core/src/services/repository.rs`, impl in `crates/storage/src/db/`, mock in `crates/core/src/testing/repos.rs`.
 - **Shared widget or text**: `crates/ui-kit/ui/`, exported in `crates/ui-kit/ui/lib.slint`.

@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::sddm::Runner;
+use crate::dedicated::Runner;
 
 const GDBUS: &str = "gdbus";
 

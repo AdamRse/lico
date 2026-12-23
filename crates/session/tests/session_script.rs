@@ -31,7 +31,7 @@ fn run(gamescope: &str, delay: &str) -> (String, String, Duration) {
     let calls = root.join("calls");
     let pkexec = format!("shift; echo \"$*\" >>'{}'", calls.display());
     program(&root.join("bin"), "pkexec", &pkexec);
-    std::fs::write(root.join("data/lico/return-session"), "plasma\n").unwrap();
+    std::fs::write(root.join("data/lico/return-session"), "gnome\ngdm\n").unwrap();
     let env = format!("GAMESCOPE_CLOSE_DELAY={delay}\n");
     std::fs::write(root.join("config/lico/session.env"), env).unwrap();
 
@@ -46,6 +46,7 @@ fn run(gamescope: &str, delay: &str) -> (String, String, Duration) {
         .arg(script)
         .env("PATH", path)
         .env("HOME", root)
+        .env("XDG_SESSION_ID", "7")
         .env("XDG_CONFIG_HOME", root.join("config"))
         .env("XDG_DATA_HOME", root.join("data"))
         .env("XDG_STATE_HOME", root.join("state"))
@@ -57,7 +58,7 @@ fn run(gamescope: &str, delay: &str) -> (String, String, Duration) {
     (log, std::fs::read_to_string(calls).unwrap(), took)
 }
 
-const CALLS: &str = "restore\ndesktop plasma\n";
+const CALLS: &str = "restore\ndesktop gdm 7 gnome\n";
 
 #[test]
 fn gamescope_hanging_while_closing_is_killed() {

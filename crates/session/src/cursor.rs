@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use lico_core::model::Game;
 
+use crate::dedicated::Runner;
 use crate::during_game::DuringGame;
 use crate::kwin_script;
-use crate::sddm::Runner;
 
 const EFFECT: &str = "hidecursor";
 const SCRIPT_NAME: &str = "lico-cursor";

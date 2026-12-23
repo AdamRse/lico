@@ -3,7 +3,7 @@
 # Installs or upgrades lico in place; never touches user data (~/.config/lico, ~/.local/share/lico).
 # Usage: ./install.sh [--prefix DIR] [--uninstall]
 #   Default prefix: /usr/local when run as root (sudo), ~/.local otherwise.
-#   As root it also installs the dedicated console session (SDDM, gamescope) and the gamepad udev rule.
+#   As root it also installs the dedicated console session (needs gamescope) and the gamepad udev rule.
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -54,12 +54,16 @@ doc="$prefix/share/doc/lico"
 launcher="$prefix/share/applications/lico.desktop"
 icon="$prefix/share/icons/hicolor/scalable/apps/lico.svg"
 libdir="$prefix/lib/lico"
-# System files: fixed paths, the display manager, polkit and udev only look there.
-session_file="/usr/share/wayland-sessions/lico.desktop"
-policy="/usr/share/polkit-1/actions/org.lico.session.policy"
+# System files: fixed paths, the display manager, polkit, systemd and udev only look there. Where
+# /usr is read-only (Bazzite, Fedora Silverblue...), their other folders.
+system_paths() {
+    share="$1" etc_or_lib="$2"
+    session_file="$share/wayland-sessions/lico.desktop"
+    policy="$share/polkit-1/actions/org.lico.session.policy"
+    udev_rule="$etc_or_lib/udev/rules.d/70-lico-gamepads.rules"
+    tmpfiles="$etc_or_lib/tmpfiles.d/lico.conf"
+}
 autostart="/etc/xdg/autostart/lico-session-restore.desktop"
-dropin="/etc/sddm.conf.d/zz-lico.conf"
-udev_rule="/usr/lib/udev/rules.d/70-lico-gamepads.rules"
 
 reload_udev() {
     if [ -d /run/udev ] && command -v udevadm >/dev/null 2>&1; then
@@ -84,7 +88,17 @@ if [ "$action" = "uninstall" ]; then
     rm -rf "$doc"
     if [ "$(id -u)" -eq 0 ]; then
         rm -rf "$libdir"
-        rm -f "$session_file" "$policy" "$autostart" "$dropin" "$dropin.tmp" "$udev_rule"
+        rm -f "$autostart"
+        for where in "/usr/local/share /etc" "/usr/share /usr/lib"; do
+            # shellcheck disable=SC2086
+            system_paths $where
+            for f in "$session_file" "$policy" "$udev_rule" "$tmpfiles"; do
+                [ ! -e "$f" ] || rm -f "$f"
+            done
+        done
+        for dir in sddm.conf.d plasmalogin.conf.d lightdm/lightdm.conf.d; do
+            rm -f "/etc/$dir/zz-lico.conf" "/etc/$dir/zz-lico.conf.tmp"
+        done
         reload_udev
     fi
     refresh_caches
@@ -93,6 +107,13 @@ if [ "$action" = "uninstall" ]; then
 fi
 
 [ -f "$here/lico" ] || { echo "error: the lico binary is missing next to install.sh" >&2; exit 1; }
+
+# root may write anywhere, unless the disk is mounted read-only.
+if [ -w /usr/share ]; then
+    system_paths /usr/share /usr/lib
+else
+    system_paths /usr/local/share /etc
+fi
 
 previous=""
 if [ -x "$bin" ]; then
@@ -135,7 +156,8 @@ fi
 # Dedicated console session (root only); paths inside the files follow the prefix.
 if [ -d "$here/session" ]; then
     if [ "$(id -u)" -eq 0 ]; then
-        mkdir -p "$libdir" "$(dirname "$session_file")" "$(dirname "$policy")" "$(dirname "$autostart")"
+        mkdir -p "$libdir" "$(dirname "$session_file")" "$(dirname "$policy")" \
+            "$(dirname "$autostart")" "$(dirname "$tmpfiles")"
         for f in lico-session lico-session-helper; do
             cp "$here/session/$f" "$libdir/$f.new"
             chmod 755 "$libdir/$f.new"
@@ -144,16 +166,25 @@ if [ -d "$here/session" ]; then
         sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/lico.desktop" > "$session_file"
         sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/org.lico.session.policy" > "$policy"
         sed "s|/usr/lib/lico/|$libdir/|g" "$here/session/lico-session-restore.desktop" > "$autostart"
-        chmod 644 "$session_file" "$policy" "$autostart"
+        cp "$here/session/lico-tmpfiles.conf" "$tmpfiles"
+        chmod 644 "$session_file" "$policy" "$autostart" "$tmpfiles"
         # sudo may leave /usr/games (Debian, Ubuntu) out of the PATH.
         command -v gamescope >/dev/null 2>&1 || [ -x /usr/games/gamescope ] ||
             echo "Note: install gamescope to use the dedicated console session (else lico runs fullscreen on the desktop)."
+        # A package of its own on some distributions (openSUSE, Debian).
+        command -v pkexec >/dev/null 2>&1 ||
+            echo "Note: install pkexec to use the dedicated console session."
     else
         echo "Note: run as root (sudo) to also install the dedicated console session."
     fi
 fi
 
 installed="$("$bin" --version 2>/dev/null || echo lico)"
+# Too old a system, or a missing library: say it now.
+"$bin" --version >/dev/null 2>&1 || {
+    echo "Warning: lico does not start on this system:" >&2
+    "$bin" --version 2>&1 | head -n 3 >&2 || true
+}
 if [ -n "$previous" ]; then
     echo "Upgraded: $previous -> $installed ($bin)"
 else

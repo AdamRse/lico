@@ -10,7 +10,7 @@ Rust stable, latest edition. Workspace crates (`crates/`):
 | `metadata` | `MetadataSource` chain and image cache. |
 | `saves` | Save location (Ludusavi manifest + manual paths) and versioning. |
 | `sync` | `RemoteStorage` impls (rsync over SSH first). |
-| `session` | `SessionBackend` impls (SDDM, fallback), mode switching, screens, sound and power mode of console mode. |
+| `session` | `SessionBackend` impls (dedicated session, fallback), mode switching, screens, sound and power mode of console mode. |
 | `audio` | Sounds of console mode: embedded files, live mixing, PipeWire/PulseAudio output (D067). |
 | `input` | Gamepad (gilrs) + keyboard → unified navigation actions; evdev Guide listener. |
 | `ui-kit` | Slint theme tokens (Nocturne), fonts, shared components. |
@@ -31,9 +31,9 @@ gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Ent
 - XDG: `~/.config/lico`, `~/.local/share/lico`, `~/.cache/lico`.
 
 ## Console/desktop switching (two modes, chosen in settings)
-- **Default — dedicated session**: a Wayland session "lico" (gamescope + lico) through the display manager. Plasma is closed, lico session opens; quitting returns to Plasma. Desktop apps are closed on switch; return takes ~5–15 s.
-- **Fallback**: lico fullscreen on top of Plasma (if an update breaks switching).
-- Trait `SessionBackend`, one impl per display manager (SDDM first; Plasma Login Manager/GDM later). Use `loginctl` and freedesktop session files, not KDE APIs (exceptions: logout and main screen, D045; screens of the console setup, D051). `switch_to` prepares the other mode, then lico quits (D035). SDDM: one-shot autologin drop-in via a pkexec helper + a clean Plasma logout, never `loginctl terminate-session` (D036, D045). Guide menu over a game: window remap in gamescope, KWin script in Plasma fallback (D037).
+- **Default — dedicated session**: a Wayland session "lico" (gamescope + lico) through the display manager. The desktop is closed, lico session opens; quitting returns to the desktop. Desktop apps are closed on switch; return takes ~5–15 s.
+- **Fallback**: lico fullscreen on top of the desktop (unknown desktop or login screen, no gamescope, or switching broken by an update).
+- Trait `SessionBackend`: `dedicated` for SDDM, Plasma Login Manager, GDM, LightDM and greetd/COSMIC (D068), and `fallback`. Use `loginctl` and freedesktop session files; what is special to a desktop (logout, lock screen) is data in `desktops.rs`, its main screen in `main_screen.rs`; screens of the console setup: Plasma only (D051). `switch_to` prepares the other mode, then lico quits (D035). One-shot autologin via a pkexec helper + a clean logout of the desktop, never `loginctl terminate-session` (D036, D045). Guide menu over a game: window remap in gamescope, KWin script in Plasma fallback (D037).
 - Dev: `--windowed` mode and nested gamescope (`gamescope -- lico`). Only the real switch is tested manually.
 
 ## Launchers (`Launcher` trait, one impl per source)
@@ -55,4 +55,4 @@ Trait `MetadataSource`, priority chain: user override (always first) → local S
 `cargo fmt`, `cargo clippy -D warnings`, `cargo test` before each commit and in GitHub Actions CI. `tracing` logs. External tools mocked in tests.
 
 ## Distribution
-`.deb` (cargo-deb) and `.tar.gz` + `install.sh`. No Flatpak (sandbox prevents session switching). Details: `release.md`.
+`.deb` (cargo-deb) and `.tar.gz` + `install.sh`, built on Ubuntu 22.04 (glibc 2.35 and later, D069). No Flatpak (sandbox prevents session switching). Details: `release.md`.

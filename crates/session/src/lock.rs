@@ -1,7 +1,9 @@
 //! Whether console mode may be started from outside a lico window (gamepad combo): never while
 //! the screen is locked or another user is in front of the PC. The dedicated session logs in by
-//! itself, so without this check a gamepad would open a locked PC.
+//! itself, so without this check a gamepad would open a locked PC. How the lock screen of each
+//! desktop is known: `desktops`.
 
+use crate::desktops::{self, LockCheck};
 use crate::env::{Environment, Probe};
 
 /// True when this session is in front and unlocked. A missing answer counts as locked.
@@ -19,32 +21,26 @@ pub fn unlocked(probe: &dyn Probe, env: &Environment) -> bool {
     if !has("Active=yes") || !has("LockedHint=no") {
         return false;
     }
-    // Plasma never sets LockedHint: its lock screen answers here instead. Other desktops may not
-    // have this service, and set the hint.
-    let locker = probe.output(
-        "gdbus",
-        &[
-            "call",
-            "--session",
-            "--dest",
-            "org.freedesktop.ScreenSaver",
-            "--object-path",
-            "/org/freedesktop/ScreenSaver",
-            "--method",
-            "org.freedesktop.ScreenSaver.GetActive",
-        ],
-    );
-    match locker.as_deref().map(str::trim) {
-        Some("(false,)") => true,
-        Some(_) => false,
-        None => !env.desktop.as_deref().is_some_and(is_plasma),
+    match desktops::find(env).map(|d| d.lock) {
+        Some(LockCheck::Hint) => true,
+        Some(LockCheck::Service(service, path)) => {
+            let method = format!("{service}.GetActive");
+            let args = [
+                "call",
+                "--session",
+                "--dest",
+                service,
+                "--object-path",
+                path,
+                "--method",
+                &method,
+            ];
+            probe
+                .output("gdbus", &args)
+                .is_some_and(|answer| answer.trim() == "(false,)")
+        }
+        Some(LockCheck::Unknown) | None => false,
     }
-}
-
-fn is_plasma(desktop: &str) -> bool {
-    desktop
-        .split(':')
-        .any(|part| part == "kde" || part.starts_with("plasma"))
 }
 
 #[cfg(test)]
@@ -92,7 +88,13 @@ mod tests {
     }
 
     #[test]
-    fn other_desktops_rely_on_the_hint() {
+    fn a_desktop_without_known_lock_screen_counts_as_locked() {
+        assert!(!check("sway", FREE, None));
+        assert!(!check("unheard-of", FREE, Some("(false,)\n")));
+    }
+
+    #[test]
+    fn gnome_relies_on_the_hint() {
         assert!(check("gnome", FREE, None));
         assert!(!check("gnome", Some("Active=yes\nLockedHint=yes\n"), None));
     }

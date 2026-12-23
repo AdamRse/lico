@@ -22,7 +22,7 @@ use lico_core::services::SetupControl;
 use lico_core::{CoreError, CoreResult};
 use serde::{Deserialize, Serialize};
 
-use crate::sddm::Runner;
+use crate::dedicated::Runner;
 pub use guard::{Guard, wait_parent};
 use screens::SavedScreen;
 use sound::{Card, SavedSound, ScreenSound, Sink};

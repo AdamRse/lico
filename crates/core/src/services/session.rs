@@ -1,5 +1,5 @@
-//! `SessionBackend`: switches between console and desktop mode (SDDM session, fallback...).
-//! One impl per display manager; uses freedesktop/logind standards, never KDE APIs.
+//! `SessionBackend`: switches between console and desktop mode (dedicated session,
+//! fallback). Uses freedesktop/logind standards.
 
 use crate::error::CoreResult;
 use crate::model::Mode;

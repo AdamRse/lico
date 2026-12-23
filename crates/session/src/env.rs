@@ -45,6 +45,8 @@ pub struct Environment {
     pub session_type: Option<String>,
     /// Desktop of the session, lowercase (`kde`, `gnome`, `lico`...).
     pub desktop: Option<String>,
+    /// `XDG_CURRENT_DESKTOP`, lowercase (`ubuntu:gnome`): the desktop and the ones it descends from.
+    pub current_desktop: Option<String>,
     /// Display manager, lowercase (`sddm`, `gdm`, `plasmalogin`...).
     pub display_manager: Option<String>,
     /// logind session id (`XDG_SESSION_ID`).
@@ -61,6 +63,16 @@ impl Environment {
     /// Whether lico runs in its own dedicated session (console mode through the display manager).
     pub fn in_lico_session(&self) -> bool {
         self.desktop.as_deref() == Some(LICO_DESKTOP)
+    }
+
+    /// Every name the desktop gives itself, lowercase.
+    pub fn desktop_names(&self) -> impl Iterator<Item = &str> {
+        [&self.desktop, &self.current_desktop]
+            .into_iter()
+            .flatten()
+            // Plasma Login Manager passes the list as it is in the session file (`sway;wlroots`).
+            .flat_map(|names| names.split([':', ';']))
+            .filter(|name| !name.is_empty())
     }
 }
 
@@ -96,15 +108,23 @@ pub fn detect(probe: &dyn Probe) -> Environment {
     };
     let lower = |v: Option<String>| v.map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty());
     let session_type = lower(probe.var("XDG_SESSION_TYPE")).or_else(|| field("Type"));
+    let current_desktop = lower(probe.var("XDG_CURRENT_DESKTOP"));
     let desktop = lower(probe.var("XDG_SESSION_DESKTOP"))
         .or_else(|| field("Desktop"))
         .or_else(|| {
-            lower(probe.var("XDG_CURRENT_DESKTOP"))
-                .map(|d| d.split(':').next().unwrap_or_default().to_owned())
+            Some(
+                current_desktop
+                    .as_ref()?
+                    .split([':', ';'])
+                    .next()?
+                    .to_owned(),
+            )
         });
     let display_manager = probe
         .read_link(Path::new("/etc/systemd/system/display-manager.service"))
         .and_then(|p| unit_name(&p))
+        // openSUSE's own service starts the display manager chosen in its settings.
+        .filter(|name| !name.starts_with("display-manager"))
         .or_else(|| field("Service").map(|s| pam_service_manager(&s)));
     let session_name = probe.var("DESKTOP_SESSION").and_then(|s| {
         let name = s.rsplit('/').next().unwrap_or_default();
@@ -114,6 +134,7 @@ pub fn detect(probe: &dyn Probe) -> Environment {
     Environment {
         session_type,
         desktop,
+        current_desktop,
         display_manager,
         session_id,
         session_name,
@@ -197,6 +218,29 @@ mod tests {
         assert_eq!(env.session_type.as_deref(), Some("wayland"));
         assert_eq!(env.display_manager.as_deref(), Some("gdm"));
         assert!(env.in_lico_session());
+    }
+
+    #[test]
+    fn opensuse_service_is_not_the_display_manager() {
+        let probe = Fake {
+            vars: [
+                ("XDG_SESSION_ID", "7"),
+                ("XDG_CURRENT_DESKTOP", "GNOME-Classic:GNOME"),
+            ]
+            .into(),
+            loginctl: Some("Type=wayland\nDesktop=\nService=gdm-password\n"),
+            link: Some("/usr/lib/systemd/system/display-manager-legacy.service"),
+        };
+        let env = detect(&probe);
+        assert_eq!(env.display_manager.as_deref(), Some("gdm"));
+        assert_eq!(env.desktop.as_deref(), Some("gnome-classic"));
+        let names: Vec<&str> = env.desktop_names().collect();
+        assert_eq!(names, ["gnome-classic", "gnome-classic", "gnome"]);
+        let env = Environment {
+            desktop: Some("sway;wlroots".into()),
+            ..Environment::default()
+        };
+        assert!(env.desktop_names().eq(["sway", "wlroots"]));
     }
 
     #[test]

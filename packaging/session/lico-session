@@ -71,7 +71,9 @@ else
     echo "gamescope is not installed: back to the desktop" >>"$log"
 fi
 
-back="$(cat "$data/return-session" 2>/dev/null || true)"
+# Written by lico when leaving the desktop: its session, then the display manager.
+back="$(sed -n 1p "$data/return-session" 2>/dev/null || true)"
+manager="$(sed -n 2p "$data/return-session" 2>/dev/null || true)"
 if [ -n "$back" ]; then
-    pkexec "$helper" desktop "$back" >>"$log" 2>&1 || echo "could not set the desktop autologin" >>"$log"
+    pkexec "$helper" desktop "${manager:-sddm}" "${XDG_SESSION_ID:-}" "$back" >>"$log" 2>&1 || echo "could not set the desktop autologin" >>"$log"
 fi

@@ -4,8 +4,8 @@
 
 use std::path::Path;
 
+use crate::dedicated::Runner;
 use crate::kwin_script;
-use crate::sddm::Runner;
 
 const NAME: &str = "lico-main-screen";
 

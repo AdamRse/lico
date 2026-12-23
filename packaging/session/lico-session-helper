@@ -1,66 +1,330 @@
 #!/bin/sh
 # lico-session-helper: run as root through pkexec (polkit action org.lico.session.switch,
-# allowed without password for the user active at the seat). It only writes or removes lico's
-# SDDM drop-in, for the calling user:
-#   console          next autologin opens the lico session (one-shot)
-#   desktop SESSION  next autologin opens SESSION (e.g. plasma) (one-shot)
-#   restore          removes the drop-in (back to the user's own SDDM settings)
-# Tests may set LICO_SDDM_CONF_DIR, LICO_SESSION_DIRS and LICO_TEST_UID (pkexec clears the
-# environment, so a normal user cannot use them to escape the fixed paths).
+# allowed without password for the user active at the seat). Has the display manager open a
+# session for the calling user, once and without password:
+#   console MANAGER ID DESKTOP  the lico session, after session ID; DESKTOP is remembered
+#   desktop MANAGER ID DESKTOP  the session DESKTOP (e.g. plasma), after session ID
+#   restore                     removes what is left of lico's autologin
+#   cancel                      the same, and gives up a switch being prepared
+# SDDM reads its settings again when a session ends: the autologin is written at once. The
+# others only log in by themselves when they start: a system service (`run`) waits for the end of
+# session ID, writes the autologin, restarts the display manager, then removes the autologin as
+# soon as the new session is there (D068).
+# Tests set LICO_TEST_* (pkexec clears the environment, so a user cannot use them).
 set -eu
 
-conf_dir="${LICO_SDDM_CONF_DIR:-/etc/sddm.conf.d}"
-session_dirs="${LICO_SESSION_DIRS:-/usr/share/wayland-sessions /usr/share/xsessions /usr/local/share/wayland-sessions}"
-dropin="$conf_dir/zz-lico.conf"
+root="${LICO_TEST_ROOT:-}"
+pause="${LICO_TEST_PAUSE:-0.5}"
+unit=lico-switch
+dirs="/usr/share/wayland-sessions /usr/local/share/wayland-sessions /usr/share/xsessions"
+sddm_conf="$root/etc/sddm.conf.d/zz-lico.conf"
+plasmalogin_conf="$root/etc/plasmalogin.conf.d/zz-lico.conf"
+lightdm_conf="$root/etc/lightdm/lightdm.conf.d/zz-lico.conf"
+run_dir="$root/run/lico"
 
 fail() {
     echo "lico-session-helper: $*" >&2
     exit 1
 }
 
-uid="${PKEXEC_UID:-${LICO_TEST_UID:-}}"
-[ -n "$uid" ] || fail "must be run through pkexec"
-user="$(id -nu "$uid" 2>/dev/null)" || fail "unknown user id $uid"
-
-session_exists() {
+# Session file of $1, in `session_file`.
+find_session() {
     case "$1" in
         '' | *[!A-Za-z0-9._-]*) return 1 ;;
     esac
-    for dir in $session_dirs; do
-        [ -f "$dir/$1.desktop" ] && return 0
+    for dir in $dirs; do
+        session_file="$root$dir/$1.desktop"
+        [ -f "$session_file" ] && return 0
     done
     return 1
 }
 
-write_autologin() {
-    mkdir -p "$conf_dir"
-    tmp="$dropin.tmp"
-    {
-        echo "# Written by lico ($1): one-shot autologin, removed when the session starts."
-        echo "[Autologin]"
-        echo "User=$user"
-        echo "Session=$2.desktop"
-        echo "Relogin=true"
-    } >"$tmp"
-    chmod 644 "$tmp"
-    mv -f "$tmp" "$dropin"
+check_manager() {
+    case "$1" in
+        sddm | plasmalogin | gdm | lightdm | greetd) ;;
+        *) fail "unknown display manager '$1'" ;;
+    esac
 }
 
+session_property() { loginctl show-session "$1" -p "$2" --value 2>/dev/null || true; }
+
+# Writes standard input to $1 in one go.
+write() {
+    mkdir -p "$(dirname "$1")"
+    cat >"$1.tmp"
+    chmod 644 "$1.tmp"
+    mv -f "$1.tmp" "$1"
+}
+
+# --- One autologin per display manager: user $1, session $2 -------------------------------------
+
+autologin_sddm() {
+    write "$sddm_conf" <<EOF
+# Written by lico: one-shot autologin, removed when the session starts.
+[Autologin]
+User=$1
+Session=$2.desktop
+Relogin=true
+EOF
+}
+
+autologin_plasmalogin() {
+    write "$plasmalogin_conf" <<EOF
+# Written by lico: one-shot autologin, removed when the session starts.
+[Autologin]
+User=$1
+Session=$2.desktop
+Relogin=true
+EOF
+}
+
+autologin_lightdm() {
+    write "$lightdm_conf" <<EOF
+# Written by lico: one-shot autologin, removed when the session starts.
+[Seat:*]
+autologin-guest=false
+autologin-user=$1
+autologin-user-timeout=0
+autologin-session=$2
+EOF
+}
+
+# GDM's volatile settings, read before its own file: nothing is written to the disk.
+gdm_conf() {
+    if [ -d "$root/etc/gdm3" ]; then
+        echo "$root/run/gdm3/custom.conf"
+    else
+        echo "$root/run/gdm/custom.conf"
+    fi
+}
+
+autologin_gdm() {
+    conf="$(gdm_conf)"
+    # Settings written there by someone else (Wayland turned off for a driver) are kept.
+    if [ -f "$conf" ] && ! grep -q '^# Written by lico' "$conf"; then
+        mkdir -p "$run_dir"
+        cp -p "$conf" "$run_dir/gdm.saved"
+    fi
+    {
+        echo "# Written by lico: one-shot autologin, removed when the session starts."
+        # A section may be there twice: GLib merges them.
+        if [ -f "$run_dir/gdm.saved" ]; then
+            grep -vE '^[[:space:]]*(Automatic|Timed)Login' "$run_dir/gdm.saved" || true
+        fi
+        echo "[daemon]"
+        echo "AutomaticLoginEnable=true"
+        echo "AutomaticLogin=$1"
+        echo "TimedLoginEnable=false"
+    } | write "$conf"
+    remember_session "$1" "$2"
+}
+
+# greetd runs its `initial_session` once per boot: it is started with a copy of its settings that
+# has lico's, all in /run.
+autologin_greetd() {
+    exec_start="$(systemctl show display-manager.service -p ExecStart --value)"
+    service="$(systemctl show display-manager.service -p Id --value)"
+    program="${exec_start#*path=}"
+    program="${program%% ;*}"
+    args="${exec_start#*argv\[\]=}"
+    args="${args%% ;*}"
+    # `ExecStart=greetd`: systemd shows it as it is written.
+    case "$program" in greetd | /*/greetd) ;; *) fail "unexpected greetd service: $exec_start" ;; esac
+    conf=/etc/greetd/config.toml others=''
+    # shellcheck disable=SC2086
+    set -- "$1" "$2" $args
+    user="$1" name="$2"
+    shift 3
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -c | --config) conf="$2"; shift ;;
+            --config=*) conf="${1#--config=}" ;;
+            *) others="$others $1" ;;
+        esac
+        shift
+    done
+    [ -f "$root$conf" ] || fail "$conf not found"
+    greetd_session "$name"
+    {
+        # Without its own [initial_session], up to the next section.
+        sed '/^[[:space:]]*\[initial_session\]/,/^[[:space:]]*\[[^i]/{/^[[:space:]]*\[[^i]/!d}' "$root$conf"
+        printf '\n[initial_session]\ncommand = "sh /run/lico/session"\nuser = "%s"\n' "$user"
+    } | write "$run_dir/greetd.toml"
+    runfile="$(sed -n 's/^[[:space:]]*runfile[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$root$conf" | head -n1)"
+    rm -f "$root${runfile:-/run/greetd.run}"
+    printf '[Service]\nExecStart=\nExecStart=%s --config /run/lico/greetd.toml%s\n' "$program" "$others" |
+        write "$root/run/systemd/system/$service.d/zz-lico.conf"
+    systemctl daemon-reload
+}
+
+# What greeters do before starting a session, for session $1.
+greetd_session() {
+    find_session "$1" || fail "unknown session '$1'"
+    command="$(sed -n 's/^Exec=//p' "$session_file" | head -n1)"
+    names="$(sed -n 's/^DesktopNames=//p' "$session_file" | head -n1 | tr ';' ':' | tr -cd 'A-Za-z0-9:_.-')"
+    names="${names%:}"
+    [ -n "$command" ] || fail "no command in $session_file"
+    write "$run_dir/session" <<EOF
+# Written by lico: started once by greetd.
+export XDG_SESSION_TYPE=wayland DESKTOP_SESSION='$1'
+export XDG_CURRENT_DESKTOP='${names:-$1}' XDG_SESSION_DESKTOP='${names%%:*}'
+exec $command
+EOF
+}
+
+# Session AccountsService proposes for user $1 (GDM opens this one; the login screens of GDM and
+# LightDM preselect it).
+remember_session() {
+    find_session "$2" || return 0
+    type=wayland
+    case "$session_file" in */xsessions/*) type=x11 ;; esac
+    path="/org/freedesktop/Accounts/User$(id -u "$1")"
+    for call in "SetSession s $2" "SetSessionType s $type"; do
+        # shellcheck disable=SC2086
+        busctl call org.freedesktop.Accounts "$path" org.freedesktop.Accounts.User $call \
+            >/dev/null 2>&1 || true
+    done
+}
+
+restore() {
+    rm -f "$sddm_conf" "$sddm_conf.tmp" "$plasmalogin_conf" "$plasmalogin_conf.tmp" \
+        "$lightdm_conf" "$lightdm_conf.tmp"
+    conf="$(gdm_conf)"
+    if grep -qs '^# Written by lico' "$conf"; then
+        rm -f "$conf" "$conf.tmp"
+        [ ! -f "$run_dir/gdm.saved" ] || mv -f "$run_dir/gdm.saved" "$conf" || true
+    fi
+    for file in "$root"/run/systemd/system/*.service.d/zz-lico.conf; do
+        [ -f "$file" ] || continue
+        rm -f "$file"
+        rmdir "$(dirname "$file")" 2>/dev/null || true
+        systemctl daemon-reload || true
+    done
+    rm -rf "$run_dir"
+}
+
+# --- The service ---------------------------------------------------------------------------------
+
+# Sessions opened by user id $1 at the seat, one per line; $2: `mine` or `others`, only the
+# graphical ones for `others` (a text console does not mind the restart).
+seat_sessions() {
+    loginctl list-sessions --no-legend 2>/dev/null | while read -r id _; do
+        [ "$(session_property "$id" Seat)" = seat0 ] || continue
+        case "$(session_property "$id" Class)" in user*) ;; *) continue ;; esac
+        case "$(session_property "$id" State)" in active | online) ;; *) continue ;; esac
+        owner="$(session_property "$id" User)"
+        if [ "$2" = mine ]; then
+            [ "$owner" = "$1" ] && echo "$id"
+        elif [ "$owner" != "$1" ]; then
+            case "$(session_property "$id" Type)" in wayland | x11 | mir) echo "$id" ;; esac
+        fi
+    done
+}
+
+# Runs "$@" every `pause` until it succeeds, $1 times at most.
+wait_for() {
+    tries="$1"
+    shift
+    while ! "$@"; do
+        tries=$((tries - 1))
+        [ "$tries" -gt 0 ] || return 1
+        sleep "$pause"
+    done
+}
+
+ended() { case "$(session_property "$1" State)" in '' | closing) ;; *) return 1 ;; esac; }
+
+new_session() {
+    for id in $(seat_sessions "$1" mine); do
+        case " $2 " in *" $id "*) ;; *) return 0 ;; esac
+    done
+    return 1
+}
+
+run() {
+    action="$1" manager="$2" uid="$3" old="$4" desktop="$5"
+    user="$(id -nu "$uid")"
+    # 2 minutes: an application may ask to save, or the user cancel the logout.
+    wait_for 240 ended "$old" || { echo "session $old is still there: nothing done"; exit 0; }
+    [ -z "$(seat_sessions "$uid" others)" ] || fail "another user is logged in"
+    known="$(seat_sessions "$uid" mine | tr '\n' ' ')"
+    target=lico
+    [ "$action" = console ] || target="$desktop"
+    trap restore EXIT
+    trap 'exit 1' TERM INT
+    "autologin_$manager" "$user" "$target"
+    # Earlier failures would make systemd refuse the start.
+    systemctl reset-failed display-manager.service 2>/dev/null || true
+    systemctl restart display-manager.service
+    if wait_for 60 new_session "$uid" "$known"; then
+        echo "session $target opened by $manager"
+    else
+        echo "$manager did not open the session $target" >&2
+    fi
+    # Time for the session to read its files.
+    sleep "$pause"
+    # The login screens store the session once it is open; the next login is the desktop again.
+    if [ "$action" = console ]; then
+        remember_session "$user" "$desktop"
+    fi
+}
+
+# --- Commands ------------------------------------------------------------------------------------
+
+if [ "${1:-}" = run ]; then
+    # Started by systemd only: a user reaches this script through pkexec.
+    [ -z "${PKEXEC_UID:-}" ] || fail "run is not for users"
+    shift
+    [ $# -eq 5 ] || fail "run needs 5 arguments"
+    run "$@"
+    exit 0
+fi
+
+uid="${PKEXEC_UID:-${LICO_TEST_UID:-}}"
+[ -n "$uid" ] || fail "must be run through pkexec"
+user="$(id -nu "$uid" 2>/dev/null)" || fail "unknown user id $uid"
+usage="usage: lico-session-helper console|desktop MANAGER ID DESKTOP | restore | cancel"
+
 case "${1:-}" in
-    console)
-        session_exists lico || fail "the lico session is not installed"
-        write_autologin console lico
-        ;;
-    desktop)
-        session="${2:-}"
-        session="${session%.desktop}"
-        session_exists "$session" || fail "unknown session '$session'"
-        write_autologin desktop "$session"
+    console | desktop)
+        action="$1" manager="${2:-}" old="${3:-}" desktop="${4:-}"
+        # Called by a lico-session older than this file (upgrade while the console runs).
+        if [ "$action" = desktop ] && [ $# -eq 2 ]; then
+            manager=sddm desktop="$2"
+        fi
+        desktop="${desktop%.desktop}"
+        check_manager "$manager"
+        find_session "$desktop" || fail "unknown session '$desktop'"
+        [ "$action" = desktop ] || find_session lico || fail "the lico session is not installed"
+        systemctl stop "$unit.service" "$unit-clean.timer" 2>/dev/null || true
+        if [ "$manager" = sddm ]; then
+            if [ "$action" = console ]; then
+                autologin_sddm "$user" lico
+            else
+                autologin_sddm "$user" "$desktop"
+                # Desktops that do not run /etc/xdg/autostart leave it in place.
+                systemd-run --quiet --collect --unit="$unit-clean" --on-active=60 \
+                    --timer-property=AccuracySec=1s \
+                    rm -f "$sddm_conf" || true
+            fi
+            exit 0
+        fi
+        case "$old" in '' | *[!A-Za-z0-9]*) fail "bad session id '$old'" ;; esac
+        [ "$(session_property "$old" User)" = "$uid" ] || fail "session $old is not yours"
+        [ -z "$(seat_sessions "$uid" others)" ] || fail "another user is logged in"
+        here="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+        # Through sh: SELinux does not let systemd run a script kept in a lib folder.
+        systemd-run --quiet --collect --unit="$unit" --description="lico: switch of session" \
+            /bin/sh "$here" run "$action" "$manager" "$uid" "$old" "$desktop"
         ;;
     restore)
-        rm -f "$dropin" "$dropin.tmp"
+        restore
+        ;;
+    cancel)
+        systemctl stop "$unit.service" 2>/dev/null || true
+        restore
         ;;
     *)
-        fail "usage: lico-session-helper console | desktop SESSION | restore"
+        fail "$usage"
         ;;
 esac

@@ -1,14 +1,14 @@
 //! Session wiring: detects the graphical environment, builds the session backends (dedicated
-//! session per display manager: SDDM; fallback) and picks one from `[general] switch_mode`, falling
+//! session, fallback) and picks one from `[general] switch_mode`, falling
 //! back automatically. Must not hold business logic: it only assembles `session`.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use ::session::{
-    DuringGame, Environment, FallbackBackend, GameHelp, HideCursor, HideSteam, HideSteamX11,
-    KeepFullscreen, KwinStacking, Preference, SddmBackend, SddmFiles, SystemProbe, SystemRunner,
-    SystemSpawner,
+    DedicatedBackend, DedicatedFiles, DuringGame, Environment, FallbackBackend, GameHelp,
+    HideCursor, HideSteam, HideSteamX11, KeepFullscreen, KwinStacking, Preference, SystemProbe,
+    SystemRunner, SystemSpawner,
 };
 use lico_core::services::{SessionBackend, WindowStacking};
 use storage::config::{self, SwitchMode};
@@ -22,9 +22,7 @@ use crate::startup::Startup;
 pub struct Sessions {
     pub env: Environment,
     fallback: Arc<dyn SessionBackend>,
-    sddm: Arc<SddmBackend>,
-    /// Dedicated sessions, one per display manager.
-    dedicated: Vec<Arc<dyn SessionBackend>>,
+    dedicated: Arc<DedicatedBackend>,
     dev: bool,
 }
 
@@ -53,9 +51,9 @@ impl Sessions {
             Box::new(SystemSpawner { log: console_log() }),
             startup.mode,
         ));
-        let sddm = Arc::new(SddmBackend {
+        let dedicated = Arc::new(DedicatedBackend {
             env: env.clone(),
-            files: SddmFiles::standard(exe.as_deref(), &startup.paths.data),
+            files: DedicatedFiles::standard(exe.as_deref(), &startup.paths.data),
             path: std::env::var_os("PATH")
                 .map(|p| std::env::split_paths(&p).collect())
                 .unwrap_or_default(),
@@ -66,14 +64,13 @@ impl Sessions {
             },
             nvidia: ::session::nvidia_loaded(),
         });
-        if let Some(why) = sddm.missing() {
-            tracing::info!(why, "SDDM dedicated session unavailable");
+        if let Some(why) = dedicated.missing() {
+            tracing::info!(why, "dedicated session unavailable");
         }
         Self {
             env,
             fallback,
-            dedicated: vec![sddm.clone()],
-            sddm,
+            dedicated,
             dev,
         }
     }
@@ -81,11 +78,11 @@ impl Sessions {
     /// What choosing the dedicated session would do now, for the desktop window (never used in
     /// dev runs). Reads the screens: they and the settings may change while the window is open.
     pub fn dedicated_state(&self) -> impl Fn() -> DedicatedState + 'static {
-        let (sddm, dev) = (Arc::clone(&self.sddm), self.dev);
+        let (dedicated, dev) = (Arc::clone(&self.dedicated), self.dev);
         move || {
-            if dev || sddm.not_installed().is_some() {
+            if dev || dedicated.not_installed().is_some() {
                 DedicatedState::Unavailable
-            } else if sddm.black_screen().is_some() {
+            } else if dedicated.black_screen().is_some() {
                 DedicatedState::BlackScreen
             } else {
                 DedicatedState::Usable
@@ -99,7 +96,8 @@ impl Sessions {
             SwitchMode::DedicatedSession if !self.dev => Preference::DedicatedSession,
             _ => Preference::Fallback,
         };
-        let selected = session::select(preference, &self.dedicated, Arc::clone(&self.fallback));
+        let dedicated: Arc<dyn SessionBackend> = self.dedicated.clone();
+        let selected = session::select(preference, &[dedicated], Arc::clone(&self.fallback));
         if selected.fell_back {
             tracing::warn!(
                 backend = selected.backend.name(),

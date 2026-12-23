@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <!-- lico: lets the user active at the seat switch between console mode and the desktop without
-     a password. The helper only edits lico's own SDDM autologin drop-in (zz-lico.conf). -->
+     a password. The helper only sets lico's own one-shot autologin, for the caller. -->
 <policyconfig>
   <vendor>lico</vendor>
   <action id="org.lico.session.switch">
