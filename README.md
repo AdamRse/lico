@@ -126,6 +126,10 @@ lico garde une version de tes sauvegardes avant et après chaque partie, quand i
 
 <img src="docs/images/console-sauvegardes.webp" width="750" alt="La liste des versions des sauvegardes d'un jeu">
 
+### Proton toujours à jour
+
+Pour les jeux Windows d'Heroic réglés sur *GE-Proton-latest*, lico télécharge les nouvelles versions de **GE-Proton** tout seul, en arrière-plan et jamais pendant une partie. Il attend une semaine avant d'en adopter une, et met de côté une copie de l'environnement Windows du jeu avant de l'utiliser. Un jeu marche moins bien ? Dans sa fiche (*Bibliothèque*), *Revenir à la version précédente* le remet comme avant, avec tes dernières sauvegardes (certains réglages du jeu peuvent être à refaire). Pour t'en passer : *Paramètres* → *Proton (jeux Windows)*.
+
 ### Les jeux rétro
 
 Choisis ta console dans la liste, indique le dossier de tes jeux (ROM) : ils rejoignent la bibliothèque. Des modèles sont fournis pour RetroArch, Dolphin, PCSX2, DuckStation, PPSSPP et melonDS. Les émulateurs et les jeux ne sont pas fournis.

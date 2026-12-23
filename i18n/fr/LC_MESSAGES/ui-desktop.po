@@ -1672,23 +1672,23 @@ msgstr "Version de Proton"
 msgid "Version"
 msgstr "Version"
 
-#: crates/ui-desktop/ui/proton.slint:93
+#: crates/ui-desktop/ui/proton.slint:95
 msgid "Going back…"
 msgstr "Retour en cours…"
 
-#: crates/ui-desktop/ui/proton.slint:93
+#: crates/ui-desktop/ui/proton.slint:95
 msgid "Back to the previous version"
 msgstr "Revenir à la version précédente"
 
-#: crates/ui-desktop/ui/proton.slint:100
+#: crates/ui-desktop/ui/proton.slint:102
 msgid "Puts the game back as it was with {}, with your latest saves."
 msgstr "Remet le jeu comme il était avec {}, avec tes dernières sauvegardes."
 
-#: crates/ui-desktop/ui/proton.slint:110
+#: crates/ui-desktop/ui/proton.slint:112
 msgid "Done: the game stays on this version."
 msgstr "C'est fait : le jeu reste sur cette version."
 
-#: crates/ui-desktop/ui/proton.slint:111
+#: crates/ui-desktop/ui/proton.slint:113
 msgid ""
 "This version is no longer on the PC: lico is downloading it. Try again in a "
 "few minutes."
@@ -1696,19 +1696,19 @@ msgstr ""
 "Cette version n'est plus sur le PC : lico la télécharge. Réessaie dans "
 "quelques minutes."
 
-#: crates/ui-desktop/ui/proton.slint:112
+#: crates/ui-desktop/ui/proton.slint:114
 msgid "Could not change the version: {}"
 msgstr "Impossible de changer de version : {}"
 
-#: crates/ui-desktop/ui/proton.slint:130
+#: crates/ui-desktop/ui/proton.slint:132
 msgid "Proton (Windows games)"
 msgstr "Proton (jeux Windows)"
 
-#: crates/ui-desktop/ui/proton.slint:133
+#: crates/ui-desktop/ui/proton.slint:135
 msgid "Manage Proton automatically"
 msgstr "Gérer Proton automatiquement"
 
-#: crates/ui-desktop/ui/proton.slint:138
+#: crates/ui-desktop/ui/proton.slint:140
 msgid ""
 "lico downloads new GE-Proton versions in the background, once they have "
 "proved reliable, and uses them for the Heroic games set to GE-Proton-latest. "
@@ -1719,10 +1719,10 @@ msgstr ""
 "réglés sur GE-Proton-latest. Une version peut être choisie pour chaque "
 "jeu dans sa fiche (Bibliothèque)."
 
-#: crates/ui-desktop/ui/proton.slint:142
+#: crates/ui-desktop/ui/proton.slint:144
 msgid "Version used: Heroic's, for now"
 msgstr "Version utilisée : celle de Heroic, pour l'instant"
 
-#: crates/ui-desktop/ui/proton.slint:143
+#: crates/ui-desktop/ui/proton.slint:145
 msgid "Version used: {}"
 msgstr "Version utilisée : {}"

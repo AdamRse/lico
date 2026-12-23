@@ -10,6 +10,7 @@ Find where to work without exploring the code. The file lists are generated, not
 |---|---|---|---|---|---|
 | Library, labels, filters | core `model/{game,label,tag,filter}.rs`, `services/{library,labels}.rs` | `library.rs`, `state/library.rs`, `state/panel.rs` | `library/`, `labels/` | `games.rs` | `library` |
 | Launching, end of game | `launchers` (`supervisor.rs`, `scope.rs`, `proton.rs`, one module per source) | `shell/launch.rs`, `state/launch.rs`, `ui/launch.slint` (loading screen) | `library/native_form.rs` | `games.rs` | `launching` |
+| Proton builds of Heroic games | core `model/proton.rs` (rules), `services/proton.rs`; launchers `builds/`; storage `config/proton.rs` | `ui/launch.slint` (copy step) | `library/sheet_proton.rs`, `settings/proton.rs`, `ui/proton.slint` | `proton.rs` | `launching` |
 | Emulators, ROMs | core `model/{emulator,rom}.rs`, launchers `emulator.rs`, storage `config/emulator.rs` | – | `emulators/` | `games.rs` | `launching` |
 | Gamepad support, games hidden in console | core `model/gamepad.rs`, `services/gamepad.rs`, `metadata` (`gamepad.rs`, `steam_store.rs`, `gog_store.rs`) | `library.rs`, `state/panel.rs` | `library/sheet_gamepad.rs` | `gamepad.rs`, `art.rs` | `library` |
 | Artwork, game info | `metadata` | `art.rs` | `library/sheet_art.rs` | `art.rs` | `artwork` |

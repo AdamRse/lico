@@ -17,6 +17,10 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 
 ## Heroic
 1. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.
+2. **Proton builds** (D064; the agent checked, headless and on a copy of the game's prefix: download, start of REANIMAL with 11-19, virtual pad opened by Wine and Ⓐ shown by the game, going back). Needs this version installed (`scripts/update-local.sh`) and about 5 minutes with lico running for the first download. To do with the real pad:
+   - *Bibliothèque* → REANIMAL: « Version de Proton » says « Automatique (GE-Proton11-19) » or newer. Start it from the console: the loading screen says « Nouvelle version de Proton : copie de sécurité du jeu… » once, then the game answers to the pad and the last save is there.
+   - **Frame times**: same scene for 60 s with each build, second run each time (the first one builds shaders). Record with MangoHud (`MANGOHUD=1 MANGOHUD_CONFIG=output_folder=<dir>,log_duration=60`, Shift_L+F2 starts the log; the agent got no log file with `autostart_log` in short headless runs, so check one is written first). Compare average, 1 % low and longest frames of 10-34 (chosen in the sheet) and the new build. Do 10-34 first: afterwards use *Revenir à la version précédente* only, choosing an older build in the list does not put the prefix back.
+   - The user approves the wording and look of the block in the sheet and of *Paramètres* → *Proton (jeux Windows)*.
 
 ## Emulators
 1. **RetroArch freeze at start**: 2026-12-21 RetroArch (Flatpak, NVIDIA 620, Wayland) froze once at start from lico and once when the agent started it directly; the next launch from lico worked. If it happens again: add `--verbose` to the profile's arguments, read `~/.cache/lico/last-game.log`; try RetroArch's Vulkan video driver. Not a lico bug unless it only happens through lico.

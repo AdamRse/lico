@@ -81,9 +81,11 @@ export component ProtonBlock inherits VerticalLayout {
             changed(i) => { GameProton.choose(i); }
         }
     }
-    if ProtonTexts.details(GameProton.current) != "" || GameProton.download.name != "": MutedText {
-        text: ProtonTexts.details(GameProton.current)
-            + (ProtonTexts.details(GameProton.current) != "" && GameProton.download.name != "" ? "  —  " : "")
+    // The line of a chosen build already tells its details.
+    property <string> details: GameProton.index == 0 ? ProtonTexts.details(GameProton.current) : "";
+    if root.details != "" || GameProton.download.name != "": MutedText {
+        text: root.details
+            + (root.details != "" && GameProton.download.name != "" ? "  —  " : "")
             + (GameProton.download.name != "" ? ProtonTexts.download(GameProton.download) : "");
         wrap: word-wrap;
     }
