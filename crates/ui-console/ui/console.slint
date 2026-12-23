@@ -10,6 +10,7 @@ import { GamePage, PageInfo } from "game-page.slint";
 import { LaunchScreen } from "launch.slint";
 import { GuideMenu } from "menu.slint";
 import { SettingsScreen } from "settings.slint";
+import { Intro } from "intro.slint";
 
 export { GameItem, ChipItem, TagItem, PageInfo, PanelLine }
 
@@ -65,6 +66,7 @@ export component ConsoleWindow inherits Window {
     in property <string> toast-detail;
     in property <string> version;
     in property <bool> dedicated-session;
+    in property <bool> intro-open;
 
     // A key press; returns true when it was used.
     callback key(string /* text */, bool /* ctrl */, bool /* alt */, bool /* shift */, bool /* meta */) -> bool;
@@ -79,6 +81,9 @@ export component ConsoleWindow inherits Window {
     callback window-active(bool);
     // The game being started is considered on screen (timers of `shell/launch.rs`).
     callback game-shown();
+    // The intro animation starts, then was shown to its end.
+    callback intro-started();
+    callback intro-ended();
     // Wakes Rust up to process queued events (called from other threads via the event loop).
     callback pump();
 
@@ -182,5 +187,14 @@ export component ConsoleWindow inherits Window {
         visible: self.opacity > 0.01;
         kind: root.toast-kind == 5 ? ToastKind.success : root.toast-kind == 1 || root.toast-kind == 7 ? ToastKind.warning : ToastKind.danger;
         text: Texts.toast(root.toast-kind, root.toast-detail);
+    }
+
+    intro := Intro {
+        width: root.width;
+        height: root.height;
+        open: root.intro-open;
+        window-shown: keys.has-focus;
+        begun => { root.intro-started(); }
+        ended => { root.intro-ended(); }
     }
 }

@@ -25,6 +25,13 @@ recently_played_days = 14
 # it ends. Needs power-profiles-daemon (or tuned-ppd).
 performance_mode = true
 
+# Sounds and animation of console mode.
+[ambience]
+# Volume of lico's own sounds (menus, loading screen, intro), 0 to 100; 0 = no sound.
+sound_volume = 100
+# Intro animation when console mode starts (any button skips it).
+intro = true
+
 [input]
 # Keyboard shortcut that always leaves console mode.
 emergency_exit = "Ctrl+Alt+Escape"

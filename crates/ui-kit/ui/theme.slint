@@ -43,6 +43,11 @@ export global Theme {
     out property <float> hero-opacity: 0.45;
     out property <brush> hero-fade: @linear-gradient(180deg, transparent 0%, bg 100%);
 
+    // Game disc: rim, blank surface, and the light on it (white, still while the disc turns).
+    out property <color> disc-edge: #EAF0FF59; // text at 35 %
+    out property <brush> disc-surface: @conic-gradient(surface-2 0deg, accent-2 60deg, surface 120deg, surface-2 180deg, accent-2 240deg, surface 300deg, surface-2 360deg);
+    out property <brush> disc-light: @conic-gradient(#FFFFFF00 0deg, #FFFFFF00 20deg, #FFFFFF66 48deg, #FFFFFF00 76deg, #FFFFFF00 200deg, #FFFFFF66 228deg, #FFFFFF00 256deg, #FFFFFF00 360deg);
+
     // Fonts.
     out property <string> font-title: "Sora";
     out property <string> font-body: "Inter";
@@ -58,6 +63,9 @@ export global Theme {
     out property <length> size-card-title: console ? 22px * scale : 14px;
     out property <length> size-section: console ? 32px * scale : 18px;
     out property <length> size-hero: console ? 56px * scale : 24px;
+
+    // Name of the app in the intro of console mode.
+    out property <length> size-intro: 190px * scale;
 
     // Spacing scale 4, 8, 12, 16, 24, 32, 48.
     out property <length> unit: console ? 1px * scale : 1px;
@@ -78,8 +86,8 @@ export global Theme {
     out property <length> control-height: console ? 56px * scale : 32px;
     out property <length> chip-height: console ? 44px * scale : 26px;
     out property <length> glyph-size: console ? 36px * scale : 20px;
-    out property <length> spinner-size: console ? 48px * scale : 24px;
-    out property <length> spinner-width: console ? 5px * scale : 3px;
+    out property <length> disc-size: 240 * unit;
+    out property <length> intro-disc-size: 400 * unit;
     out property <length> card-width: console ? 200px * scale : 120px;
 
     // Focus: scale 1.09, lift 4 px, 2 px outline offset 3 px, halo blur 26 px.
@@ -97,7 +105,9 @@ export global Theme {
     out property <duration> duration-screen: 350ms;
     out property <duration> duration-press: 150ms;
     out property <duration> duration-fade: 400ms;
-    out property <duration> duration-spin: 1100ms; // one turn of the loading spinner
+    out property <duration> duration-disc: 2400ms; // one turn of the loading disc
+    out property <duration> duration-intro: 5s; // intro of console mode, fade out included
+    out property <duration> duration-intro-wait: 1500ms; // longest wait for the window's focus before it
     out property <easing> easing-focus: cubic-bezier(0.2, 0.8, 0.3, 1.2);
     out property <easing> easing-out: ease-out;
 }

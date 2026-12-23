@@ -1,0 +1,127 @@
+// Intro of console mode, five seconds in step with its sound (`crates/audio/sounds/intro.ogg`):
+// a disc comes out of the dark, faster and faster; on the loudest note a ring of light leaves it
+// and the name appears; then all fades over the library. Rust opens and closes it.
+
+import { Theme, GameDisc } from "@lico-ui";
+
+export component Intro inherits Rectangle {
+    in property <bool> open;
+    // The window is on screen (it has the focus).
+    in property <bool> window-shown;
+    // The animation starts (its sound with it), then was shown to its end.
+    callback begun();
+    callback ended();
+
+    // Milliseconds since `start`: every movement below is computed from it.
+    private property <float> time: 0;
+    private property <bool> started: false;
+    // The loudest note of the sound.
+    private property <float> impact: 2350;
+    private property <float> length: (Theme.duration-intro - Theme.duration-screen) / 1ms;
+
+    // 0 before `from`, 1 after `to`.
+    pure function part(from: float, to: float) -> float {
+        return clamp((root.time - from) / (to - from), 0, 1);
+    }
+    // The same, slowing down at the end.
+    pure function eased(from: float, to: float) -> float {
+        return 1 - pow(1 - root.part(from, to), 3);
+    }
+
+    private property <float> appear: root.eased(150, 1900);
+    private property <float> reveal: root.eased(root.impact, root.impact + 900);
+    private property <float> wave: root.eased(root.impact, root.impact + 1100);
+    private property <float> before: root.part(0, root.impact);
+    private property <float> after: root.part(root.impact, root.length);
+    // Half the room the name needs: the disc moves by that to the left.
+    private property <length> shift: (name.preferred-width + Theme.space-7) / 2;
+
+    background: Theme.bg;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: Theme.duration-screen; easing: Theme.easing-out; }
+    visible: self.opacity > 0.01;
+    animate time { duration: root.length * 1ms; easing: linear; }
+
+    // Nothing underneath can be clicked.
+    TouchArea { }
+
+    Timer {
+        interval: root.length * 1ms;
+        running: root.started && root.open;
+        triggered => { root.ended(); }
+    }
+
+    // Not before the window is shown: creating it takes a moment, which would eat the first
+    // pictures and shift them from the sound. Without the focus it must not wait forever.
+    Timer {
+        interval: root.window-shown ? Theme.duration-press : Theme.duration-intro-wait;
+        running: root.open && !root.started;
+        triggered => {
+            root.started = true;
+            root.time = root.length;
+            root.begun();
+        }
+    }
+
+    // The night blue of the app rises with the sound.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.background;
+        opacity: root.before;
+    }
+
+    // Under the disc: the name comes out from behind it.
+    name := Text {
+        x: root.width / 2 - root.shift + disc-area.width / 2 + Theme.space-7 - (1 - root.reveal) * Theme.space-7 * 2;
+        y: (root.height - self.height) / 2;
+        text: "lico";
+        font-family: Theme.font-title;
+        font-weight: Theme.weight-hero;
+        font-size: Theme.size-intro;
+        color: Theme.text;
+        opacity: root.reveal;
+    }
+
+    disc-area := Rectangle {
+        width: Theme.intro-disc-size;
+        height: self.width;
+        x: (root.width - self.width) / 2 - root.shift * root.reveal;
+        y: (root.height - self.height) / 2;
+
+        // Ring of light leaving the disc.
+        Rectangle {
+            width: parent.width * (1 + 1.6 * root.wave);
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: self.width / 2;
+            border-width: Theme.outline-width * 3 * (1 - root.wave);
+            border-color: Theme.accent;
+            opacity: root.wave > 0 ? 1 - root.wave : 0;
+        }
+
+        // Glow: grows with the sound, brightest on the note, then stays low.
+        Rectangle {
+            width: parent.width * 0.96;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: self.width / 2;
+            background: Theme.bg;
+            drop-shadow-blur: Theme.halo-blur * 3;
+            drop-shadow-color: Theme.halo;
+            opacity: root.after > 0 ? 1 - 0.5 * root.reveal : pow(root.before, 3);
+        }
+
+        GameDisc {
+            width: 100%;
+            height: 100%;
+            opacity: root.appear;
+            transform-scale: 0.6 + 0.4 * root.appear;
+            // Two turns up to the note, faster and faster, then slows down from that speed.
+            angle: 720deg * pow(root.before, 2)
+                + 720deg * (root.length - root.impact) / root.impact * (2 * root.after - pow(root.after, 2));
+        }
+    }
+}

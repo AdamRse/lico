@@ -515,7 +515,7 @@ msgstr "Le clavier (toujours masqué)"
 msgid "Automatic"
 msgstr "Automatique"
 
-#: crates/ui-console/ui/launch.slint:84 crates/ui-console/ui/texts.slint:71
+#: crates/ui-console/ui/launch.slint:70 crates/ui-console/ui/texts.slint:71
 msgid "Cancel the launch"
 msgstr "Annuler le lancement"
 

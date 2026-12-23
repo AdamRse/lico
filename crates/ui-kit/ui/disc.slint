@@ -1,0 +1,100 @@
+// Game disc: a CD printed with the game's cover (or plain, with a printed ring), turned to `angle`.
+// Only the print turns: the light on it stays still, like on a real disc. `SpinningDisc` turns by
+// itself: instantiate it only while something is really in progress (`if`), never hidden.
+
+import { Theme } from "theme.slint";
+
+// A circle in the middle of the disc (Slint centres what has no position), `size` = share of it.
+component Ring inherits Rectangle {
+    in property <length> disc;
+    in property <float> size;
+    width: root.disc * root.size;
+    height: self.width;
+    border-radius: self.width / 2;
+}
+
+export component GameDisc inherits Rectangle {
+    in property <image> artwork;
+    in property <angle> angle;
+    private property <bool> printed: root.artwork.width > 0;
+
+    width: Theme.disc-size;
+    height: self.width;
+
+    // Thickness and shadow.
+    Ring {
+        disc: root.width;
+        size: 1;
+        background: Theme.disc-edge;
+        drop-shadow-blur: Theme.shadow-blur;
+        drop-shadow-offset-y: Theme.shadow-offset;
+        drop-shadow-color: Theme.shadow;
+    }
+
+    print := Rectangle {
+        width: 100%;
+        height: 100%;
+        transform-rotation: root.angle;
+
+        if root.printed: Ring {
+            disc: root.width;
+            size: 0.975;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.artwork;
+                image-fit: cover;
+            }
+        }
+        if !root.printed: Ring {
+            disc: root.width;
+            size: 0.975;
+            background: Theme.disc-surface;
+        }
+        // Printed marks: without a cover, they are what shows that the disc turns.
+        if !root.printed: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: Theme.accent-gradient;
+            stroke-width: root.width * 0.022;
+            stroke-line-cap: round;
+            commands: "M 50 13 A 37 37 0 0 1 87 50 M 50 87 A 37 37 0 0 1 13 50";
+        }
+    }
+
+    // Light: two opposite reflections.
+    Ring {
+        disc: root.width;
+        size: 0.975;
+        background: Theme.disc-light;
+    }
+
+    // Clear plastic in the middle, then the hole.
+    Ring {
+        disc: root.width;
+        size: 0.34;
+        background: Theme.shade;
+        border-width: root.width * 0.006;
+        border-color: Theme.disc-edge;
+    }
+    Ring {
+        disc: root.width;
+        size: 0.25;
+        border-width: root.width * 0.006;
+        border-color: Theme.disc-edge;
+    }
+    Ring {
+        disc: root.width;
+        size: 0.13;
+        background: Theme.bg;
+        border-width: root.width * 0.008;
+        border-color: Theme.disc-edge;
+    }
+}
+
+export component SpinningDisc inherits GameDisc {
+    angle: 360deg * mod(animation-tick() / Theme.duration-disc, 1);
+}

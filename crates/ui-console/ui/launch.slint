@@ -1,7 +1,7 @@
-// Loading screen shown while a game starts: its artwork over the whole window, title, spinner and
-// current step. Covers the other screens; Rust decides when it goes away (`step` back to 0).
+// Loading screen shown while a game starts: its artwork over the whole window, the game's
+// disc turning, title and current step. Covers the other screens; Rust decides when it goes away (`step` back to 0).
 
-import { Theme, HeroText, BodyText, GameCard, HintBar, Spinner } from "@lico-ui";
+import { Theme, HeroText, BodyText, HintBar, SpinningDisc } from "@lico-ui";
 import { PageInfo } from "game-page.slint";
 import { Texts } from "texts.slint";
 
@@ -40,15 +40,12 @@ export component LaunchScreen inherits Rectangle {
         padding: Theme.space-7 * 2;
         padding-bottom: Theme.space-7 * 2.5;
 
-        // Without wide artwork, the card tells which game it is.
-        if root.info.hero.width == 0: HorizontalLayout {
+        HorizontalLayout {
             alignment: center;
-            GameCard {
-                width: Theme.card-width * 1.4;
-                title: "";
-                monogram: root.info.monogram;
-                artwork: root.info.artwork;
-                focused: false;
+            Rectangle {
+                width: Theme.disc-size;
+                height: Theme.disc-size;
+                if root.step > 0: SpinningDisc { artwork: root.info.artwork; }
             }
         }
 
@@ -58,20 +55,9 @@ export component LaunchScreen inherits Rectangle {
             wrap: word-wrap;
         }
 
-        HorizontalLayout {
-            alignment: center;
-            spacing: Theme.space-5;
-
-            Rectangle {
-                width: Theme.spinner-size;
-                height: Theme.spinner-size;
-                if root.step > 0: Spinner { }
-            }
-
-            BodyText {
-                text: Texts.launch-step(root.step, root.info.source);
-                vertical-alignment: center;
-            }
+        BodyText {
+            text: Texts.launch-step(root.step, root.info.source);
+            horizontal-alignment: center;
         }
     }
 

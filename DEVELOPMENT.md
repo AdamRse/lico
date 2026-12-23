@@ -22,13 +22,17 @@ scripts/update-local.sh                                # remplace le lico instal
 
 Galerie des composants graphiques (charte « Nocturne ») : `cargo run -p ui-kit --example gallery`. Flèches pour se déplacer, Entrée pour activer, `D` pour voir les tailles du mode bureau ; ajouter `-- en` pour l'anglais.
 
+## Sons du mode console
+
+Ils sont dans `crates/audio/sounds` et intégrés au programme. Pour en ajouter ou en remplacer un : `scripts/import-sound.sh <fichier> <nom> <niveau en LUFS>` (demande `ffmpeg`), qui convertit, coupe les silences et règle le niveau. Pour tous les écouter : `cargo run -p audio --example cues`.
+
 ## Publier une version
 
 `scripts/release.sh` demande le nouveau numéro, vérifie tout, puis pousse une branche `release/vX.Y.Z`. Il suffit ensuite d'ouvrir la *pull request* de cette branche sur GitHub et de la fusionner : la version (paquet `.deb` et archive `.tar.gz` avec `install.sh`) est publiée automatiquement dans *Releases*.
 
 ## Organisation du code
 
-Workspace Cargo, une crate par rôle dans `crates/` : `core` (modèle et traits, sans interface ni accès aux outils externes), une crate par domaine (`storage`, `launchers`, `metadata`, `saves`, `sync`, `session`, `input`), les interfaces (`ui-kit`, `ui-console`, `ui-desktop`) et `app`, le binaire `lico` qui assemble le tout.
+Workspace Cargo, une crate par rôle dans `crates/` : `core` (modèle et traits, sans interface ni accès aux outils externes), une crate par domaine (`storage`, `launchers`, `metadata`, `saves`, `sync`, `session`, `input`, `audio`), les interfaces (`ui-kit`, `ui-console`, `ui-desktop`) et `app`, le binaire `lico` qui assemble le tout.
 
 Documentation technique, en anglais, dans `docs/ai/` :
 

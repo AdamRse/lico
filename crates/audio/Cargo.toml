@@ -1,0 +1,20 @@
+[package]
+name = "audio"
+description = "lico: sounds of console mode, mixed live and played through PipeWire or PulseAudio."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+fastrand.workspace = true
+futures.workspace = true
+lewton.workspace = true
+lico-core = { path = "../core" }
+pulseaudio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

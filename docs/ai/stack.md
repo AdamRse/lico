@@ -11,6 +11,7 @@ Rust stable, latest edition. Workspace crates (`crates/`):
 | `saves` | Save location (Ludusavi manifest + manual paths) and versioning. |
 | `sync` | `RemoteStorage` impls (rsync over SSH first). |
 | `session` | `SessionBackend` impls (SDDM, fallback), mode switching, screens, sound and power mode of console mode. |
+| `audio` | Sounds of console mode: embedded files, live mixing, PipeWire/PulseAudio output (D067). |
 | `input` | Gamepad (gilrs) + keyboard → unified navigation actions; evdev Guide listener. |
 | `ui-kit` | Slint theme tokens (Nocturne), fonts, shared components. |
 | `ui-console` | Console mode UI. |

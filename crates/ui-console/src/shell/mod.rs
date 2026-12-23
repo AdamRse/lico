@@ -1,13 +1,15 @@
 //! Console shell: creates the window, forwards input and game events to `State::handle` and shows
 //! the result. `events` = channel to the UI thread, `effects` = what actions do, `launch` = start
 //! and end of games, `data` = what is
-//! read from the repositories, `window` + `overlay` = window placement over a running game.
+//! read from the repositories, `window` + `overlay` = window placement over a running game, `sounds` = what
+//! is heard.
 
 mod data;
 mod effects;
 mod events;
 mod launch;
 mod overlay;
+mod sounds;
 mod window;
 
 use std::cell::{Cell, RefCell};
@@ -19,8 +21,8 @@ use std::time::Duration;
 use input::{InputEvent, InputService, Modifiers, NavAction, RemoteCommand};
 use lico_core::model::GameArt;
 use lico_core::services::{
-    Clock, FilterRepository, GameControl, GameEvent, GameRepository, NasControl, PlayHistory,
-    PowerControl, SaveManager, SyncRepository, WindowStacking,
+    Clock, Cue, FilterRepository, GameControl, GameEvent, GameRepository, NasControl, PlayHistory,
+    PowerControl, SaveManager, SoundPlayer, SyncRepository, WindowStacking,
 };
 use slint::{ComponentHandle, Timer};
 
@@ -33,6 +35,7 @@ use data::{load_entries, nas_states, views};
 use events::{UiEvent, forward, listen_nas};
 use launch::LaunchTimers;
 use overlay::Placement;
+use sounds::{Focus, Scene};
 
 /// Services the console needs.
 pub struct ConsoleServices {
@@ -52,6 +55,8 @@ pub struct ConsoleServices {
     pub nas: Option<Arc<dyn NasControl>>,
     /// NAS state of each game's saves, read at start.
     pub nas_states: Arc<dyn SyncRepository>,
+    /// Sounds of the console; `None` = silent.
+    pub sounds: Option<Arc<dyn SoundPlayer>>,
 }
 
 /// Settings the console can change (implemented by the app on `config.toml`).
@@ -74,6 +79,8 @@ pub struct ConsoleOptions {
     pub dedicated_session: bool,
     /// Longest time the loading screen stays without seeing the game's window.
     pub start_timeout: Duration,
+    /// Play the intro animation first.
+    pub intro: bool,
 }
 
 /// Errors that stop the console UI.
@@ -113,6 +120,7 @@ pub fn run(
     let mut state = State::new(library);
     state.dedicated_session = options.dedicated_session;
     state.nas = nas_states(&services);
+    state.intro = options.intro;
     let shell = Rc::new(RefCell::new(Shell {
         recent: options.recent,
         ui: ui.as_weak(),
@@ -127,6 +135,7 @@ pub fn run(
         placement: Rc::new(Cell::new(Placement::Normal)),
         raise_timer: Timer::default(),
         quitting: false,
+        scene: Cell::new(Scene::default()),
         fullscreen: !options.windowed,
     }));
     shell.borrow().render(true);
@@ -161,6 +170,10 @@ fn connect_callbacks(ui: &ConsoleWindow, shell: &Rc<RefCell<Shell>>) {
     ui.on_window_active(move |active| s.borrow_mut().on_window_active(active));
     let s = Rc::clone(shell);
     ui.on_game_shown(move || s.borrow_mut().on_game_shown());
+    let s = Rc::clone(shell);
+    ui.on_intro_started(move || s.borrow().cue(Cue::IntroStarted));
+    let s = Rc::clone(shell);
+    ui.on_intro_ended(move || s.borrow_mut().on_intro_ended());
     let s = Rc::clone(shell);
     ui.on_clicked(move |zone, index| {
         let zone = match zone {
@@ -218,6 +231,8 @@ struct Shell {
     /// Window placement relative to the running game (see `overlay`).
     placement: Rc<Cell<Placement>>,
     raise_timer: Timer,
+    /// What the sounds followed at the last render.
+    scene: Cell<Scene>,
     fullscreen: bool,
     /// "Quit game" was confirmed: stay over the game until it has ended.
     quitting: bool,
@@ -277,7 +292,11 @@ impl Shell {
     /// Changes the state, carries out the effects, then renders (card models only if needed).
     fn update(&mut self, change: impl FnOnce(&mut State) -> Vec<Effect>) {
         let before = self.grid_signature();
+        let focus = Focus::of(&self.state);
         let effects = change(&mut self.state);
+        if let Some(cue) = focus.cue_to(&Focus::of(&self.state)) {
+            self.cue(cue);
+        }
         self.apply(effects);
         let changed = before != self.grid_signature();
         self.render(changed);
@@ -339,6 +358,7 @@ impl Shell {
         }
         self.input
             .set_navigation_paused(self.state.navigation_paused());
+        self.follow_scene();
         self.place_window();
     }
 }

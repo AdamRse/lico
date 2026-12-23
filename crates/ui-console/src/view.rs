@@ -33,6 +33,7 @@ pub fn render(
         Screen::Game => 1,
         Screen::Settings => 2,
     });
+    ui.set_intro_open(state.intro);
     ui.set_dedicated_session(state.dedicated_session);
     ui.set_active_filter(index(state.library.active_filter));
     ui.set_sort_code(sort_code(state.library.sort));

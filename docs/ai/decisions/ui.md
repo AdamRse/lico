@@ -26,3 +26,14 @@ Every Slint std-widgets style (fluent, cosmic, material, cupertino) tints widget
 
 ## D049 — UI code layout (2026-12-22, cleanup)
 Desktop: one folder per section, every section talks to Slint through its own global (no properties relayed by `DesktopWindow`), shared `bind.rs` and `picker.rs`; a rescan goes through `Library::rescan` whatever the section. Console: `state/` and `shell/` split by responsibility. Desktop wiring is tested headless with `i-slint-backend-testing` (dev-dependency only, already used by Slint; pinned to Slint's exact version, bump both together).
+
+## D067 — Sounds, intro and disc of console mode (2026-12-23, user request)
+The user supplied the sounds and asked for a 5 s intro and a CD as loader.
+- **Crate `audio`** behind core's `SoundPlayer`: the UI sends a `Cue`, never a file name. The console compares its state before and after a button press (`Focus`), so every present and future list tics without code of its own.
+- **`pulseaudio` crate** (pure Rust, speaks to PipeWire and PulseAudio): nothing to install for users or CI, and lico already relies on `pactl`. Rejected: `rodio`/`cpal` (need ALSA's development package to build and libasound to run), starting `pw-play` for each sound (late, no mixing or fades).
+- **Own mixer** (~200 lines): random loading sounds are drawn while playing, 0.6 to 2.5 s between two starts, so they may overlap. It counts frames: no timer.
+- **Ogg Vorbis in the binary** (~0.5 MB instead of 5.5 MB of WAV), decoded by `lewton`. The two interface sounds stay in memory; the others are decoded when needed, then freed. Silence at the start was cut (85 ms on the tic).
+- **Resources**: two threads (ours, the client's), blocked when idle. After 2 s of silence the stream is paused, so the sound card can sleep while a game runs. Measured: ~1.5 % of a core while playing, 0 % otherwise.
+- **Intro start**: 150 ms after the window has the focus, 1.5 s at most without it. Slint's rendering notifier, the obvious signal, is never called with Skia on Vulkan.
+- `[ambience]` in `config.toml`: `sound_volume` (0 = no sound, no thread), `intro`. Not in the desktop settings (not asked).
+- Checked in a headless gamescope, with a recording of the sound output. **Warning for such tests**: use `--windowed` or `--demo`; without them lico really asks SDDM to switch the user's session.

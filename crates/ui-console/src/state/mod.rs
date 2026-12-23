@@ -35,6 +35,8 @@ pub struct State {
     pub panel: Option<Panel>,
     pub menu: Option<Menu>,
     pub dialog: Option<Dialog>,
+    /// The intro animation covers everything; any button skips it.
+    pub intro: bool,
     /// Game started from lico, from the moment it is asked until it ended.
     pub running: Option<GameId>,
     /// Where the start of `running` is at; `None` once its window is there.
@@ -61,6 +63,7 @@ impl State {
             panel: None,
             menu: None,
             dialog: None,
+            intro: false,
             running: None,
             launch: None,
             window_active: true,
@@ -101,6 +104,10 @@ impl State {
     pub fn handle(&mut self, action: NavAction) -> Vec<Effect> {
         if action == NavAction::EmergencyExit {
             return vec![Effect::Exit];
+        }
+        if self.intro {
+            self.intro = false;
+            return Vec::new();
         }
         if self.dialog.is_some() {
             return self.handle_dialog(action);

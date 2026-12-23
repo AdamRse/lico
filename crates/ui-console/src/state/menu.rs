@@ -8,6 +8,7 @@ use super::{Confirm, Dialog, Effect, Menu, MenuItem, Screen, State};
 impl State {
     /// Opens the global menu (also from a remote `menu` command).
     pub fn open_menu(&mut self) {
+        self.intro = false;
         // The loading screen covers the others: no point in offering them.
         let mut items = if self.launch.is_some() {
             vec![MenuItem::CancelLaunch]

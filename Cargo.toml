@@ -48,6 +48,15 @@ toml_edit = { version = "0.25", default-features = false, features = ["parse", "
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "ansi", "std"] }
 
+# Sounds of console mode (D067). `pulseaudio`: PulseAudio/PipeWire client in pure Rust, no system library
+# to install; `futures` only to wait for its answers (it already depends on it).
+pulseaudio = "0.3"
+futures = { version = "0.3", default-features = false, features = ["executor"] }
+# Ogg Vorbis decoder in pure Rust.
+lewton = "0.10"
+# Small random generator, already in the tree through Slint.
+fastrand = "2"
+
 [workspace.lints.rust]
 # `deny`, not `forbid`: Slint-generated code needs a local `allow` (D015).
 unsafe_code = "deny"
@@ -55,6 +64,12 @@ unsafe_code = "deny"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 expect_used = "warn"
+
+# Unoptimised, they take most of a core while a sound plays, and seconds to decode the files.
+[profile.dev.package.pulseaudio]
+opt-level = 3
+[profile.dev.package.lewton]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

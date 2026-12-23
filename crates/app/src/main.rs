@@ -16,6 +16,7 @@ mod proton;
 mod saves;
 mod settings;
 mod setup;
+mod sound;
 mod startup;
 
 use std::rc::Rc;
@@ -172,6 +173,7 @@ fn run_console(
         saves: save_service,
         nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
         nas_states: startup.database.clone(),
+        sounds: sound::player(&startup.config.ambience),
     };
     let options = ui_console::ConsoleOptions {
         windowed,
@@ -183,6 +185,7 @@ fn run_console(
         dedicated_session: startup.config.general.switch_mode
             == storage::config::SwitchMode::DedicatedSession,
         start_timeout: std::time::Duration::from_secs(startup.config.general.game_start_timeout_s),
+        intro: startup.config.ambience.intro,
     };
     ui_console::run(
         services,

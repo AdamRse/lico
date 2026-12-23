@@ -43,8 +43,12 @@ Rules: accent is reserved for focus and the main action (never decoration). Dest
 - Unfocused elements stay at full opacity (no dimming).
 - Durations: 250 ms for focus/state, 350 ms for screen transitions, 150 ms for presses. Easing: ease-out with slight overshoot for focus (`cubic-bezier(.2,.8,.3,1.2)`), plain ease-out elsewhere.
 - Artwork/background changes cross-fade (400 ms).
-- Work in progress the user waits for (game starting): `Spinner`, an `accent` arc on a `surface-2` ring, one turn in 1.1 s; removed as soon as the wait ends.
-- No decorative animation; nothing moves when idle (resource rule).
+- Work in progress the user waits for (game starting): `SpinningDisc`, a CD printed with the game's cover, one turn in 2.4 s; removed as soon as the wait ends. The print turns, the light on it does not.
+- Intro of console mode (5 s, any button skips it): the disc, then the name "lico", in step with the intro sound.
+- No other decorative animation; nothing moves when idle (resource rule).
+
+## Sounds (console mode only)
+One short, quiet tic per focus move, one sound when a game is opened, a soundscape on the loading screen. Opening or closing a menu is silent. New sounds go through `scripts/import-sound.sh`, which sets their level: tic -30 LUFS, loading -22 (background) and -25 (random sounds), game opened -22, intro -16.
 
 ## Not allowed
 Shaders, particles, background blur, literal colors in components, more than one accent hue.

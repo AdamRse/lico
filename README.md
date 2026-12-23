@@ -114,6 +114,10 @@ Tout se fait à la manette. Les jeux qui demandent un clavier sont masqués auto
 
 <img src="docs/images/console-filtres.webp" width="750" alt="Le panneau Trier et filtrer">
 
+### Une ambiance de console
+
+Une courte animation d'intro au démarrage (un bouton la passe), des sons discrets dans les menus, et un disque à l'image du jeu qui tourne pendant son lancement, sur un fond sonore différent à chaque fois. Volume et intro se règlent dans `~/.config/lico/config.toml`, section `[ambience]`.
+
 ### Un menu toujours à portée de pouce
 
 Le bouton **Guide** ouvre le menu, même pendant un jeu : quitter le jeu, revenir au bureau, mettre en veille ou éteindre le PC.

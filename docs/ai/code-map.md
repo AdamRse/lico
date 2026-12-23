@@ -18,7 +18,8 @@ Find where to work without exploring the code. The file lists are generated, not
 | NAS | `sync`, core `model/nas_sync.rs` | `view.rs` (`nas_code`) | `nas/` | `nas.rs` | `saves-nas` |
 | Console ↔ desktop, help during a game (`during_game.rs`: `fullscreen.rs`, `cursor.rs`, `steam_windows/`) | `session`, `packaging/session/` | `shell/window.rs`, `shell/overlay.rs` | `settings/` | `modes.rs`, `main.rs` | `session` |
 | Performance power mode in console mode | session `performance.rs` | – | `settings/mod.rs` | `main.rs` | `session` |
-| Screens and sound in console mode | core `model/setup.rs`, `services/setup.rs`, session `setup/`, storage `config/console_setup.rs` | – | `screens/` | `setup.rs`, `modes.rs` | `session` |
+| Sounds and intro of console mode | core `services/sound.rs` (`Cue`), `audio` (`mixer.rs`, `sounds/`), storage `config/ambience.rs` | `shell/sounds.rs` (what is heard when), `ui/intro.slint` | – | `sound.rs` | `ui` |
+| Screens and sound output in console mode | core `model/setup.rs`, `services/setup.rs`, session `setup/`, storage `config/console_setup.rs` | – | `screens/` | `setup.rs`, `modes.rs` | `session` |
 | Icon at login, gamepad combo starting console mode | input `launch.rs`, session `autostart.rs`, `lock.rs`, storage `config/background.rs` | – | `settings/background.rs` | `background/` | `session` |
 | Gamepad, keyboard, `--action` | `input` | `shell/mod.rs` | – | `startup.rs`, `cli.rs`, `instance.rs` | `ui` |
 | Config, database | `storage` | – | `settings/` | `settings.rs`, `startup.rs` | `storage` |
@@ -39,6 +40,7 @@ Every list ends with: tests, `scripts/i18n.sh` if a text changed, `scripts/check
 - **Desktop section**: files above, then `crates/ui-desktop/ui/desktop.slint` (sidebar entry, component, `shown`), `crates/ui-desktop/src/shell.rs` (`connect`), a case in `crates/ui-desktop/src/shell_tests.rs`.
 - **Console action** (menu entry, panel, dialog, effect): `state/types.rs`, the `state/` file of the screen, `shell/effects.rs`, code in `view.rs`, text in `crates/ui-console/ui/texts.slint`, case in `state/tests.rs`.
 - **Console message (toast)**: code in `Texts.toast` (`crates/ui-console/ui/texts.slint`), `self.toast(code, detail)` in `shell/effects.rs`.
+- **Console sound**: `scripts/import-sound.sh`, its line in `crates/audio/src/sounds.rs` (random loading sounds: nothing else to do), a `Cue` in `crates/core/src/services/sound.rs`, played in `crates/audio/src/player.rs`, sent by `crates/ui-console/src/shell/sounds.rs`. Listen: `cargo run -p audio --example cues`.
 - **Navigation action** (button/key): `crates/input/src/action.rs`, default bindings in `crates/storage/src/config/input.rs` and `default_config.toml`, then `state/`.
 - **Remote command** (`lico --action x`): `RemoteCommand` in `crates/input/src/action.rs`, `crates/app/src/cli.rs`, handled in both shells.
 - **Game source** (store): `SourceId` const in `crates/core/src/model/game.rs`, module in `crates/launchers/src/` (`LibraryScanner` + `Launcher`), register both in `crates/app/src/games.rs`, default in `default_sources` (`crates/storage/src/config/sections.rs`), name in `crates/ui-kit/ui/sources.slint`, chip order in `crates/ui-console/src/library.rs`, save places in `crates/launchers/src/places.rs`.

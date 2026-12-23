@@ -13,6 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+audio = { path = "../audio" }
 clap.workspace = true
 input = { path = "../input" }
 ksni.workspace = true
