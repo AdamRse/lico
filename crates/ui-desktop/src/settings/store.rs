@@ -63,6 +63,10 @@ pub trait SettingsStore {
     fn nas(&self) -> NasSettings;
     /// Saves the NAS settings; the error is shown to the user.
     fn set_nas(&self, settings: &NasSettings) -> Result<(), String>;
+    /// Whether a NAS password is stored (never given back to the UI).
+    fn has_nas_password(&self) -> bool;
+    /// Stores the NAS password encrypted, or forgets it; the error is shown to the user.
+    fn set_nas_password(&self, password: Option<&str>) -> Result<(), String>;
     /// Screens and sound of console mode.
     fn console_setup(&self) -> ConsoleSetup;
     /// Saves the console setup; the error is shown to the user.

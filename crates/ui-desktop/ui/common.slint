@@ -1,6 +1,6 @@
-// Layout pieces shared by the desktop sections: a labelled form row and a clickable list line.
+// Layout pieces shared by the desktop sections: labelled form rows and a clickable list line.
 
-import { Theme, BodyText, FocusRing } from "@lico-ui";
+import { Theme, BodyText, MutedText, FocusRing } from "@lico-ui";
 
 // Label + field on one line.
 export component FormRow inherits HorizontalLayout {
@@ -14,6 +14,23 @@ export component FormRow inherits HorizontalLayout {
         wrap: word-wrap;
     }
     @children
+}
+
+// `FormRow` with a help text always visible under the field.
+export component HintedRow inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    spacing: Theme.space-1;
+
+    FormRow {
+        label: root.label;
+        @children
+    }
+    HorizontalLayout {
+        // Under the field, not under the label.
+        padding-left: 11 * Theme.size-body + Theme.space-4;
+        MutedText { text: root.hint; wrap: word-wrap; }
+    }
 }
 
 // A clickable line of a list (mouse, or Tab then Enter/Space).

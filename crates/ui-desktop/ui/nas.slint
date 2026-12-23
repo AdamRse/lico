@@ -6,7 +6,7 @@
 
 import { Theme, TitleText, BodyText, MutedText, Panel, TextField, ActionButton, ButtonKind,
     CheckBox } from "@lico-ui";
-import { FormRow } from "common.slint";
+import { FormRow, HintedRow } from "common.slint";
 
 export struct NasGameRow {
     title: string,
@@ -30,6 +30,9 @@ export global NasPage {
     in-out property <string> host;
     in-out property <string> port;
     in-out property <string> user;
+    // Typed password, emptied once saved; `has-password`: one is stored (never shown).
+    in-out property <string> password;
+    in property <bool> has-password;
     in-out property <string> ssh-key;
     in-out property <string> saves-path;
     in-out property <string> library-path;
@@ -76,6 +79,7 @@ export global NasPage {
     callback shown();
     callback save();
     callback test();
+    callback forget-password();
     callback browse-key();
     callback sync-now();
     callback fetch-all();
@@ -92,7 +96,7 @@ export global NasPage {
 export global NasTexts {
     public pure function problem(code: int, detail: string) -> string {
         if code == 1 { return @tr("The NAS does not answer: is it on and on the network? Check the address."); }
-        if code == 2 { return @tr("The NAS refused the login: the SSH key is not accepted (see the help above)."); }
+        if code == 2 { return @tr("The NAS refused the login. Check the user and the password (or the SSH key), and that this user may connect with SSH (Synology: only administrators can)."); }
         if code == 3 { return @tr("The NAS identity changed since the last connection. If you did not reinstall it, someone may be impersonating it. Otherwise remove its line from ~/.ssh/known_hosts."); }
         if code == 4 { return @tr("rsync is missing or disabled on the NAS (Synology: enable the rsync service in File Services)."); }
         if code == 5 { return @tr("Not enough space (on the NAS or on this PC)."); }
@@ -134,7 +138,7 @@ component ConnectionPanel inherits Panel {
     title: @tr("Connection");
     MutedText {
         wrap: word-wrap;
-        text: @tr("lico copies with rsync over SSH and logs in with an SSH key, never a password. If ssh <host> already works in a terminal without asking anything, lico works too. Otherwise create a key once with ssh-keygen, then copy it to the NAS with ssh-copy-id <user>@<host>.");
+        text: @tr("lico connects to the NAS with SSH: turn on the SSH and rsync services there. Fill in the user and password of an account of the NAS. If you already connect with an SSH key, leave the password empty.");
     }
     CheckBox {
         text: @tr("Use a NAS");
@@ -152,22 +156,35 @@ component ConnectionPanel inherits Panel {
         label: @tr("User");
         TextField { text <=> NasPage.user; placeholder: @tr("Empty: same as on this PC or from ~/.ssh/config"); }
     }
+    HintedRow {
+        label: @tr("Password");
+        hint: @tr("Kept encrypted on this PC.");
+        TextField {
+            secret: true;
+            text <=> NasPage.password;
+            placeholder: NasPage.has-password ? @tr("Saved. Type a new one to replace it") : @tr("Empty: log in with an SSH key");
+        }
+        if NasPage.has-password: ActionButton { text: @tr("Forget"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.forget-password(); } }
+    }
     FormRow {
         label: @tr("SSH key");
-        TextField { text <=> NasPage.ssh-key; placeholder: @tr("Empty: your usual SSH keys"); }
+        TextField { text <=> NasPage.ssh-key; placeholder: @tr("Optional. Empty: the password, or your usual SSH keys"); }
         ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.browse-key(); } }
     }
-    FormRow {
-        label: @tr("Saves folder");
-        TextField { text <=> NasPage.saves-path; placeholder: @tr("On the NAS, inside your home if it does not start with /"); }
+    HintedRow {
+        label: @tr("Saves folder on the NAS");
+        hint: @tr("lico copies your saves there. Without / at the start, it is inside the personal folder of the NAS user.");
+        TextField { text <=> NasPage.saves-path; placeholder: "lico/saves"; }
     }
-    FormRow {
-        label: @tr("Shared folder");
-        TextField { text <=> NasPage.library-path; placeholder: @tr("Games, ROMs and emulators on the NAS, e.g. /volume1/games (empty: not used)"); }
+    HintedRow {
+        label: @tr("Games folder on the NAS");
+        hint: @tr("For the store-less games, ROMs and emulators you choose to copy. Empty: not used.");
+        TextField { text <=> NasPage.library-path; placeholder: @tr("E.g. /volume1/games"); }
     }
-    FormRow {
-        label: @tr("Games fetched to");
-        TextField { text <=> NasPage.games-dir; placeholder: @tr("Folder of this PC for store-less games fetched from the NAS"); }
+    HintedRow {
+        label: @tr("Games folder on this PC");
+        hint: @tr("Store-less games you get back from the NAS are put there.");
+        TextField { text <=> NasPage.games-dir; placeholder: "~/Games"; }
     }
     HorizontalLayout {
         spacing: Theme.space-4;
@@ -320,7 +337,7 @@ component LibraryPanel inherits Panel {
     }
     if !NasPage.has-library: BodyText {
         wrap: word-wrap;
-        text: @tr("Set a shared folder above (and save) to use this.");
+        text: @tr("Fill in the games folder on the NAS above (and save) to use this.");
     }
     if NasPage.has-library: HorizontalLayout {
         alignment: start;

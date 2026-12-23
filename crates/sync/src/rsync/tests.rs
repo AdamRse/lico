@@ -91,6 +91,19 @@ fn ssh_options_carry_port_user_key_and_time_limits() {
 }
 
 #[test]
+fn a_password_login_asks_once_and_skips_the_usual_keys() {
+    let mut settings = RsyncSettings::new("nas");
+    settings.password = true;
+    let options = settings.ssh_options().join(" ");
+    assert!(!options.contains("BatchMode"), "{options}");
+    assert!(options.contains("NumberOfPasswordPrompts=1"), "{options}");
+    assert!(!options.contains("publickey"), "{options}");
+    settings.key = Some("/k".into());
+    let options = settings.ssh_options().join(" ");
+    assert!(options.contains("=publickey,"), "{options}");
+}
+
+#[test]
 fn check_explains_failures() {
     let runner = Scripted::with(vec![
         fail(255, "ssh: connect to host nas port 6032: No route to host"),
@@ -138,7 +151,10 @@ fn push_creates_the_folder_then_copies_with_progress() {
     let (program, args) = &calls[1];
     assert_eq!(program, "rsync");
     let rsh = &args[args.iter().position(|a| a == "-e").unwrap() + 1];
-    assert!(rsh.starts_with("ssh -o BatchMode=yes"), "{rsh}");
+    assert!(
+        rsh.starts_with("ssh -o ") && rsh.contains(" -o BatchMode=yes "),
+        "{rsh}"
+    );
     assert!(rsh.contains("'/home/me/.ssh/my key'"), "{rsh}");
     assert_eq!(args[args.len() - 1], "nas:lico/saves/it's/");
     assert_eq!(args[args.len() - 2], format!("{}/", dir.path().display()));

@@ -138,7 +138,7 @@ Le bouton **Guide** ouvre le menu, même pendant un jeu : quitter le jeu, reveni
 
 ### Des sauvegardes protégées
 
-lico garde une version de tes sauvegardes avant et après chaque partie, quand il sait où le jeu les range (tu peux lui indiquer le dossier). Une erreur ? Sur la page du jeu, Ⓧ permet de revenir en arrière. Si tu as un **NAS**, lico peut aussi les y copier.
+lico garde une version de tes sauvegardes avant et après chaque partie, quand il sait où le jeu les range (tu peux lui indiquer le dossier). Une erreur ? Sur la page du jeu, Ⓧ permet de revenir en arrière. Si tu as un **NAS**, lico peut aussi les y copier : section *NAS* de la fenêtre du bureau, avec l'utilisateur et le mot de passe d'un compte du NAS (gardé chiffré sur ton PC) ou une clé SSH.
 
 <img src="docs/images/console-sauvegardes.webp" width="750" alt="La liste des versions des sauvegardes d'un jeu">
 

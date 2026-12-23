@@ -4,13 +4,17 @@
 use std::path::PathBuf;
 
 use lico_core::model::setup::ConsoleSetup;
+use storage::Secrets;
 use storage::config::{self, EditValue};
 use storage::config::{Background, MetadataKeys, SwitchMode};
+use storage::secrets::NAS_PASSWORD;
 use ui_desktop::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsStore};
 
 /// Reads and edits the config file at `file`.
 pub struct ConfigSettings {
     pub file: PathBuf,
+    /// Encrypted passwords (never in the config file).
+    pub secrets: Secrets,
     /// Puts a saved `[background]` into effect; `None` = only written (console, demo, tests).
     pub background: Option<ApplyBackground>,
 }
@@ -117,6 +121,18 @@ impl SettingsStore for ConfigSettings {
                 ("games_dir", EditValue::Str(s.games_dir.clone())),
             ],
         )
+        .map_err(|e| e.to_string())
+    }
+
+    fn has_nas_password(&self) -> bool {
+        self.secrets.has(NAS_PASSWORD)
+    }
+
+    fn set_nas_password(&self, password: Option<&str>) -> Result<(), String> {
+        match password {
+            Some(password) => self.secrets.set(NAS_PASSWORD, password),
+            None => self.secrets.remove(NAS_PASSWORD),
+        }
         .map_err(|e| e.to_string())
     }
 
@@ -231,6 +247,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            secrets: Secrets::new(dir.path().join("secrets")),
             background: None,
         };
         assert_eq!(store.emergency_exit().buttons, vec!["Select", "Start"]);
@@ -256,6 +273,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            secrets: Secrets::new(dir.path().join("secrets")),
             background: None,
         };
         std::fs::write(
@@ -281,6 +299,12 @@ mod tests {
             !text.contains("remote_path") && !text.contains("port"),
             "{text}"
         );
+        store.set_nas_password(Some("s3cret")).unwrap();
+        assert!(store.has_nas_password());
+        let text = std::fs::read_to_string(&store.file).unwrap();
+        assert!(!text.contains("s3cret"), "{text}");
+        store.set_nas_password(None).unwrap();
+        assert!(!store.has_nas_password());
     }
 
     #[test]
@@ -289,6 +313,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            secrets: Secrets::new(dir.path().join("secrets")),
             background: None,
         };
         std::fs::write(&store.file, "[general]\nlanguage = \"en\"\n").unwrap();
@@ -315,6 +340,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            secrets: Secrets::new(dir.path().join("secrets")),
             background: None,
         };
         let mut wanted = store.background();
@@ -335,6 +361,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigSettings {
             file: dir.path().join("config.toml"),
+            secrets: Secrets::new(dir.path().join("secrets")),
             background: None,
         };
         assert_eq!(store.api_keys(), ApiKeys::default());

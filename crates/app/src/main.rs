@@ -2,6 +2,7 @@
 //! Must not contain business logic: it only assembles crates.
 
 mod art;
+mod askpass;
 mod background;
 mod cli;
 mod demo;
@@ -29,6 +30,10 @@ use lico_core::model::Mode;
 use lico_core::services::SystemClock;
 
 fn main() -> Result<()> {
+    // Started by ssh, whose question is not one of lico's options.
+    if let Some(dir) = std::env::var_os(askpass::SECRETS_DIR) {
+        return askpass::answer(&dir);
+    }
     let cli = cli::Cli::parse();
     logging::init(cli.log_level.as_deref())?;
     if let Some(action) = cli.action {
@@ -168,6 +173,7 @@ fn run_console(
         stacking,
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
+            secrets: storage::Secrets::new(startup.paths.secrets_dir()),
             background: None,
         }),
         saves: save_service,
@@ -222,6 +228,7 @@ fn run_desktop(
         scanners: Arc::new(scanners),
         settings: Rc::new(settings::ConfigSettings {
             file: startup.paths.config_file(),
+            secrets: storage::Secrets::new(startup.paths.secrets_dir()),
             // Demo: the user's login entry stays as it is.
             background: (!startup.demo).then_some(background::apply as settings::ApplyBackground),
         }),

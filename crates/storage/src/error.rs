@@ -31,6 +31,9 @@ pub enum StorageError {
     /// A settings change was refused (the file is unreadable as TOML or the new value is invalid).
     #[error("cannot change the settings: {0}")]
     InvalidEdit(String),
+    /// A stored password cannot be encrypted or decrypted (damaged file, other PC).
+    #[error("stored password: {0}")]
+    Secret(&'static str),
     /// The config could not be serialized (should not happen with valid data).
     #[error("cannot serialize the config: {0}")]
     Serialize(#[from] toml::ser::Error),

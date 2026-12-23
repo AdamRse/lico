@@ -76,7 +76,13 @@ pub fn problem(code: Option<i32>, stderr: &str) -> RemoteProblem {
     let has = |s: &str| stderr.contains(s);
     if has("Host key verification failed") || has("REMOTE HOST IDENTIFICATION HAS CHANGED") {
         RemoteProblem::HostKey
-    } else if has("Permission denied (") || has("Too many authentication failures") {
+    } else if stderr
+        .split("Permission denied (")
+        .skip(1)
+        // `(13)` is rsync refused by a file or folder, not the login.
+        .any(|rest| !rest.starts_with("13)"))
+        || has("Too many authentication failures")
+    {
         RemoteProblem::Login
     } else if has("No space left on device") || has("Disk quota exceeded") {
         RemoteProblem::NoSpace
@@ -212,6 +218,13 @@ mod tests {
                 "rsync: write failed on \"x\": No space left on device (28)"
             ),
             RemoteProblem::NoSpace
+        );
+        assert_eq!(
+            p(
+                23,
+                "rsync: [receiver] mkstemp \"/x\" failed: Permission denied (13)"
+            ),
+            RemoteProblem::Failed
         );
         assert_eq!(p(23, "rsync: some files vanished"), RemoteProblem::Failed);
         assert_eq!(detail("a\n\nb\nc\nd\n"), "b / c / d");

@@ -92,6 +92,8 @@ export component CheckBox {
 export component TextField {
     in property <string> placeholder;
     in property <bool> enabled: true;
+    // Shows dots instead of the text (passwords).
+    in property <bool> secret;
     in-out property <string> text;
     callback edited(string);
 
@@ -100,7 +102,7 @@ export component TextField {
     horizontal-stretch: 1;
     forward-focus: input;
     accessible-role: text-input;
-    accessible-value: root.text;
+    accessible-value: root.secret ? "" : root.text;
     accessible-placeholder-text: root.placeholder;
     opacity: root.enabled ? 1 : 0.5;
 
@@ -127,6 +129,7 @@ export component TextField {
         height: parent.height;
         enabled: root.enabled;
         text <=> root.text;
+        input-type: root.secret ? InputType.password : InputType.text;
         font-size: Theme.size-body;
         color: Theme.text;
         selection-background-color: Theme.accent-2;

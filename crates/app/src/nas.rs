@@ -3,21 +3,30 @@
 //! settings saved in the desktop apply at once. Not started in demo.
 //! Must not hold business logic: it only assembles `sync`, `saves` and `storage`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use lico_core::services::{NasControl, NasJob, RemoteStorage, SaveManager, SystemClock};
+use storage::Secrets;
 use storage::config::Nas;
+use storage::secrets::NAS_PASSWORD;
 use sync::{
     FolderRemote, LibrarySync, NasSetup, NasWorker, RsyncRemote, RsyncSettings, SaveSync,
     SystemRunner,
 };
 
+use crate::askpass;
 use crate::startup::Startup;
 
-/// The remote storage of `[nas]`; `None` for an unknown backend.
-pub fn remote(cfg: &Nas, home: Option<&std::path::Path>) -> Option<Arc<dyn RemoteStorage>> {
+/// The remote storage of `[nas]`, with the stored password if any; `None` for an unknown backend.
+/// `exe`: the lico program, asked by ssh for the password.
+fn remote(
+    cfg: &Nas,
+    home: Option<&Path>,
+    secrets: &Secrets,
+    exe: Option<&Path>,
+) -> Option<Arc<dyn RemoteStorage>> {
     let expand = |p: &str| lico_core::model::text::expand_home(p, home);
     match cfg.backend.trim() {
         "rsync" => {
@@ -26,9 +35,14 @@ pub fn remote(cfg: &Nas, home: Option<&std::path::Path>) -> Option<Arc<dyn Remot
             settings.user = Nas::text(&cfg.user).map(str::to_owned);
             settings.key = Nas::text(&cfg.ssh_key).map(expand);
             settings.timeout = Duration::from_secs(cfg.timeout_secs);
+            let mut runner = SystemRunner::default();
+            if let Some(exe) = exe.filter(|_| secrets.has(NAS_PASSWORD)) {
+                settings.password = true;
+                runner.env = askpass::env(exe, secrets);
+            }
             Some(Arc::new(RsyncRemote {
                 settings,
-                runner: Arc::new(SystemRunner),
+                runner: Arc::new(runner),
             }))
         }
         // `host` is the folder where the share is mounted.
@@ -56,12 +70,17 @@ pub fn start(startup: &Startup, saves: Arc<dyn SaveManager>) -> Option<Arc<NasWo
     let profiles = startup.profiles.clone();
     let profiles_dir = startup.profiles.dir.clone();
     let scratch = startup.paths.cache.join("nas");
+    let secrets = Secrets::new(startup.paths.secrets_dir());
+    // Read now: after an update of lico while it runs, the path would be wrong.
+    let exe = std::env::current_exe()
+        .inspect_err(|err| tracing::warn!(%err, "cannot locate the lico program"))
+        .ok();
     let build = move || {
         let cfg = storage::config::load_or_init(&file).config.nas;
         if !cfg.enabled {
             return None;
         }
-        let remote = remote(&cfg, home.as_deref())?;
+        let remote = remote(&cfg, home.as_deref(), &secrets, exe.as_deref())?;
         let expand = |p: &str| lico_core::model::text::expand_home(p, home.as_deref());
         let library = cfg.library_dir().map(|root| LibrarySync {
             remote: remote.clone(),

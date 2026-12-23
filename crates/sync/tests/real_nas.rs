@@ -18,7 +18,7 @@ fn round_trip_on_a_real_nas() {
     let dir = std::env::var("LICO_NAS_DIR").unwrap_or_else(|_| "lico-test".into());
     let remote = RsyncRemote {
         settings: RsyncSettings::new(host),
-        runner: Arc::new(SystemRunner),
+        runner: Arc::new(SystemRunner::default()),
     };
     let started = std::time::Instant::now();
     remote.check().unwrap();

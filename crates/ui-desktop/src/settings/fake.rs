@@ -10,6 +10,7 @@ use super::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsSto
 #[derive(Default)]
 pub struct Settings {
     pub saved: RefCell<Vec<&'static str>>,
+    pub nas_password: RefCell<Option<String>>,
 }
 
 impl SettingsStore for Settings {
@@ -42,6 +43,13 @@ impl SettingsStore for Settings {
     }
     fn set_nas(&self, _: &NasSettings) -> Result<(), String> {
         self.saved.borrow_mut().push("nas");
+        Ok(())
+    }
+    fn has_nas_password(&self) -> bool {
+        self.nas_password.borrow().is_some()
+    }
+    fn set_nas_password(&self, password: Option<&str>) -> Result<(), String> {
+        *self.nas_password.borrow_mut() = password.map(str::to_owned);
         Ok(())
     }
     fn console_setup(&self) -> ConsoleSetup {

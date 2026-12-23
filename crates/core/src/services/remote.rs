@@ -42,7 +42,7 @@ pub struct RemoteEntry {
 pub enum RemoteProblem {
     /// The NAS does not answer (off, wrong address, no network).
     Unreachable,
-    /// The NAS refused the login (key not accepted).
+    /// The NAS refused the login (key or password not accepted).
     Login,
     /// The NAS identity changed since the last connection (possible impostor).
     HostKey,

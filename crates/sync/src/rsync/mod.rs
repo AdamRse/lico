@@ -1,5 +1,5 @@
-//! `RsyncRemote`: `RemoteStorage` with rsync over SSH (key login only, `BatchMode`), host/port/
-//! user/key from config or `~/.ssh/config`. Transfers are differential, resumable
+//! `RsyncRemote`: `RemoteStorage` with rsync over SSH (key, or password given by the runner's
+//! askpass program), host/port/user/key from config or `~/.ssh/config`. Transfers are differential, resumable
 //! (`--partial-dir`), report progress and give up after `timeout` without an answer. Remote
 //! folders are created with `mkdir -p`, files deleted with `rm -f` (paths quoted for the shell).
 //! Commands go through `CommandRunner` so everything here is unit-tested.
@@ -33,6 +33,9 @@ pub struct RsyncSettings {
     pub user: Option<String>,
     /// Private key file.
     pub key: Option<PathBuf>,
+    /// Log in with a password: ssh asks the program named by `SSH_ASKPASS`, which the runner
+    /// must set. Never the password itself here: arguments are visible to other users.
+    pub password: bool,
     /// Without any answer for this long, a connection or transfer is given up.
     pub timeout: Duration,
     /// rsync program.
@@ -49,6 +52,7 @@ impl RsyncSettings {
             port: None,
             user: None,
             key: None,
+            password: false,
             timeout: Duration::from_secs(15),
             rsync: "rsync".into(),
             ssh: "ssh".into(),
@@ -64,13 +68,30 @@ impl RsyncSettings {
         let secs = self.timeout_secs();
         let mut args: Vec<String> = [
             "-o",
-            "BatchMode=yes",
-            "-o",
             // First connection to a NAS: remember its key; a changed key is still refused.
             "StrictHostKeyChecking=accept-new",
         ]
         .map(String::from)
         .into();
+        let login: &[&str] = match (self.password, &self.key) {
+            // Never hangs on a question.
+            (false, _) => &["BatchMode=yes"],
+            // One try: a NAS blocks the PC after a few refused logins. The usual keys are not
+            // offered first for the same reason, only one chosen by the user.
+            (true, None) => &[
+                "NumberOfPasswordPrompts=1",
+                "PreferredAuthentications=keyboard-interactive,password",
+            ],
+            (true, Some(_)) => &[
+                "NumberOfPasswordPrompts=1",
+                "IdentitiesOnly=yes",
+                "PreferredAuthentications=publickey,keyboard-interactive,password",
+            ],
+        };
+        for option in login {
+            args.push("-o".into());
+            args.push((*option).into());
+        }
         args.push("-o".into());
         args.push(format!("ConnectTimeout={secs}"));
         args.push("-o".into());

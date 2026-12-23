@@ -34,8 +34,11 @@ pub trait CommandRunner: Send + Sync {
 }
 
 /// Runs real processes.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct SystemRunner;
+#[derive(Debug, Default, Clone)]
+pub struct SystemRunner {
+    /// Environment variables added for the tool and the programs it starts.
+    pub env: Vec<(String, String)>,
+}
 
 impl CommandRunner for SystemRunner {
     fn run(
@@ -46,6 +49,7 @@ impl CommandRunner for SystemRunner {
     ) -> io::Result<CommandOutput> {
         let mut child = Command::new(program)
             .args(args)
+            .envs(self.env.iter().map(|(name, value)| (name, value)))
             .env("LC_ALL", "C")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -105,7 +109,7 @@ mod tests {
     #[test]
     fn streams_lines_split_on_carriage_returns() {
         let mut lines = Vec::new();
-        let out = SystemRunner
+        let out = SystemRunner::default()
             .run(
                 "sh",
                 &[
@@ -124,7 +128,7 @@ mod tests {
     #[test]
     fn missing_program_is_an_error() {
         assert!(
-            SystemRunner
+            SystemRunner::default()
                 .run("lico-no-such-tool", &[], &mut |_| {})
                 .is_err()
         );

@@ -74,6 +74,7 @@ impl NasSection {
             s.save(ui);
         }));
         page.on_test(action(this, ui, Self::test));
+        page.on_forget_password(action(this, ui, Self::forget_password));
         page.on_browse_key(action(this, ui, Self::browse_key));
         page.on_sync_now(action(this, ui, |s, ui| {
             s.request(ui, NasJob::SyncWaiting, 1);
@@ -120,6 +121,8 @@ impl NasSection {
         page.set_port(text(&form.port));
         page.set_user(text(&form.user));
         page.set_ssh_key(text(&form.ssh_key));
+        page.set_password(text(""));
+        page.set_has_password(self.services.settings.has_nas_password());
         page.set_saves_path(text(&form.saves_path));
         page.set_library_path(text(&form.library_path));
         page.set_games_dir(text(&form.games_dir));
@@ -159,8 +162,19 @@ impl NasSection {
                 return false;
             }
         };
-        match self.services.settings.set_nas(&settings) {
+        let store = &self.services.settings;
+        let password = page.get_password();
+        let saved = store.set_nas(&settings).and_then(|()| {
+            // Empty = the stored one is kept.
+            if password.is_empty() {
+                return Ok(());
+            }
+            store.set_nas_password(Some(&password))
+        });
+        match saved {
             Ok(()) => {
+                page.set_password(text(""));
+                page.set_has_password(store.has_nas_password());
                 tracing::info!(enabled = settings.enabled, "NAS settings saved");
                 page.set_form_status(1);
                 let library = !settings.library_path.is_empty();
@@ -185,6 +199,17 @@ impl NasSection {
             ui.global::<NasPage>().set_test_status(1);
             self.send(NasJob::Check);
         }
+    }
+
+    fn forget_password(&mut self, ui: &DesktopWindow) {
+        let page = ui.global::<NasPage>();
+        let store = &self.services.settings;
+        if let Err(err) = store.set_nas_password(None) {
+            page.set_form_detail(text(&err));
+            page.set_form_status(4);
+        }
+        page.set_password(text(""));
+        page.set_has_password(store.has_nas_password());
     }
 
     fn send(&self, job: NasJob) {

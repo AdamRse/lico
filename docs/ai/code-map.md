@@ -15,7 +15,7 @@ Find where to work without exploring the code. The file lists are generated, not
 | Gamepad support, games hidden in console | core `model/gamepad.rs`, `services/gamepad.rs`, `metadata` (`gamepad.rs`, `steam_store.rs`, `gog_store.rs`) | `library.rs`, `state/panel.rs` | `library/sheet_gamepad.rs` | `gamepad.rs`, `art.rs` | `library` |
 | Artwork, game info | `metadata` | `art.rs` | `library/sheet_art.rs` | `art.rs` | `artwork` |
 | Saves | `saves`, launchers `places.rs` | `state/panel.rs`, `shell/effects.rs` | `saves/` | `saves.rs` | `saves-nas` |
-| NAS | `sync`, core `model/nas_sync.rs` | `view.rs` (`nas_code`) | `nas/` | `nas.rs` | `saves-nas` |
+| NAS | `sync`, core `model/nas_sync.rs`; password: storage `secrets.rs` | `view.rs` (`nas_code`) | `nas/` | `nas.rs`, `askpass.rs` | `saves-nas` |
 | Console ↔ desktop, help during a game (`during_game.rs`: `fullscreen.rs`, `cursor.rs`, `steam_windows/`) | `session`, `packaging/session/` | `shell/window.rs`, `shell/overlay.rs` | `settings/` | `modes.rs`, `main.rs` | `session` |
 | Performance power mode in console mode | session `performance.rs` | – | `settings/mod.rs` | `main.rs` | `session` |
 | Sounds and intro of console mode | core `services/sound.rs` (`Cue`), `audio` (`mixer.rs`, `sounds/`), storage `config/ambience.rs` | `shell/sounds.rs` (what is heard when), `ui/intro.slint` | – | `sound.rs` | `ui` |

@@ -82,6 +82,11 @@ impl Paths {
         self.config.join("emulators")
     }
 
+    /// Folder of the encrypted passwords and their key.
+    pub fn secrets_dir(&self) -> PathBuf {
+        self.data.join("secrets")
+    }
+
     /// SQLite database file.
     pub fn database_file(&self) -> PathBuf {
         self.data.join("lico.db")

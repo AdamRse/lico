@@ -297,6 +297,18 @@ fn nas_form_is_checked_saved_and_tested() {
     page.invoke_test();
     assert_eq!(*d.nas.0.lock().unwrap(), [NasJob::Check]);
     assert_eq!(*d.settings.saved.borrow(), ["nas"]);
+    assert!(!page.get_has_password());
+
+    page.set_password(" pass ".into());
+    page.invoke_save();
+    let stored = || d.settings.nas_password.borrow().clone();
+    assert_eq!(stored().as_deref(), Some(" pass "));
+    assert_eq!(page.get_password(), "", "not kept in the window");
+    assert!(page.get_has_password());
+    page.invoke_save();
+    assert!(stored().is_some(), "an empty field keeps the password");
+    page.invoke_forget_password();
+    assert!(stored().is_none() && !page.get_has_password());
 }
 
 #[test]

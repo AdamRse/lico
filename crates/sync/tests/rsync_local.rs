@@ -53,7 +53,7 @@ fn transfers_through_rsync() {
     settings.key = Some("/keys/my key".into());
     let remote = RsyncRemote {
         settings,
-        runner: Arc::new(SystemRunner),
+        runner: Arc::new(SystemRunner::default()),
     };
     remote.check().unwrap();
 
