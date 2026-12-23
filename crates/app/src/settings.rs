@@ -140,6 +140,29 @@ impl SettingsStore for ConfigSettings {
             .map_err(|e| e.to_string())
     }
 
+    fn proton_during_games(&self) -> bool {
+        config::load_or_init(&self.file).config.proton.during_games
+    }
+
+    fn set_proton_during_games(&self, on: bool) -> Result<(), String> {
+        let value = EditValue::Bool(on);
+        config::set_values(&self.file, "proton", &[("during_games", value)])
+            .map_err(|e| e.to_string())
+    }
+
+    fn performance_mode(&self) -> bool {
+        config::load_or_init(&self.file)
+            .config
+            .general
+            .performance_mode
+    }
+
+    fn set_performance_mode(&self, on: bool) -> Result<(), String> {
+        let value = EditValue::Bool(on);
+        config::set_values(&self.file, "general", &[("performance_mode", value)])
+            .map_err(|e| e.to_string())
+    }
+
     fn background(&self) -> BackgroundSettings {
         let b = config::load_or_init(&self.file).config.background;
         BackgroundSettings {
@@ -222,6 +245,10 @@ mod tests {
         assert!(store.proton_auto());
         store.set_proton_auto(false).unwrap();
         assert!(!store.proton_auto());
+        assert!(!store.proton_during_games() && store.performance_mode());
+        store.set_proton_during_games(true).unwrap();
+        store.set_performance_mode(false).unwrap();
+        assert!(store.proton_during_games() && !store.performance_mode());
     }
 
     #[test]

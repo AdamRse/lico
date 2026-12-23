@@ -20,6 +20,8 @@ evdev = "0.13"
 gilrs = "0.11"
 # Icon next to the clock (StatusNotifierItem). Same `zbus` and `async-io` as Slint's winit backend.
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
+# D-Bus, already built for Slint and ksni.
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 # Artwork resizing for the image cache; Slint already uses this crate with the same features.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 # Safe wrappers for process groups, signals, the child subreaper, pidfd waits and inotify (cgroup

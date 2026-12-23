@@ -1,7 +1,8 @@
 //! What the `lico-proton` thread does (`ProtonBuilds::work`): looks for a newer build once a
 //! day, downloads and installs it, makes it the automatic one, fetches builds chosen for a game
 //! that are missing, removes the ones no game needs. Lowest priority; sleeps the rest of the
-//! time and puts everything down while a game runs.
+//! time and puts everything down while a game runs, unless `[proton] during_games` is on (then
+//! only removals wait).
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -69,6 +70,7 @@ impl ProtonBuilds {
             }
             // One look covers every request already waiting.
             while wakes.try_recv().is_ok() {}
+            self.read_during_games();
             let result = if self.stop.asked() {
                 Err(Failure::Stopped)
             } else {
@@ -111,7 +113,10 @@ impl ProtonBuilds {
         let state = store.state();
         let kept: Vec<String> = missing.iter().cloned().chain(state.candidate).collect();
         install::clean(store, &kept);
-        self.parts.copies.clean();
+        // A game being launched may be having its prefix copied.
+        if !self.stop.game_runs() {
+            self.parts.copies.clean();
+        }
 
         let mut result = Ok(());
         let mut note = |done: Result<(), Failure>| match done {
@@ -289,7 +294,8 @@ impl ProtonBuilds {
             }
         }
         for name in proton::unused(&store.installed(), &needed) {
-            if self.stop.asked() {
+            // The game running may use it, even if nothing asks for it any more.
+            if self.stop.asked() || self.stop.game_runs() {
                 return;
             }
             tracing::info!(build = name, "Proton build removed: no game needs it");

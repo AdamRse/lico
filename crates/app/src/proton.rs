@@ -40,6 +40,7 @@ pub fn start(
         let proton = storage::config::load_or_init(&file).config.proton;
         ProtonSettings {
             auto: proton.auto,
+            during_games: proton.during_games,
             rules: Rules {
                 min_age: days(proton.min_age_days),
                 change_every: days(proton.change_every_days),

@@ -119,12 +119,15 @@ export global ProtonPage {
     // lico manages builds here (not in demo, Heroic enabled).
     in property <bool> available;
     in-out property <bool> auto;
+    // Also download while a game runs.
+    in-out property <bool> during-games;
     // The build of automatic games ("" = Heroic's own).
     in property <ProtonBuild> current;
     in property <ProtonDownload> download;
     // Save error ("" = none).
     in property <string> error;
     callback auto-changed(bool);
+    callback during-games-changed(bool);
     callback refresh();
 }
 
@@ -138,6 +141,15 @@ export component ProtonSettings inherits Panel {
     }
     MutedText {
         text: @tr("lico downloads new GE-Proton versions in the background, once they have proved reliable, and uses them for the Heroic games set to GE-Proton-latest. A version can be chosen for each game in its sheet (Library).");
+        wrap: word-wrap;
+    }
+    CheckBox {
+        text: @tr("Also download while a game runs");
+        checked <=> ProtonPage.during-games;
+        toggled(on) => { ProtonPage.during-games-changed(on); }
+    }
+    MutedText {
+        text: @tr("Otherwise the download waits for the end of the game. It can slow down an online game. The game under way keeps its version.");
         wrap: word-wrap;
     }
     if ProtonPage.auto: MutedText {

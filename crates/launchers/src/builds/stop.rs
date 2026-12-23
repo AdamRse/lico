@@ -1,5 +1,6 @@
 //! `Stop`: tells the Proton builds thread to put its work down at once, because a game starts
-//! or lico closes. Checked between two blocks of data; must not wait for the thread.
+//! (unless the user allows work during games) or lico closes. Checked between two blocks of
+//! data; must not wait for the thread.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -13,6 +14,8 @@ const LOOK_EVERY: Duration = Duration::from_secs(5);
 pub struct Stop {
     /// A game started by lico runs.
     game: AtomicBool,
+    /// Games do not stop the work.
+    during_games: AtomicBool,
     closing: AtomicBool,
     /// Tells whether a game started without lico runs.
     other_games: Option<fn() -> bool>,
@@ -31,6 +34,11 @@ impl Stop {
         self.game.store(running, Ordering::SeqCst);
     }
 
+    /// Whether work goes on while a game runs.
+    pub fn allow_during_games(&self, allowed: bool) {
+        self.during_games.store(allowed, Ordering::SeqCst);
+    }
+
     pub fn close(&self) {
         self.closing.store(true, Ordering::SeqCst);
     }
@@ -41,7 +49,12 @@ impl Stop {
 
     /// Whether to stop now.
     pub fn asked(&self) -> bool {
-        self.closing() || self.game.load(Ordering::SeqCst) || self.other_game()
+        self.closing() || (!self.during_games.load(Ordering::SeqCst) && self.game_runs())
+    }
+
+    /// Whether a game runs, allowed or not: nothing it may use is removed meanwhile.
+    pub fn game_runs(&self) -> bool {
+        self.game.load(Ordering::SeqCst) || self.other_game()
     }
 
     fn other_game(&self) -> bool {
@@ -93,6 +106,10 @@ mod tests {
         let stop = Stop::default();
         assert!(!stop.asked());
         stop.set_game(true);
+        assert!(stop.asked());
+        stop.allow_during_games(true);
+        assert!(!stop.asked() && stop.game_runs());
+        stop.allow_during_games(false);
         assert!(stop.asked());
         stop.set_game(false);
         assert!(!stop.asked());

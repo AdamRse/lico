@@ -1,7 +1,8 @@
 // Switching to console mode from the desktop window: the sidebar button, its confirmation
-// (open apps close with the dedicated session) and the switch method setting.
+// (open apps close with the dedicated session) and the settings of console mode
+// (switch method, performance power mode).
 
-import { Theme, ConfirmDialog, MutedText, Panel, Choice } from "@lico-ui";
+import { Theme, ConfirmDialog, MutedText, Panel, Choice, CheckBox } from "@lico-ui";
 import { FormRow } from "common.slint";
 
 export global ModeSwitch {
@@ -16,6 +17,10 @@ export global ModeSwitch {
     // 0 nothing, 1 saved, 2 save failed (see method-detail).
     in property <int> method-status;
     in property <string> method-detail;
+    // Console mode uses the PC's performance power mode; performance-error "" = saved.
+    in-out property <bool> performance;
+    in property <string> performance-error;
+    callback performance-changed(bool);
     // Screens or settings may have changed: updates the two above.
     callback refresh();
     callback switch-now();
@@ -76,6 +81,21 @@ export component SwitchSettings inherits Panel {
         font-size: Theme.size-body;
         color: ModeSwitch.method-status == 1 ? Theme.success : Theme.danger;
         text: ModeSwitch.method-status == 1 ? @tr("Saved.") : @tr("Could not save: {}", ModeSwitch.method-detail);
+        wrap: word-wrap;
+    }
+    CheckBox {
+        text: @tr("Performance mode");
+        checked <=> ModeSwitch.performance;
+        toggled(on) => { ModeSwitch.performance-changed(on); }
+    }
+    MutedText {
+        text: @tr("The PC runs at full power in console mode (more heat and noise). The power mode you used before comes back when you leave it. No effect if this PC has no performance mode.");
+        wrap: word-wrap;
+    }
+    if ModeSwitch.performance-error != "": Text {
+        font-size: Theme.size-body;
+        color: Theme.danger;
+        text: @tr("Could not save: {}", ModeSwitch.performance-error);
         wrap: word-wrap;
     }
     MutedText {

@@ -32,6 +32,8 @@ const USERS: &str = "pfx/drive_c/users";
 #[derive(Debug, Clone, Copy)]
 pub struct ProtonSettings {
     pub auto: bool,
+    /// Download and install while a game runs too.
+    pub during_games: bool,
     pub rules: Rules,
     pub max_copy_bytes: u64,
 }
@@ -123,6 +125,12 @@ impl ProtonBuilds {
             listeners: Mutex::default(),
             launching: Mutex::default(),
         }
+    }
+
+    /// Reads again whether games stop the work; applies to a download under way.
+    pub(super) fn read_during_games(&self) {
+        let allowed = (self.parts.settings)().during_games;
+        self.stop.allow_during_games(allowed);
     }
 
     pub(super) fn changed(&self) {
@@ -383,6 +391,7 @@ impl ProtonControl for ProtonBuilds {
     }
 
     fn wake(&self) {
+        self.read_during_games();
         if let Some(waker) = lock(&self.waker).as_ref() {
             let _ = waker.send(());
         }

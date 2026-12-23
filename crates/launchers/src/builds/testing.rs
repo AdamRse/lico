@@ -169,6 +169,7 @@ pub struct Setup {
     pub repos: Arc<MemoryRepos>,
     pub clock: Arc<FixedClock>,
     pub auto: Arc<Mutex<bool>>,
+    pub during_games: Arc<Mutex<bool>>,
     pub events: Receiver<GameEvent>,
 }
 
@@ -183,6 +184,8 @@ pub fn setup(save: Option<&str>) -> Setup {
     let auto = Arc::new(Mutex::new(true));
     let (sender, events) = mpsc::channel();
     let on = Arc::clone(&auto);
+    let during_games = Arc::new(Mutex::new(false));
+    let during = Arc::clone(&during_games);
     let mut builds = ProtonBuilds::new(ProtonParts {
         store: BuildStore::open(path.join("data/proton")),
         copies: PrefixCopies {
@@ -193,6 +196,7 @@ pub fn setup(save: Option<&str>) -> Setup {
         saves: Arc::new(FakeSaves(save.map(|s| path.join(s)))),
         settings: Box::new(move || ProtonSettings {
             auto: *on.lock().unwrap(),
+            during_games: *during.lock().unwrap(),
             rules: Rules {
                 min_age: Duration::from_secs(7 * DAY),
                 change_every: Duration::from_secs(30 * DAY),
@@ -211,6 +215,7 @@ pub fn setup(save: Option<&str>) -> Setup {
         repos,
         clock,
         auto,
+        during_games,
         events,
     }
 }

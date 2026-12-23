@@ -1,7 +1,7 @@
 //! SessionBackend implementations and console/desktop mode switching, plus power actions
 //! (`SystemdPower`). `env` detects the session (loginctl, `XDG_*`), `select` picks the backend
 //! (dedicated session: `sddm`, else `fallback`), `setup` changes screens and sound for console
-//! mode, `autostart` starts the background helper, `lock` guards the gamepad combo. KDE-specific
+//! mode, `performance` holds the performance power mode, `autostart` starts the background helper, `lock` guards the gamepad combo. KDE-specific
 //! code is limited to `plasma` (logout, main screen), `kwin` (Guide menu over a game),
 //! `during_game` (`fullscreen`: game window, `cursor`: mouse cursor,
 //! `steam_windows`) and `setup` (screens). Rule for every backend: `switch_to` prepares the other mode,
@@ -16,6 +16,7 @@ pub mod fullscreen;
 pub mod kwin;
 mod kwin_script;
 pub mod lock;
+pub mod performance;
 pub mod plasma;
 pub mod power;
 pub mod sddm;

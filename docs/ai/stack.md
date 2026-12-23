@@ -10,7 +10,7 @@ Rust stable, latest edition. Workspace crates (`crates/`):
 | `metadata` | `MetadataSource` chain and image cache. |
 | `saves` | Save location (Ludusavi manifest + manual paths) and versioning. |
 | `sync` | `RemoteStorage` impls (rsync over SSH first). |
-| `session` | `SessionBackend` impls (SDDM, fallback), mode switching, screens and sound of console mode. |
+| `session` | `SessionBackend` impls (SDDM, fallback), mode switching, screens, sound and power mode of console mode. |
 | `input` | Gamepad (gilrs) + keyboard → unified navigation actions; evdev Guide listener. |
 | `ui-kit` | Slint theme tokens (Nocturne), fonts, shared components. |
 | `ui-console` | Console mode UI. |

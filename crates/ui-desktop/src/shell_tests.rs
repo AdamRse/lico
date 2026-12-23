@@ -21,73 +21,7 @@ use crate::generated::{
     EmulatorPage, GameProton, GameSheet, LabelPage, LibraryPage, ModeSwitch, NasPage, ProtonPage,
     SavePage, StartupPage,
 };
-use crate::settings::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings};
-
-#[derive(Default)]
-struct Settings {
-    saved: RefCell<Vec<&'static str>>,
-}
-
-impl SettingsStore for Settings {
-    fn emergency_exit(&self) -> EmergencyExit {
-        EmergencyExit {
-            buttons: vec!["Select".into(), "Start".into()],
-            hold_ms: 3000,
-            keyboard: "Ctrl+Alt+Escape".into(),
-        }
-    }
-    fn set_emergency_exit(&self, _: &[String], _: u64) -> Result<(), String> {
-        self.saved.borrow_mut().push("combo");
-        Ok(())
-    }
-    fn api_keys(&self) -> ApiKeys {
-        ApiKeys::default()
-    }
-    fn set_api_keys(&self, _: &ApiKeys) -> Result<(), String> {
-        self.saved.borrow_mut().push("keys");
-        Ok(())
-    }
-    fn dedicated_session(&self) -> bool {
-        true
-    }
-    fn set_dedicated_session(&self, _: bool) -> Result<(), String> {
-        Err("read only".into())
-    }
-    fn nas(&self) -> NasSettings {
-        NasSettings::default()
-    }
-    fn set_nas(&self, _: &NasSettings) -> Result<(), String> {
-        self.saved.borrow_mut().push("nas");
-        Ok(())
-    }
-    fn console_setup(&self) -> ConsoleSetup {
-        ConsoleSetup::default()
-    }
-    fn set_console_setup(&self, _: &ConsoleSetup) -> Result<(), String> {
-        self.saved.borrow_mut().push("setup");
-        Ok(())
-    }
-    fn proton_auto(&self) -> bool {
-        true
-    }
-    fn set_proton_auto(&self, on: bool) -> Result<(), String> {
-        assert!(!on);
-        self.saved.borrow_mut().push("proton");
-        Ok(())
-    }
-    fn background(&self) -> BackgroundSettings {
-        BackgroundSettings {
-            buttons: vec!["Select".into(), "Start".into()],
-            hold_ms: 2000,
-            ..BackgroundSettings::default()
-        }
-    }
-    fn set_background(&self, s: &BackgroundSettings) -> Result<(), String> {
-        assert_eq!(s.buttons, ["Select", "Start"], "kept while turned off");
-        self.saved.borrow_mut().push("background");
-        Ok(())
-    }
-}
+use crate::settings::fake::Settings;
 
 struct NoDialog;
 
@@ -388,6 +322,11 @@ fn settings_are_shown_and_saved() {
     switch.invoke_method_changed(1);
     assert!(!switch.get_closes_apps() && !switch.get_black_screen());
     assert_eq!(switch.get_method_status(), 2, "the store refused");
+    assert!(switch.get_performance());
+    switch.set_performance(false);
+    switch.invoke_performance_changed(false);
+    assert!(switch.get_performance(), "put back: the store refused");
+    assert_eq!(switch.get_performance_error(), "read only");
     assert!(!d.console.load(Ordering::SeqCst));
 }
 
@@ -441,7 +380,9 @@ fn proton_version_is_chosen_in_the_sheet_and_the_settings() {
     assert!(settings.get_available() && settings.get_auto());
     assert_eq!(settings.get_current().name, "GE-Proton11-19");
     settings.invoke_auto_changed(false);
-    assert_eq!(*d.settings.saved.borrow(), ["proton"]);
-    let calls = ["choose GE-Proton11-19", "choose automatic", "wake"];
+    assert!(!settings.get_during_games());
+    settings.invoke_during_games_changed(true);
+    assert_eq!(*d.settings.saved.borrow(), ["proton", "proton in games"]);
+    let calls = ["choose GE-Proton11-19", "choose automatic", "wake", "wake"];
     assert_eq!(d.proton.calls(), calls);
 }

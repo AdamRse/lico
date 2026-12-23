@@ -1,5 +1,5 @@
-//! "Proton" panel (`ProtonPage`): the switch letting lico manage GE-Proton builds (saved at
-//! once), the build in use and the running download. Must not download anything itself.
+//! "Proton" panel (`ProtonPage`): the switches letting lico manage GE-Proton builds and download
+//! them during games (saved at once), the build in use and the running download. Must not download anything itself.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -21,6 +21,7 @@ pub fn connect(
     let Some(proton) = proton else { return };
     page.set_available(true);
     page.set_auto(store.proton_auto());
+    page.set_during_games(store.proton_during_games());
     let (weak, control) = (ui.as_weak(), Arc::clone(proton));
     page.on_refresh(move || {
         if let Some(ui) = weak.upgrade() {
@@ -30,11 +31,11 @@ pub fn connect(
         }
     });
     page.invoke_refresh();
-    let (weak, control, store) = (ui.as_weak(), Arc::clone(proton), Rc::clone(store));
+    let (weak, control, s) = (ui.as_weak(), Arc::clone(proton), Rc::clone(store));
     page.on_auto_changed(move |on| {
         let Some(ui) = weak.upgrade() else { return };
         let page = ui.global::<ProtonPage>();
-        match store.set_proton_auto(on) {
+        match s.set_proton_auto(on) {
             Ok(()) => {
                 tracing::info!(on, "automatic Proton saved");
                 page.set_error("".into());
@@ -42,6 +43,22 @@ pub fn connect(
             }
             Err(err) => {
                 page.set_auto(!on);
+                page.set_error(err.as_str().into());
+            }
+        }
+    });
+    let (weak, control, s) = (ui.as_weak(), Arc::clone(proton), Rc::clone(store));
+    page.on_during_games_changed(move |on| {
+        let Some(ui) = weak.upgrade() else { return };
+        let page = ui.global::<ProtonPage>();
+        match s.set_proton_during_games(on) {
+            Ok(()) => {
+                tracing::info!(on, "Proton downloads during games saved");
+                page.set_error("".into());
+                control.wake();
+            }
+            Err(err) => {
+                page.set_during_games(!on);
                 page.set_error(err.as_str().into());
             }
         }

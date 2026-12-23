@@ -95,10 +95,10 @@ msgstr "Durée d'appui (secondes)"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: crates/ui-desktop/ui/mode-switch.slint:78
-#: crates/ui-desktop/ui/mode-switch.slint:78 crates/ui-desktop/ui/settings.slint:88
-#: crates/ui-desktop/ui/mode-switch.slint:78 crates/ui-desktop/ui/settings.slint:88
-#: crates/ui-desktop/ui/mode-switch.slint:78 crates/ui-desktop/ui/settings.slint:88
+#: crates/ui-desktop/ui/mode-switch.slint:83
+#: crates/ui-desktop/ui/mode-switch.slint:83 crates/ui-desktop/ui/settings.slint:88
+#: crates/ui-desktop/ui/mode-switch.slint:83 crates/ui-desktop/ui/settings.slint:88
+#: crates/ui-desktop/ui/mode-switch.slint:83 crates/ui-desktop/ui/settings.slint:88
 msgid "Saved."
 msgstr "Enregistré."
 
@@ -109,6 +109,7 @@ msgstr "Choisis au moins deux boutons différents."
 
 #: crates/ui-desktop/ui/emulators.slint:181
 #: crates/ui-desktop/ui/emulators.slint:181
+#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193
 #: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:121 crates/ui-desktop/ui/nas.slint:193 crates/ui-desktop/ui/screens.slint:156
@@ -800,11 +801,11 @@ msgstr "Application développeur Twitch (api-docs.igdb.com)"
 msgid "IGDB client secret"
 msgstr "Secret client IGDB"
 
-#: crates/ui-desktop/ui/mode-switch.slint:27
+#: crates/ui-desktop/ui/mode-switch.slint:32
 msgid "Switch to console mode?"
 msgstr "Passer en mode console ?"
 
-#: crates/ui-desktop/ui/mode-switch.slint:29
+#: crates/ui-desktop/ui/mode-switch.slint:34
 msgid ""
 "The desktop session closes: every open application is closed (save your work "
 "first). Console mode starts in a few seconds; leaving it brings the desktop "
@@ -814,22 +815,22 @@ msgstr ""
 "fermées (enregistre ton travail avant). Le mode console démarre en "
 "quelques secondes ; le quitter ramène le bureau."
 
-#: crates/ui-desktop/ui/mode-switch.slint:30
+#: crates/ui-desktop/ui/mode-switch.slint:35
 msgid ""
 "lico starts fullscreen on top of the desktop. Your applications stay open."
 msgstr ""
 "lico s'ouvre en plein écran par-dessus le bureau. Tes applications restent "
 "ouvertes."
 
-#: crates/ui-desktop/ui/mode-switch.slint:31
+#: crates/ui-desktop/ui/mode-switch.slint:36
 msgid "Switch"
 msgstr "Basculer"
 
-#: crates/ui-desktop/ui/mode-switch.slint:55
+#: crates/ui-desktop/ui/mode-switch.slint:60
 msgid "Console mode"
 msgstr "Mode console"
 
-#: crates/ui-desktop/ui/mode-switch.slint:58
+#: crates/ui-desktop/ui/mode-switch.slint:63
 msgid ""
 "Dedicated session: the desktop closes and console mode runs alone "
 "(recommended, best performance). On top of the desktop: lico runs fullscreen "
@@ -842,19 +843,19 @@ msgstr ""
 "session dédiée ne fonctionne pas). S'applique au prochain passage en mode "
 "console."
 
-#: crates/ui-desktop/ui/mode-switch.slint:62
+#: crates/ui-desktop/ui/mode-switch.slint:67
 msgid "Switch method"
 msgstr "Méthode de bascule"
 
-#: crates/ui-desktop/ui/mode-switch.slint:64
+#: crates/ui-desktop/ui/mode-switch.slint:69
 msgid "Dedicated session"
 msgstr "Session dédiée"
 
-#: crates/ui-desktop/ui/mode-switch.slint:64
+#: crates/ui-desktop/ui/mode-switch.slint:69
 msgid "On top of the desktop"
 msgstr "Par-dessus le bureau"
 
-#: crates/ui-desktop/ui/mode-switch.slint:82
+#: crates/ui-desktop/ui/mode-switch.slint:102
 msgid ""
 "If Steam comes to the front when you press the Xbox button in a game: in "
 "Steam, Settings → Controller, turn off \"Guide button focuses Steam\"."
@@ -1632,7 +1633,7 @@ msgstr ""
 "déverrouillée. Fonctionne aussi pendant un jeu lancé sans lico : choisis "
 "des boutons que ce jeu n'utilise pas ensemble."
 
-#: crates/ui-desktop/ui/mode-switch.slint:72
+#: crates/ui-desktop/ui/mode-switch.slint:77
 msgid ""
 "With this NVIDIA card, the dedicated session would leave the console's "
 "screen black, because it is not the main screen of the desktop. lico will "
@@ -1700,15 +1701,15 @@ msgstr ""
 msgid "Could not change the version: {}"
 msgstr "Impossible de changer de version : {}"
 
-#: crates/ui-desktop/ui/proton.slint:132
+#: crates/ui-desktop/ui/proton.slint:135
 msgid "Proton (Windows games)"
 msgstr "Proton (jeux Windows)"
 
-#: crates/ui-desktop/ui/proton.slint:135
+#: crates/ui-desktop/ui/proton.slint:138
 msgid "Manage Proton automatically"
 msgstr "Gérer Proton automatiquement"
 
-#: crates/ui-desktop/ui/proton.slint:140
+#: crates/ui-desktop/ui/proton.slint:143
 msgid ""
 "lico downloads new GE-Proton versions in the background, once they have "
 "proved reliable, and uses them for the Heroic games set to GE-Proton-latest. "
@@ -1719,10 +1720,31 @@ msgstr ""
 "réglés sur GE-Proton-latest. Une version peut être choisie pour chaque "
 "jeu dans sa fiche (Bibliothèque)."
 
-#: crates/ui-desktop/ui/proton.slint:144
+#: crates/ui-desktop/ui/proton.slint:156
 msgid "Version used: Heroic's, for now"
 msgstr "Version utilisée : celle de Heroic, pour l'instant"
 
-#: crates/ui-desktop/ui/proton.slint:145
+#: crates/ui-desktop/ui/proton.slint:157
 msgid "Version used: {}"
 msgstr "Version utilisée : {}"
+
+#: crates/ui-desktop/ui/mode-switch.slint:87
+msgid "Performance mode"
+msgstr "Mode performance"
+
+#: crates/ui-desktop/ui/mode-switch.slint:92
+msgid ""
+"The PC runs at full power in console mode (more heat and noise). The power "
+"mode you used before comes back when you leave it. No effect if this PC has "
+"no performance mode."
+msgstr "Le PC tourne à pleine puissance en mode console (il chauffe et souffle plus). Le mode d'énergie utilisé avant revient quand tu le quittes. Sans effet si ce PC n'a pas de mode performance."
+
+#: crates/ui-desktop/ui/proton.slint:147
+msgid "Also download while a game runs"
+msgstr "Télécharger aussi pendant une partie"
+
+#: crates/ui-desktop/ui/proton.slint:152
+msgid ""
+"Otherwise the download waits for the end of the game. It can slow down an "
+"online game. The game under way keeps its version."
+msgstr "Sinon, le téléchargement attend la fin du jeu. Il peut ralentir un jeu en ligne. La partie en cours garde sa version."

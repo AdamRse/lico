@@ -70,3 +70,10 @@ A cursor that has not moved for 3 s (`[general] hide_cursor_s`, 0 = never) is hi
 - **gamescope** (it gave the whole screen to "Launching…"): lico is an X11 client there and sets `_NET_WM_WINDOW_OPACITY` to 0, which gamescope skips. `x11rb` was already built for Slint; one thread per Steam game, blocked on X events.
 - Rejected: hiding by size (could hide a question), reading the titles from Steam's files at run time (142 MB of minified code), gamescope's Steam mode (D046).
 - Checked in a virtual Plasma and a headless gamescope with the real Steam, plus fake windows for the splash and a question; not seen: a real cloud conflict.
+
+## D066 — Performance power mode in console mode (2026-12-23, I05)
+`[general] performance_mode` (on by default, box in the desktop settings): console mode calls `HoldProfile("performance")` of power-profiles-daemon (tuned-ppd offers the same) and releases it on the way out. Only console mode, not the desktop window: managing games needs no power.
+- **Hold rather than setting the mode**: the daemon remembers the former mode and brings it back when lico's D-Bus connection closes, so also after a crash; nothing to store. If the user picks another mode meanwhile, that choice wins.
+- `zbus` was already built for Slint and ksni; one idle connection while console mode runs. Without the daemon: a warning in the log, console mode runs as usual (2 s at most to wait).
+- Checked on the real daemon from balanced: performance while the console runs, balanced after leaving and after `kill -9`. Not seen: the dedicated session.
+- Rejected: `powerprofilesctl launch` (a Python process kept alive), GameMode (per game, not asked).

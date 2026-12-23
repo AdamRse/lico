@@ -128,7 +128,7 @@ lico garde une version de tes sauvegardes avant et après chaque partie, quand i
 
 ### Proton toujours à jour
 
-Pour les jeux Windows d'Heroic réglés sur *GE-Proton-latest*, lico télécharge les nouvelles versions de **GE-Proton** tout seul, en arrière-plan et jamais pendant une partie. Il attend une semaine avant d'en adopter une, et met de côté une copie de l'environnement Windows du jeu avant de l'utiliser. Un jeu marche moins bien ? Dans sa fiche (*Bibliothèque*), *Revenir à la version précédente* le remet comme avant, avec tes dernières sauvegardes (certains réglages du jeu peuvent être à refaire). Pour t'en passer : *Paramètres* → *Proton (jeux Windows)*.
+Pour les jeux Windows d'Heroic réglés sur *GE-Proton-latest*, lico télécharge les nouvelles versions de **GE-Proton** tout seul, en arrière-plan. Il ne le fait pas pendant une partie, sauf si tu coches *Télécharger aussi pendant une partie*. Il attend une semaine avant d'en adopter une, et met de côté une copie de l'environnement Windows du jeu avant de l'utiliser. Un jeu marche moins bien ? Dans sa fiche (*Bibliothèque*), *Revenir à la version précédente* le remet comme avant, avec tes dernières sauvegardes (certains réglages du jeu peuvent être à refaire). Pour t'en passer : *Paramètres* → *Proton (jeux Windows)*.
 
 ### Les jeux rétro
 
@@ -145,6 +145,7 @@ Sur le bureau, lico est une petite fenêtre pour gérer jeux, étiquettes, émul
 ### Et aussi
 
 - **Jouer sur la TV** : *Écrans et son* choisit les écrans allumés, la sortie son et le volume du mode console (KDE Plasma). Tout revient comme avant quand tu quittes.
+- **À pleine puissance** : le mode console active le mode performance du PC, puis remet le mode d'énergie d'avant quand tu le quittes. Pour t'en passer : *Paramètres → Mode console*.
 - **Démarrer à la manette** : une fois l'option activée dans *Paramètres → Démarrage*, maintiens **View + Menu** 2 secondes pour lancer le mode console, même si lico est fermé. Sans effet quand l'écran est verrouillé.
 
 ## Un problème ?

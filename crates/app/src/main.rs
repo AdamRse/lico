@@ -76,6 +76,10 @@ fn main() -> Result<()> {
             let active = (!dev)
                 .then(|| setup::enter(&startup.config, desktop_setup))
                 .flatten();
+            let performance = session::performance::hold_performance(
+                startup.config.general.performance_mode && !cli.demo,
+                &session::performance::PowerProfilesDaemon,
+            );
             let hide_cursor_s = startup.config.general.hide_cursor_s;
             run_console(
                 startup,
@@ -88,6 +92,7 @@ fn main() -> Result<()> {
                     .map(Arc::new),
                 active,
             )?;
+            drop(performance);
             // Leaving console mode (menu or emergency exit) always goes back to the desktop.
             backend.switch_to(Mode::Desktop)?;
         }

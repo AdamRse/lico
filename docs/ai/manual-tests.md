@@ -37,6 +37,8 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 ## Mode switching UX
 1. **Look and wording**: console *Paramètres* (switch method line, Steam hint) and the desktop confirmation and *Mode console* settings panel.
 
+2. **Performance mode in the dedicated session** (D066; the agent checked it windowed on the desktop): choose the *balanced* power mode in Plasma, switch to console mode with the dedicated session, leave it. Expected: `performance mode on` then `performance mode released` in `~/.local/state/lico/session.log`, and Plasma back on *balanced*.
+
 ## Screens and sound in console mode
 Checked by the agent on 2026-12-22 on top of the desktop (TV alone, crash, two screens, test button), but only from the PC's side: a black TV cannot be seen from there (D052). Still to do, with the new version installed (`sudo`):
 0. **Picture on the TV** after D052 (no install needed): `cargo run -p app -- --mode desktop` → *Écrans et son* → 10-second test, then *Passer en mode console*. Expected: lico on the TV after about 5 s, the other screens off, then the desktop back.

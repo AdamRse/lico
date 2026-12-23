@@ -27,6 +27,8 @@ pub struct General {
     pub hide_cursor_s: u64,
     /// Days a game counts as "recently played" (filters).
     pub recently_played_days: u64,
+    /// Performance power mode while console mode runs.
+    pub performance_mode: bool,
 }
 
 /// Accepted range for `quit_game_timeout_s`.
@@ -48,6 +50,7 @@ impl Default for General {
             game_start_timeout_s: 120,
             hide_cursor_s: 3,
             recently_played_days: 14,
+            performance_mode: true,
         }
     }
 }

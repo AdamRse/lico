@@ -85,6 +85,31 @@ fn offline_or_stopped_goes_on_later() {
 }
 
 #[test]
+fn allowed_during_a_game_it_installs_but_removes_nothing() {
+    let s = setup(None);
+    s.activate(OLDER);
+    let game = s.game("a", "GE-Proton-latest", "p/a");
+    s.write("data/prefix-copies/x-new/file", "being copied");
+    s.builds.before_launch(&game);
+    *s.during_games.lock().unwrap() = true;
+    s.builds.wake();
+    s.source.publish(NEW, 9);
+    days(&s, 31);
+    s.builds.work().unwrap();
+    assert_eq!(active(&s).as_deref(), Some(NEW));
+    // Turned off meanwhile: the build of the running game stays until it ends.
+    *s.auto.lock().unwrap() = false;
+    s.builds.work().unwrap();
+    assert_eq!(installed(&s), [NEW, OLDER]);
+    assert_eq!(s.read("data/prefix-copies/x-new/file"), "being copied");
+
+    s.builds.after_end(&game);
+    s.builds.work().unwrap();
+    assert!(installed(&s).is_empty());
+    assert!(!s.root.path().join("data/prefix-copies/x-new").exists());
+}
+
+#[test]
 fn a_candidate_withdrawn_before_its_download_is_dropped() {
     let s = setup(None);
     s.source.publish(NEW, 9);

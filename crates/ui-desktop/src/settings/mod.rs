@@ -3,6 +3,8 @@
 
 mod background;
 mod combo;
+#[cfg(test)]
+pub mod fake;
 mod proton;
 mod store;
 
@@ -54,7 +56,7 @@ pub enum DedicatedState {
 }
 
 /// The "switch to console mode" button (ends the window with `console` set) and the switch
-/// method setting (saved at once).
+/// method and performance settings (saved at once).
 pub fn connect_mode_switch(
     ui: &DesktopWindow,
     store: &Rc<dyn SettingsStore>,
@@ -83,6 +85,19 @@ pub fn connect_mode_switch(
         tracing::info!("switch to console mode asked from the desktop window");
         console.store(true, Ordering::SeqCst);
         let _ = slint::quit_event_loop();
+    });
+    switch.set_performance(store.performance_mode());
+    let (weak, s) = (ui.as_weak(), Rc::clone(store));
+    switch.on_performance_changed(move |on| {
+        let Some(ui) = weak.upgrade() else { return };
+        let switch = ui.global::<ModeSwitch>();
+        let result = s.set_performance_mode(on);
+        if result.is_err() {
+            switch.set_performance(!on);
+        } else {
+            tracing::info!(on, "performance mode saved");
+        }
+        switch.set_performance_error(result.err().unwrap_or_default().as_str().into());
     });
     let weak = ui.as_weak();
     let s = Rc::clone(store);

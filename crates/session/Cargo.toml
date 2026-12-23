@@ -14,6 +14,8 @@ serde_json.workspace = true
 tracing.workspace = true
 # Already built for Slint's windows; Steam's windows in gamescope.
 x11rb = "0.13"
+# Performance power mode, held by an open D-Bus connection.
+zbus.workspace = true
 
 [dev-dependencies]
 lico-core = { path = "../core", features = ["testing"] }

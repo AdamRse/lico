@@ -21,6 +21,9 @@ game_start_timeout_s = 120
 hide_cursor_s = 3
 # A game played within this many days has the "Recently played" filter tag (1 to 365).
 recently_played_days = 14
+# Console mode asks the PC for its performance power mode; the mode used before comes back when
+# it ends. Needs power-profiles-daemon (or tuned-ppd).
+performance_mode = true
 
 [input]
 # Keyboard shortcut that always leaves console mode.
@@ -136,6 +139,8 @@ max_version_mb = 500
 # lico downloads new GE-Proton builds by itself and uses them. A build can be chosen per game in
 # the desktop window. Off = Heroic's own build.
 auto = true
+# Also download while a game runs (may slow the game or the connection down).
+during_games = false
 # Days a new build must have been out before lico takes it (0 to 90).
 min_age_days = 7
 # Days between two changes of build, unless its author withdrew the one in use (1 to 365).

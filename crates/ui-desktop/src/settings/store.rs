@@ -71,6 +71,14 @@ pub trait SettingsStore {
     fn proton_auto(&self) -> bool;
     /// Saves it; the error is shown to the user.
     fn set_proton_auto(&self, on: bool) -> Result<(), String>;
+    /// Whether builds are also downloaded while a game runs.
+    fn proton_during_games(&self) -> bool;
+    /// Saves it; the error is shown to the user.
+    fn set_proton_during_games(&self, on: bool) -> Result<(), String>;
+    /// Whether console mode uses the PC's performance power mode.
+    fn performance_mode(&self) -> bool;
+    /// Saves it; the error is shown to the user.
+    fn set_performance_mode(&self, on: bool) -> Result<(), String>;
     /// What stays active while lico is closed.
     fn background(&self) -> BackgroundSettings;
     /// Saves it and puts it into effect at once; the error is shown to the user.

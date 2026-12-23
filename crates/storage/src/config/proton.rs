@@ -22,6 +22,8 @@ const COPY_RANGE: RangeInclusive<u64> = 1..=1_000_000;
 pub struct Proton {
     /// Download new builds and use them.
     pub auto: bool,
+    /// Also download while a game runs.
+    pub during_games: bool,
     /// Days a build must have been out.
     pub min_age_days: u64,
     /// Days between two changes of build.
@@ -36,6 +38,7 @@ impl Default for Proton {
     fn default() -> Self {
         Self {
             auto: true,
+            during_games: false,
             min_age_days: 7,
             change_every_days: 30,
             max_prefix_copy_mb: 5_000,
