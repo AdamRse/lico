@@ -2,7 +2,7 @@
 
 <img src="packaging/lico.svg" width="110" alt="">
 
-# lico
+# lico (LInux COnsole)
 
 **Transforme ton PC Linux en console de jeu, puis retrouve ton bureau quand tu as fini.**
 
