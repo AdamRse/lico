@@ -6,7 +6,41 @@ lico est écrit en Rust, avec [Slint](https://slint.dev) pour l'interface.
 
 ## Démarrer
 
-Prérequis : [Rust](https://rustup.rs) (la bonne version est installée grâce à `rust-toolchain.toml`).
+### Installer les dépendances
+
+Pour Ubuntu, Kubuntu ou Debian. D'abord les outils de compilation et les bibliothèques système :
+
+```sh
+sudo apt update
+sudo apt install build-essential clang pkg-config git curl rsync \
+    libfontconfig1-dev libfreetype-dev libxkbcommon-dev libwayland-dev \
+    libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+    libgl1-mesa-dev libudev-dev libsqlite3-dev
+```
+
+Puis Rust, avec [rustup](https://rustup.rs) (`rust-toolchain.toml` choisit ensuite la bonne version). Prends l'installateur officiel plutôt que le paquet `rustup` d'Ubuntu, qui n'ajoute pas `~/.cargo/bin` au `PATH` :
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+. "$HOME/.cargo/env"
+```
+
+Enfin, dans le dossier de lico, vérifie que tout est en place (la première compilation est longue) :
+
+```sh
+scripts/check.sh
+```
+
+Selon ce que tu fais, il faut aussi :
+
+| Pour | Commande |
+|---|---|
+| Créer les paquets ou mettre à jour le lico installé (`package.sh`, `update-local.sh`) | `cargo install cargo-deb` |
+| Mettre à jour les traductions (`i18n.sh`) | `cargo install slint-tr-extractor` |
+| Importer des sons (`import-sound.sh`) | `sudo apt install ffmpeg` |
+| Compiler les paquets dans un vieil Ubuntu (`package-portable.sh`) | `sudo apt install docker.io` |
+
+### Commandes courantes
 
 ```sh
 cargo run -p app -- --windowed --mode console --demo   # mode console avec de faux jeux
