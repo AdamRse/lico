@@ -19,10 +19,14 @@ sources="$(
 [[ -z "$sources" ]] || fail "$sources"
 
 # Paths written as `like/this.rs` in the living docs (roadmap.md and decisions are history).
-docs=(AGENTS.md docs/ai/{backlog,code-map,conventions,design,release,stack,workflow}.md)
+docs=(AGENTS.md docs/ai/{backlog,changelog,code-map,conventions,design,readme,release,stack,workflow}.md)
 while IFS=: read -r doc path; do
     compgen -G "$path" >/dev/null || fail "$doc: \`$path\` does not exist"
 done < <(grep -oHE '`(crates|scripts|docs|packaging|i18n)/[A-Za-z0-9_./*-]+`' "${docs[@]}" | tr -d '`' | sort -u)
+
+# The pictures of the README, no more and no less.
+pictures="$(diff <(grep -oE 'docs/images/[a-z0-9-]+\.webp' README.md | sort -u) <(find docs/images -type f | sort))" ||
+    fail "README.md (<) and docs/images (>) differ:"$'\n'"$pictures"
 
 known=" $(grep -rhoE '^## D[0-9]{3} ' docs/ai/decisions | tr -d '#\n') "
 while IFS=: read -r file id; do

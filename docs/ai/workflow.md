@@ -41,6 +41,6 @@ Commit and push it. The next agent must be able to finish with only this block.
 1. Delete `outputs/**` and any temporary test script.
 2. If a backlog entry covers the task: delete it (a partly done entry keeps its `Handoff` sub-list instead). Bugs or ideas found on the way and not handled: offer them to the user for the backlog.
 3. `decisions/`: add the technical choices you made to the area's file (concise, with the why).
-4. Update any other doc you made outdated.
+4. Users would notice the change: add a point to `CHANGELOG.md` (`changelog.md`); big feature or changed screen: also the README (`readme.md`). Update any other doc you made outdated.
 5. Final commit, then `git push`.
 6. Reply to the user in French: what was done, what was not, and **how to see it**: exact commands (e.g. `cargo run -p app -- --windowed`) and where to look in the UI.

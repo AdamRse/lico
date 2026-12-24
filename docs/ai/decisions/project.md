@@ -37,3 +37,6 @@ User choice: the README addresses non-technical users (purpose, install, feature
 - `scripts/check.sh` runs its checks at the same time (tests in three `cargo test` runs, same tests as one) and `check-structure.sh` no longer starts processes per file: 10 s instead of 20–23 s when nothing has to be rebuilt.
 - Decisions are read by title first: the files of `session` and `launching` are near 20 KB.
 - Left as is, on purpose: crates, file layout and running code. Measured (release, 1080p virtual screen, 3 Steam games): first image 0.21–0.35 s after the start, idle CPU 0.1–0.2 %, a cover or wide image shown again ~1 µs (Slint's cache). No optimisation there is worth more code.
+
+## D082 — Screenshots of the README taken by a script (2026-12-24, user request)
+The first ones (D057) were made by hand and their tools lost: the library picture was outdated two days later. `scripts/screenshots.sh` rebuilds everything: `bwrap` sandbox (empty home `/home/alex`, no network), virtual KWin per picture, invented library with drawn covers, keys and clicks through KWin's fake input protocol. Python with Pillow, for agents only: not built, not shipped, not in CI (needs Plasma). Rejected: `--demo` (no covers, nothing to install, no NAS), `ydotool` (would act on the user's desktop).

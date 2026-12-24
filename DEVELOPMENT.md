@@ -38,6 +38,7 @@ Selon ce que tu fais, il faut aussi :
 | Créer les paquets ou mettre à jour le lico installé (`package.sh`, `update-local.sh`) | `cargo install cargo-deb` |
 | Mettre à jour les traductions (`i18n.sh`) | `cargo install slint-tr-extractor` |
 | Importer des sons (`import-sound.sh`) | `sudo apt install ffmpeg` |
+| Refaire les captures du README (`screenshots.sh`, sous KDE Plasma) | `sudo apt install bubblewrap python3-pil` |
 | Compiler les paquets dans un vieil Ubuntu (`package-portable.sh`) | `sudo apt install docker.io` |
 
 ### Commandes courantes
@@ -49,6 +50,7 @@ scripts/check.sh                                       # formatage, clippy et te
 scripts/package.sh                                     # paquets .deb et .tar.gz dans dist/
 scripts/package-portable.sh                            # les mêmes, compilés dans un vieil Ubuntu (docker)
 scripts/update-local.sh                                # remplace le lico installé par cette version
+scripts/screenshots.sh all                             # captures du README, avec une bibliothèque inventée
 ```
 
 `scripts/update-local.sh` compile, installe le paquet `.deb` par-dessus la version en place (même si le numéro n'a pas changé) et relance lico comme il tournait. Réglages, bibliothèque et sauvegardes ne sont pas touchés. Le mot de passe n'est demandé que pour l'installation. Le script refuse de continuer si un jeu est lancé. Il lui faut `cargo install cargo-deb` et un lico déjà installé par son paquet `.deb`.
@@ -65,7 +67,9 @@ Ils sont dans `crates/audio/sounds` et intégrés au programme. Pour en ajouter 
 
 ## Publier une version
 
-`scripts/release.sh` demande le nouveau numéro, vérifie tout, puis pousse une branche `release/vX.Y.Z`. Il suffit ensuite d'ouvrir la *pull request* de cette branche sur GitHub et de la fusionner : la version (paquet `.deb` et archive `.tar.gz` avec `install.sh`) est publiée automatiquement dans *Releases*.
+Les nouveautés visibles par les utilisateurs sont notées au fur et à mesure dans [CHANGELOG.md](CHANGELOG.md), sous *À venir*. Ce texte devient celui de la page *Releases* ; `scripts/release-notes.sh next` l'affiche.
+
+`scripts/release.sh` demande le nouveau numéro, refuse de continuer si *À venir* est vide, vérifie tout, date les nouveautés, puis pousse une branche `release/vX.Y.Z`. Il suffit ensuite d'ouvrir la *pull request* de cette branche sur GitHub et de la fusionner : la version (paquet `.deb` et archive `.tar.gz` avec `install.sh`) est publiée automatiquement dans *Releases*.
 
 ## Organisation du code
 

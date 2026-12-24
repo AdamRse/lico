@@ -8,7 +8,7 @@
 
 Lanceur de jeux plein écran piloté à la manette, pour Linux : Steam, Heroic (Epic, GOG, Amazon), émulateurs et jeux sans boutique dans une seule bibliothèque, avec sauvegardes versionnées et copie sur NAS.
 
-[**Télécharger**](https://github.com/AdamRse/lico/releases) · [Installer](#installer) · [Fonctionnalités](#fonctionnalités) · [Un problème ?](#un-problème-)
+[**Télécharger**](https://github.com/AdamRse/lico/releases) · [Installer](#installer) · [Fonctionnalités](#fonctionnalités) · [Nouveautés](CHANGELOG.md) · [Un problème ?](#un-problème-)
 
 <img src="docs/images/console-bibliotheque.webp" width="850" alt="La bibliothèque de lico en mode console : les jeux récents, puis tous les jeux">
 
@@ -80,7 +80,7 @@ S'il manque quelque chose, lico marche quand même : il s'affiche en plein écra
 <details>
 <summary><b>Mettre à jour ou désinstaller</b></summary>
 
-- **Mettre à jour** : installe la nouvelle version de la même façon, par-dessus l'ancienne. Bibliothèque, réglages et sauvegardes sont conservés.
+- **Mettre à jour** : lis les [nouveautés](CHANGELOG.md), puis installe la nouvelle version de la même façon, par-dessus l'ancienne. Bibliothèque, réglages et sauvegardes sont conservés.
 - **Désinstaller** : `sudo apt remove lico`, ou `sudo ./install.sh --uninstall` avec l'archive. Tes données restent dans `~/.config/lico` et `~/.local/share/lico` ; supprime ces dossiers si tu n'en veux plus.
 
 </details>
@@ -130,6 +130,8 @@ Steam, Epic, GOG, Amazon (avec Heroic), jeux rétro et jeux sans boutique, Linux
 
 Les images, la description et les genres sont cherchés en ligne. lico te prévient si le jeu est déjà installé avec Steam ou Heroic. S'il est déjà dans lico, il propose de le **réinstaller** à neuf, en gardant tes sauvegardes (sauf si tu décoches la case) ; les mods, eux, sont perdus.
 
+<img src="docs/images/bureau-ajouter-jeu.webp" width="750" alt="Le panneau Ajouter un jeu : lico a reconnu l'archive choisie">
+
 **Pour un jeu GOG :**
 
 1. Sur gog.com, télécharge les **installateurs hors ligne** pour Windows du jeu et de ses DLC (tous les fichiers `setup_…`, `.exe` et `.bin`) dans un même dossier.
@@ -148,6 +150,8 @@ Tout se fait à la manette. Les jeux qui demandent un clavier sont masqués auto
 ### Une ambiance de console
 
 Une courte animation d'intro au démarrage (un bouton la passe), des sons discrets dans les menus, et un disque à l'image du jeu qui tourne pendant son lancement, sur un fond sonore différent à chaque fois. Volume et intro se règlent dans `~/.config/lico/config.toml`, section `[ambience]`.
+
+<img src="docs/images/console-lancement.webp" width="750" alt="L'écran de lancement, avec le disque à l'image du jeu">
 
 ### Un menu toujours à portée de pouce
 
@@ -177,6 +181,8 @@ lico y range tout dans un seul dossier, que tu peux changer :
 | `emulators/bios/`, `emulators/profiles/` | les BIOS et les réglages de tes émulateurs |
 
 lico te signale ce qui est plus récent sur le NAS ou sur ton PC. Rien n'est remplacé sans ton accord, et jamais par un fichier plus ancien.
+
+<img src="docs/images/bureau-nas.webp" width="750" alt="La section NAS : jeux à installer et ROM à récupérer">
 
 ### Proton toujours à jour
 

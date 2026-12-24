@@ -12,7 +12,7 @@ For any task that changes the repo:
 2. Find the files to change with `docs/ai/code-map.md`, pick in the map below the other docs the task needs, then read only the code it touches.
 3. Follow `workflow.md` from start to finish.
 
-Root docs for humans, in French: `README.md` (users, beginners: purpose, install, features) and `DEVELOPMENT.md` (developers: build, CLI options, release). Keep them up to date.
+Root docs for humans, in French: `README.md` (users, beginners: purpose, install, features) and `DEVELOPMENT.md` (developers: build, CLI options, release), `CHANGELOG.md` (what is new for users, text of the GitHub releases). Keep them up to date.
 
 A simple question: start from `code-map.md`, read what is needed to answer correctly, change nothing.
 
@@ -27,6 +27,8 @@ A simple question: start from `code-map.md`, read what is needed to answer corre
 | `design.md` | Graphic charter "Nocturne" | Any UI work |
 | `vision.md` | Goals and features | New feature, or doubt about the scope |
 | `release.md` | Versioning, packaging, CI release | Release/packaging work |
+| `changelog.md` | What to add to `CHANGELOG.md`, and how | The change can be noticed by users; before a release |
+| `readme.md` | How to update `README.md` and its screenshots | A big feature, a screen shown in the README changed; before a release |
 | `backlog.md` | Bugs and ideas (beta → 1.0 → later), handoffs | The task is an entry, resumes a handoff, or the user reports a bug/idea |
 | `manual-tests.md` | Checks only the user can do, still pending | You touch an area listed there, or the user wants to run them |
 | `roadmap.md` | History: what steps 01–25 built, up to the beta | Not by default: only if the code, `decisions/` and git history don't explain why something is as it is; then only the step concerned |
