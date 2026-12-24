@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lico_core::model::native::NativeGame;
+use lico_core::model::native::{NativeGame, attr};
 use lico_core::model::{Game, GamePlaces, RunnerKind, SourceId, WinePrefix};
 use lico_core::services::PlacesProvider;
 
@@ -50,6 +50,7 @@ impl PlacesProvider for StorePlaces {
             places.store = Some(source.as_str().to_owned());
             places.prefix = self.heroic_prefix(game);
         } else if *source == SourceId::NATIVE {
+            places.store = game.attribute(attr::GOG_ID).map(|_| "gog".to_owned());
             places.prefix = self.native_prefix(game);
         }
         places
@@ -115,7 +116,6 @@ fn steam_library(install: &Path) -> Option<&Path> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lico_core::model::native::attr;
     use std::fs;
 
     fn places(root: &Path) -> StorePlaces {
@@ -193,6 +193,9 @@ mod tests {
         let p = places(dir.path());
         let mut game = Game::new(SourceId::NATIVE, "my-game", "My Game");
         assert_eq!(p.places(&game).prefix, None);
+        assert_eq!(p.places(&game).store, None);
+        game.attributes.insert(attr::GOG_ID.into(), "12".into());
+        assert_eq!(p.places(&game).store.as_deref(), Some("gog"));
         game.attributes.insert(attr::RUNNER.into(), "proton".into());
         assert_eq!(
             p.places(&game).prefix.unwrap().drive_c,

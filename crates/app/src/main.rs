@@ -222,6 +222,7 @@ fn run_desktop(
     let nas = nas::start(&startup, save_service.clone());
     // Kept alive while the window is open; dropping it ends its thread.
     let proton = proton::start(&startup, save_service.clone(), None);
+    let gog = games::gog_installer(&startup);
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
         filters: startup.database.clone(),
@@ -247,13 +248,21 @@ fn run_desktop(
         proton: proton
             .as_ref()
             .map(|p| p.builds.clone() as Arc<dyn lico_core::services::ProtonControl>),
+        gog: gog
+            .clone()
+            .map(|g| g as Arc<dyn lico_core::services::GogInstall>),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
         dedicated,
     };
-    let exit = ui_desktop::run(services, options, startup.events)?;
+    let exit = ui_desktop::run(services, options, startup.events);
+    // Its files are removed before lico ends.
+    if let Some(gog) = gog {
+        gog.stop();
+    }
+    let exit = exit?;
     // Free the socket now: the console lico started by the switch waits for it.
     drop(startup.ipc);
     Ok(exit)

@@ -3,6 +3,7 @@
 // validation come from Rust (`src/library/`) through the `LibraryPage` global.
 
 import { FormRow, ListLine } from "common.slint";
+import { GogPage, GogPanel } from "gog.slint";
 import { GameSheet, GameSheetPanel } from "game-sheet.slint";
 import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
     ButtonKind, FocusRing } from "@lico-ui";
@@ -158,10 +159,21 @@ export component LibrarySection inherits VerticalLayout {
         if !LibraryPage.editing: ActionButton {
             text: @tr("Refresh");
             kind: ButtonKind.secondary;
+            horizontal-stretch: 0;
             clicked => { LibraryPage.refresh(); }
         }
-        if !LibraryPage.editing: ActionButton {
+    }
+    // Their own line: with the title, they are too wide for the window.
+    if !LibraryPage.editing: HorizontalLayout {
+        spacing: Theme.space-4;
+        alignment: start;
+        if GogPage.available && !GogPage.open: ActionButton {
+            text: @tr("Install a GOG game");
+            clicked => { GogPage.open = true; }
+        }
+        ActionButton {
             text: @tr("Add a store-less game");
+            kind: ButtonKind.secondary;
             clicked => { LibraryPage.add(); }
         }
     }
@@ -170,6 +182,8 @@ export component LibrarySection inherits VerticalLayout {
         text: @tr("A store could not be read: its games were left as they were. Details are in the logs.");
         wrap: word-wrap;
     }
+
+    if GogPage.open && !LibraryPage.editing: GogPanel { }
 
     if LibraryPage.editing: Editor { }
 

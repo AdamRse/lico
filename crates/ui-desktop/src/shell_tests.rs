@@ -10,10 +10,10 @@ use std::sync::atomic::AtomicUsize;
 use lico_core::CoreResult;
 use lico_core::model::setup::{ConsoleSetup, DetectedSetup};
 use lico_core::model::{
-    Game, GameArt, GameId, Installed, SaveLocation, SaveVersion, SnapshotKind, SourceId,
+    Game, GameArt, GameId, Installed, RunnerKind, SaveLocation, SaveVersion, SnapshotKind, SourceId,
 };
 use lico_core::services::{NasEvent, NasJob, ProtonView, set_label};
-use lico_core::testing::{FakeProton, MemoryProfiles, MemoryRepos, StaticScanner};
+use lico_core::testing::{FakeGog, FakeProton, MemoryProfiles, MemoryRepos, StaticScanner};
 use slint::Model;
 
 use super::*;
@@ -22,6 +22,9 @@ use crate::generated::{
     SavePage, StartupPage,
 };
 use crate::settings::fake::Settings;
+
+#[path = "shell_gog_tests.rs"]
+mod gog;
 
 struct NoDialog;
 
@@ -95,6 +98,7 @@ struct Desktop {
     settings: Rc<Settings>,
     nas: Arc<Nas>,
     proton: Arc<FakeProton>,
+    gog: Arc<FakeGog>,
     console: Arc<AtomicBool>,
     /// How many times the library was said to have changed.
     lookups: Arc<AtomicUsize>,
@@ -121,6 +125,7 @@ fn desktop() -> Desktop {
     let settings = Rc::new(Settings::default());
     let nas = Arc::new(Nas::default());
     let proton = Arc::new(FakeProton::recommending_11_19());
+    let gog = Arc::new(FakeGog::default());
     let lookups = Arc::new(AtomicUsize::new(0));
     let services = DesktopServices {
         games: repos.clone(),
@@ -128,7 +133,11 @@ fn desktop() -> Desktop {
         scanners: Arc::new(scanners),
         settings: settings.clone(),
         picker: Arc::new(NoDialog),
-        runners: Vec::new(),
+        runners: vec![DetectedRunner {
+            kind: RunnerKind::Proton,
+            name: "Proton".into(),
+            path: "/p/proton".into(),
+        }],
         profiles: Arc::new(MemoryProfiles::default()),
         templates: Vec::new(),
         installed: Arc::new(|_| Installed::Missing),
@@ -150,6 +159,7 @@ fn desktop() -> Desktop {
         nas_states: repos.clone(),
         setup: Arc::new(NoScreens),
         proton: Some(proton.clone()),
+        gog: Some(gog.clone()),
     };
     let dedicated = Rc::new(Cell::new(DedicatedState::Usable));
     let options = DesktopOptions {
@@ -168,6 +178,7 @@ fn desktop() -> Desktop {
         settings,
         nas,
         proton,
+        gog,
         console,
         lookups,
         dedicated,

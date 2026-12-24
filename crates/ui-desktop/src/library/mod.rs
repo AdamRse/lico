@@ -2,6 +2,7 @@
 //! see `sheet`), "Refresh" (rescan of the stores, also used by other sections) and the
 //! store-less game editor (fields <-> `NativeForm`, rules in `native_form`).
 
+mod gog;
 mod native_form;
 mod sheet;
 mod sheet_art;
@@ -19,6 +20,7 @@ use slint::{ComponentHandle, SharedString};
 use crate::bind::{action, model, with_arg};
 use crate::generated::{DesktopWindow, GameRow, LibraryPage};
 use crate::picker::{FilePicker, pick_path, start_dir};
+pub use gog::GogPanel;
 use native_form::{FormError, NativeForm, RunnerChoice, runner_choices};
 pub use sheet::Sheet;
 pub use sheet_art::{ArtPreview, SheetArt};
@@ -128,6 +130,12 @@ impl Library {
         self.reload(ui);
         (self.changed)();
         failed
+    }
+
+    /// A game was added by another part of the window: shows it.
+    pub fn added(&mut self, ui: &DesktopWindow) {
+        self.reload(ui);
+        (self.changed)();
     }
 
     fn add(&mut self, ui: &DesktopWindow) {

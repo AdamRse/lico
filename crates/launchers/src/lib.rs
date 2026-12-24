@@ -4,6 +4,7 @@
 
 pub mod builds;
 pub mod emulator;
+pub mod gog;
 pub mod heroic;
 pub mod native;
 pub mod places;
@@ -15,6 +16,7 @@ pub mod steam;
 pub mod supervisor;
 
 pub use emulator::{EmulatorLauncher, EmulatorScanner};
+pub use gog::GogInstaller;
 pub use heroic::{HeroicLauncher, HeroicScanner};
 pub use native::NativeLauncher;
 pub use places::StorePlaces;

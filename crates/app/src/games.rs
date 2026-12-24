@@ -10,10 +10,11 @@ use std::time::Duration;
 
 use anyhow::Result;
 use launchers::builds::BuildChoice;
+use launchers::gog::GogParts;
 use launchers::heroic::{self, Store};
 use launchers::steam::{self, ProcFs};
 use launchers::{
-    EmulatorLauncher, EmulatorScanner, GameSupervisor, HeroicLauncher, HeroicScanner,
+    EmulatorLauncher, EmulatorScanner, GameSupervisor, GogInstaller, HeroicLauncher, HeroicScanner,
     NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, proton, runners,
 };
 use lico_core::model::SourceId;
@@ -91,6 +92,39 @@ pub fn refresh(startup: &Startup, scanners: &Registry<dyn LibraryScanner>) {
     refresh_library(scanners, startup.database.as_ref());
 }
 
+fn detect_scopes() -> Option<Scopes> {
+    let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    Scopes::detect(std::env::var_os("PATH").as_deref(), runtime_dir.as_deref())
+}
+
+/// Default Wine/Proton prefixes of the store-less games.
+fn prefixes_dir(startup: &Startup) -> PathBuf {
+    startup.paths.data.join("prefixes")
+}
+
+/// The installer of GOG games; `None` in demo.
+pub fn gog_installer(startup: &Startup) -> Option<Arc<GogInstaller>> {
+    if startup.demo {
+        return None;
+    }
+    let paths = startup.paths.clone();
+    let games_dir = move || {
+        let config = storage::config::load_or_init(&paths.config_file()).config;
+        paths.expand(&config.nas.games_dir)
+    };
+    Some(Arc::new(GogInstaller::new(GogParts {
+        runner: Arc::new(SystemRunner {
+            output: Some(startup.paths.cache.join("last-install.log")),
+            scopes: detect_scopes(),
+        }),
+        games: startup.database.clone(),
+        prefixes: prefixes_dir(startup),
+        steam_root: runners::find_steam_root(&steam_roots(startup)),
+        logs: startup.paths.cache.clone(),
+        games_dir: Box::new(games_dir),
+    })))
+}
+
 /// The supervisor launching games for the console.
 /// `builds`: lico's Proton builds for the Heroic games.
 pub fn supervisor(
@@ -98,8 +132,7 @@ pub fn supervisor(
     events: Sender<GameEvent>,
     builds: Option<Arc<dyn BuildChoice>>,
 ) -> Result<GameSupervisor> {
-    let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
-    let scopes = Scopes::detect(std::env::var_os("PATH").as_deref(), runtime_dir.as_deref());
+    let scopes = detect_scopes();
     if scopes.is_some() {
         tracing::info!("games run in systemd scopes");
     } else {
@@ -148,7 +181,7 @@ pub fn supervisor(
     }
     registry.register(Arc::new(NativeLauncher {
         runner,
-        prefixes: startup.paths.data.join("prefixes"),
+        prefixes: prefixes_dir(startup),
         steam_root: runners::find_steam_root(&steam_roots(startup)),
         host_xkbcommon: proton::host_xkbcommon(),
     }))?;

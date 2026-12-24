@@ -155,10 +155,15 @@ impl NativeForm {
         };
         game.title = title.to_owned();
         game.installed = true;
-        game.install_dir = PathBuf::from(&native.command)
-            .parent()
-            .filter(|p| p.is_absolute())
-            .map(PathBuf::from);
+        let command = PathBuf::from(&native.command);
+        // The executable may be deep in the game's folder (games installed by lico).
+        let kept = game.install_dir.take().filter(|d| command.starts_with(d));
+        game.install_dir = kept.or_else(|| {
+            command
+                .parent()
+                .filter(|p| p.is_absolute())
+                .map(PathBuf::from)
+        });
         native.apply_to(&mut game);
         Ok(game)
     }
@@ -270,9 +275,14 @@ mod tests {
         let c = runner_choices(&[]);
         let mut existing = Game::new(SourceId::NATIVE, "old-id", "Old");
         existing.attributes.insert("custom".into(), "kept".into());
+        existing.install_dir = Some("/games".into());
         let game = form(0).to_game(Some(&existing), &c, &[]).unwrap();
         assert_eq!(game.id.as_str(), "native:old-id");
         assert_eq!(game.attribute("custom"), Some("kept"));
+        assert_eq!(game.install_dir, Some(PathBuf::from("/games")));
+        existing.install_dir = Some("/elsewhere".into());
+        let moved = form(0).to_game(Some(&existing), &c, &[]).unwrap();
+        assert_eq!(moved.install_dir, Some(PathBuf::from("/games/hl")));
         assert_eq!(game.title, "Hollow Lantern");
     }
 

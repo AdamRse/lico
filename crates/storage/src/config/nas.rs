@@ -34,7 +34,7 @@ pub struct Nas {
     pub saves_path: String,
     /// Shared folder for store-less games, ROMs and emulators (empty = those features are off).
     pub library_path: String,
-    /// Folder of this PC where store-less games fetched from the NAS are put.
+    /// Folder of this PC where store-less games are put (from GOG's installers or the NAS).
     pub games_dir: String,
     /// Seconds without any answer before a connection or transfer is given up.
     pub timeout_secs: u64,

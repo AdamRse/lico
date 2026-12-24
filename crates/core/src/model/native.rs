@@ -16,6 +16,8 @@ pub mod attr {
     pub const RUNNER: &str = "runner";
     pub const RUNNER_PATH: &str = "runner_path";
     pub const PREFIX: &str = "prefix";
+    /// gog.com product id, for the games lico installed from GOG's offline installers.
+    pub const GOG_ID: &str = "gog_id";
 }
 
 /// What runs the game's executable.

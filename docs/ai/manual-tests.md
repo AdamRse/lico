@@ -15,6 +15,8 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 
 4. **Loading screen** (D060): start a Steam game from the console. Expected: « Steam prépare le jeu… », then « Le jeu démarre… », then the game; none of Steam's windows shows (D063; the agent checked it with Spelunky, off screen). If Steam asks something (cloud conflict, licence), its window comes over the loading screen; answer with the mouse. The user approves the look.
 
+5. **GOG installer** (D071; the agent installed REANIMAL and its add-ons through the real window, off screen, and started the game): the user reviews the look and wording of *Bibliothèque* → *Installer un jeu GOG*, both *Parcourir…* dialogs, then plays the installed game from the console with the real pad and checks that the add-ons are there.
+
 ## Heroic
 1. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.
 2. **Proton builds** (D064; the agent checked, headless and on a copy of the game's prefix: download, start of REANIMAL with 11-19, virtual pad opened by Wine and Ⓐ shown by the game, going back). Needs this version installed (`scripts/update-local.sh`) and about 5 minutes with lico running for the first download. To do with the real pad:

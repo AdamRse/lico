@@ -1,0 +1,262 @@
+//! Tests of whole installations with fake installers: what is run, what is added to the library,
+//! and what is left on the disk after a failure or a cancellation.
+
+use std::fs;
+use std::time::{Duration, Instant};
+
+use super::testing::{Behaviour, FakeSetup, Rule, program};
+use super::*;
+use lico_core::model::native::attr;
+use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId};
+use lico_core::testing::MemoryRepos;
+
+struct Bench {
+    tmp: tempfile::TempDir,
+    setup: Arc<FakeSetup>,
+    games: Arc<MemoryRepos>,
+    gog: GogInstaller,
+}
+
+fn bench(rules: Vec<Rule>) -> Bench {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().to_owned();
+    let downloads = root.join("downloads");
+    fs::create_dir_all(&downloads).unwrap();
+    for (file, title) in [
+        ("setup_quest_1.0_(7).exe", "Quest"),
+        ("setup_quest_dlc_one_1.0_(7).exe", "Quest: One"),
+        ("setup_quest_dlc_two_1.0_(7).exe", "Quest: Two"),
+    ] {
+        fs::write(downloads.join(file), program(title)).unwrap();
+    }
+    let setup = Arc::new(FakeSetup {
+        rules,
+        ..FakeSetup::default()
+    });
+    let games = Arc::new(MemoryRepos::default());
+    let games_dir = root.join("games");
+    let gog = GogInstaller::new(GogParts {
+        runner: setup.clone(),
+        games: games.clone(),
+        prefixes: root.join("prefixes"),
+        steam_root: None,
+        logs: root.join("logs"),
+        games_dir: Box::new(move || games_dir.clone()),
+    });
+    Bench {
+        tmp,
+        setup,
+        games,
+        gog,
+    }
+}
+
+impl Bench {
+    fn request(&self) -> GogRequest {
+        let found = self.gog.find(&self.tmp.path().join("downloads")).unwrap();
+        let package = found.into_iter().next().unwrap();
+        GogRequest {
+            title: package.title,
+            installer: package.installer,
+            addons: package.addons,
+            dir: package.dir,
+            runner: DetectedRunner {
+                kind: RunnerKind::Proton,
+                name: "Proton".into(),
+                path: "/p/proton".into(),
+            },
+        }
+    }
+
+    /// Runs `request` to its end.
+    fn install(&self, request: GogRequest) -> GogState {
+        self.gog.start(request);
+        self.wait(|s| !matches!(s, GogState::Running { .. }))
+    }
+
+    fn wait(&self, wanted: impl Fn(&GogState) -> bool) -> GogState {
+        let end = Instant::now() + Duration::from_secs(20);
+        while !wanted(&self.gog.state()) {
+            assert!(Instant::now() < end, "stuck: {:?}", self.gog.state());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        self.gog.state()
+    }
+
+    fn game(&self, id: &str) -> Option<Game> {
+        let id = GameId::new(&SourceId::NATIVE, id);
+        self.games.game(&id).unwrap()
+    }
+
+    /// Nothing installed is left.
+    fn assert_clean(&self) {
+        assert!(!self.tmp.path().join("games/Quest").exists());
+        assert!(!self.tmp.path().join("prefixes/quest").exists());
+        assert!(self.games.games().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn installs_the_game_with_its_addons() {
+    let b = bench(Vec::new());
+    let heard = Arc::new(Mutex::new(0));
+    let count = heard.clone();
+    b.gog.listen(Box::new(move || *count.lock().unwrap() += 1));
+    let state = b.install(b.request());
+    let done = GogState::Done {
+        title: "Quest".into(),
+        failed: Vec::new(),
+    };
+    assert_eq!(state, done);
+    assert!(*heard.lock().unwrap() >= 4, "each step, then the end");
+
+    let dir = b.tmp.path().join("games/Quest");
+    let game = b.game("quest").unwrap();
+    let native = lico_core::model::NativeGame::from_game(&game);
+    assert_eq!(native.command, dir.join("bin/game.exe").to_string_lossy());
+    assert_eq!(native.args, "-x");
+    assert_eq!(native.runner, RunnerKind::Proton);
+    assert_eq!(native.runner_path.as_deref(), Some("/p/proton"));
+    assert_eq!(game.attribute(attr::GOG_ID), Some("9"));
+    assert_eq!(game.install_dir, Some(dir.clone()));
+    assert!(!dir.join(".lico-installing").exists());
+
+    let specs = b.setup.specs.lock().unwrap();
+    assert_eq!(specs.len(), 3);
+    assert_eq!(specs[0].program, "/p/proton");
+    assert!(specs[0].args[1].ends_with("setup_quest_1.0_(7).exe"));
+    assert!(specs[0].args.contains(&"/VERYSILENT".to_owned()));
+    // The prefix the launcher will use.
+    let prefix = b.tmp.path().join("prefixes/quest");
+    assert_eq!(
+        specs[2].env["STEAM_COMPAT_DATA_PATH"],
+        prefix.to_string_lossy()
+    );
+}
+
+#[test]
+fn a_failed_addon_does_not_lose_the_game() {
+    let b = bench(vec![("dlc_one", Behaviour::Fails(2))]);
+    let state = b.install(b.request());
+    let done = GogState::Done {
+        title: "Quest".into(),
+        failed: vec!["Quest: One".into()],
+    };
+    assert_eq!(state, done);
+    assert_eq!(b.setup.count(), 3);
+    assert!(b.game("quest").is_some());
+}
+
+#[test]
+fn a_failure_leaves_nothing() {
+    let b = bench(vec![("quest_1.0", Behaviour::Fails(4))]);
+    let problem = GogProblem::Failed("Disk error. (code 4)".into());
+    assert_eq!(b.install(b.request()), GogState::Failed(problem));
+    b.assert_clean();
+}
+
+#[test]
+fn an_installer_waiting_for_a_file_is_stopped() {
+    let b = bench(vec![("quest_1.0", Behaviour::Asks("setup_quest-4.bin"))]);
+    let problem = GogProblem::MissingPart("setup_quest-4.bin".into());
+    assert_eq!(b.install(b.request()), GogState::Failed(problem));
+    b.assert_clean();
+}
+
+#[test]
+fn cancelling_or_closing_lico_removes_the_files() {
+    let b = bench(vec![("dlc_two", Behaviour::Hangs)]);
+    b.gog.start(b.request());
+    b.wait(|s| matches!(s, GogState::Running { step: 3, .. }));
+    // Another one is refused meanwhile.
+    b.gog.start(b.request());
+    b.gog.cancel();
+    assert_eq!(
+        b.wait(|s| !matches!(s, GogState::Running { .. })),
+        GogState::Cancelled
+    );
+    b.assert_clean();
+
+    b.gog.start(b.request());
+    b.wait(|s| matches!(s, GogState::Running { step: 3, .. }));
+    b.gog.stop();
+    assert_eq!(b.gog.state(), GogState::Cancelled);
+    b.assert_clean();
+}
+
+#[test]
+fn an_addon_alone_is_refused() {
+    let b = bench(Vec::new());
+    let mut request = b.request();
+    request.installer = request.addons.remove(0).installer;
+    let state = b.install(request);
+    assert_eq!(state, GogState::Failed(GogProblem::AddonOnly));
+    b.assert_clean();
+}
+
+#[test]
+fn files_without_information_are_kept() {
+    let b = bench(vec![("quest", Behaviour::NoInfo)]);
+    let dir = b.request().dir;
+    let state = b.install(b.request());
+    let problem = GogProblem::NoExecutable(dir.clone());
+    assert_eq!(state, GogState::Failed(problem));
+    assert!(dir.join("data.pak").exists());
+    assert!(!dir.join(".lico-installing").exists());
+}
+
+#[test]
+fn never_writes_in_a_folder_holding_something_else() {
+    let b = bench(Vec::new());
+    let dir = b.request().dir;
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("photo.jpg"), "mine").unwrap();
+    let in_use = GogState::Failed(GogProblem::FolderInUse);
+    assert_eq!(b.install(b.request()), in_use);
+    assert!(dir.join("photo.jpg").exists());
+    assert_eq!(b.setup.count(), 0);
+    // Left by a crash of lico: used again.
+    fs::write(dir.join(".lico-installing"), "").unwrap();
+    assert!(matches!(b.install(b.request()), GogState::Done { .. }));
+    assert!(!dir.join("photo.jpg").exists());
+
+    for bad in ["relative", "/", "/games/../etc", "/games/a:b"] {
+        let mut request = b.request();
+        request.dir = bad.into();
+        let state = b.install(request);
+        assert!(
+            matches!(state, GogState::Failed(GogProblem::BadFolder(_))),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn installing_again_updates_the_game_and_keeps_its_settings() {
+    let b = bench(vec![("dlc_two", Behaviour::Hangs)]);
+    let mut request = b.request();
+    let addons = std::mem::take(&mut request.addons);
+    b.install(request.clone());
+    let mut game = b.game("quest").unwrap();
+    game.title = "My quest".into();
+    game.attributes.insert(attr::ARGS.into(), "-mine".into());
+    b.games.upsert_game(&game).unwrap();
+
+    // Cancelled: the game stays.
+    request.addons = addons;
+    b.gog.start(request.clone());
+    b.wait(|s| matches!(s, GogState::Running { step: 3, .. }));
+    b.gog.cancel();
+    b.wait(|s| *s == GogState::Cancelled);
+    assert!(request.dir.join("bin/game.exe").exists());
+
+    request.addons.pop();
+    let done = GogState::Done {
+        title: "My quest".into(),
+        failed: Vec::new(),
+    };
+    assert_eq!(b.install(request), done);
+    assert_eq!(b.games.games().unwrap().len(), 1);
+    let game = b.game("quest").unwrap();
+    assert_eq!(game.attribute(attr::ARGS), Some("-mine"));
+}

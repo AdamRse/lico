@@ -7,6 +7,7 @@ lico turns a Linux PC (KDE Plasma first, other desktops supported) into a game c
 - **Desktop mode**: the normal desktop. A small lico desktop window manages labels, emulators, saves, NAS and settings. It does not launch games.
 
 ## Features
+- Install Windows games from GOG's offline installers, without Heroic or Steam.
 - Launch games from Steam, Heroic (Epic/GOG/Amazon), emulators with their ROMs, and store-less native/Wine games.
 - Open as few external processes as possible: Heroic games run without Heroic; Steam games run without showing the store.
 - Save management: locate (automatic + manual), version, restore.

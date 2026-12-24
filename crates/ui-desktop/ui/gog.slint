@@ -1,0 +1,194 @@
+// "Install a GOG game" panel of the Library section: folder of the downloads, form filled with
+// what lico found there, then progress and result. State lives in the `GogPage` global, filled by
+// Rust (`src/library/gog.rs`).
+
+import { FormRow, HintedRow } from "common.slint";
+import { Theme, BodyText, MutedText, Panel, TextField, Choice, CheckBox, ActionButton,
+    ButtonKind } from "@lico-ui";
+
+export struct GogAddonRow {
+    title: string,
+    ticked: bool,
+}
+
+export global GogPage {
+    // An installer exists here (not in demo).
+    in property <bool> available;
+    in-out property <bool> open;
+    // 0 choices, 1 installing, 2 installed.
+    in-out property <int> stage;
+    in-out property <string> folder;
+    in property <[string]> game-options;
+    in-out property <int> game-index;
+    in-out property <string> title-text;
+    in-out property <string> dir;
+    in property <[GogAddonRow]> addons;
+    in property <[string]> runner-options;
+    in-out property <int> runner-index;
+    // See `GogTexts.problem`; 0 none.
+    in-out property <int> problem;
+    in property <string> problem-detail;
+    in property <string> problem-free;
+    in property <string> step-title;
+    in property <int> step;
+    in property <int> steps;
+    in property <int> percent;
+    // Add-ons that could not be installed, joined.
+    in property <string> failed-addons;
+    out property <string> pick-folder: @tr("Choose a folder");
+    // The folder changed: Rust looks for games in it.
+    callback look();
+    callback game-changed(int);
+    callback browse(int /* 0 downloads, 1 where to install */);
+    callback tick(int, bool, [GogAddonRow]);
+    callback install();
+    callback cancel();
+    // The installation went on (called by Rust).
+    callback refresh();
+}
+
+global GogTexts {
+    pure public function problem(code: int, detail: string, free: string) -> string {
+        code == 1 ? @tr("No Proton or Wine found: install a “Proton” version from Steam (Library, Tools), then start lico again.")
+        : code == 2 ? @tr("No file dialog found (kdialog or zenity): type the path.")
+        : code == 3 ? @tr("Installation cancelled.")
+        : code == 10 ? @tr("No GOG installer in this folder. On gog.com, download the “offline backup game installers” for Windows: their names start with setup_.")
+        : code == 11 ? @tr("This folder cannot be read: {}", detail)
+        : code == 12 ? @tr("A file of the game is missing: {}. Download it from gog.com and put it with the others.", detail)
+        : code == 13 ? @tr("This file is not complete: {}. Download it again.", detail)
+        : code == 14 ? @tr("The installation folder already holds other files: choose another one.")
+        : code == 15 ? @tr("The game cannot be installed in this folder: {}", detail)
+        : code == 16 ? @tr("Not enough room on the disk: about {} GB needed during the installation, {} GB free.", detail, free)
+        : code == 17 ? @tr("The installer refused to start: this is probably an add-on. Put the game's own installer in the same folder.")
+        : code == 18 ? @tr("The files are installed in {}, but lico did not find what starts the game: add it with “Add a store-less game”.", detail)
+        : @tr("The installation failed: {}", detail)
+    }
+}
+
+component ChoicesForm inherits VerticalLayout {
+    spacing: Theme.space-4;
+
+    HintedRow {
+        label: @tr("Downloaded files");
+        hint: @tr("The folder with the game's files from gog.com, add-ons included.");
+        TextField {
+            text <=> GogPage.folder;
+            placeholder: @tr("/path/to/the/downloads");
+            edited => { GogPage.look(); }
+        }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { GogPage.browse(0); } }
+    }
+    if GogPage.game-options.length > 1: FormRow {
+        label: @tr("Game");
+        Choice {
+            options: GogPage.game-options;
+            index <=> GogPage.game-index;
+            changed(i) => { GogPage.game-changed(i); }
+        }
+    }
+    if GogPage.game-options.length > 0: VerticalLayout {
+        spacing: Theme.space-4;
+        FormRow {
+            label: @tr("Name");
+            TextField { text <=> GogPage.title-text; placeholder: @tr("Name shown in the library"); }
+        }
+        if GogPage.addons.length > 0: FormRow {
+            label: @tr("Add-ons");
+            VerticalLayout {
+                for addon[i] in GogPage.addons: CheckBox {
+                    text: addon.title;
+                    checked: addon.ticked;
+                    toggled(on) => { GogPage.tick(i, on, GogPage.addons); }
+                }
+            }
+        }
+        FormRow {
+            label: @tr("Install in");
+            TextField { text <=> GogPage.dir; }
+            ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { GogPage.browse(1); } }
+        }
+        if GogPage.runner-options.length > 0: FormRow {
+            label: @tr("Run with");
+            Choice { options: GogPage.runner-options; index <=> GogPage.runner-index; }
+        }
+    }
+    if GogPage.problem != 0: Text {
+        color: GogPage.problem == 3 ? Theme.text-muted : Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: GogTexts.problem(GogPage.problem, GogPage.problem-detail, GogPage.problem-free);
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        if GogPage.game-options.length > 0 && GogPage.runner-options.length > 0: ActionButton {
+            text: @tr("Install");
+            clicked => { GogPage.install(); }
+        }
+        ActionButton { text: @tr("Close"); kind: ButtonKind.secondary; clicked => { GogPage.open = false; } }
+    }
+}
+
+component Progress inherits VerticalLayout {
+    spacing: Theme.space-4;
+
+    BodyText {
+        text: GogPage.steps > 1
+            ? @tr("Installing {} ({} of {})… {}%", GogPage.step-title, GogPage.step, GogPage.steps, GogPage.percent)
+            : @tr("Installing {}… {}%", GogPage.step-title, GogPage.percent);
+        wrap: word-wrap;
+    }
+    Rectangle {
+        height: Theme.space-2;
+        border-radius: self.height / 2;
+        background: Theme.surface-2;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(GogPage.percent / 100, 0, 1);
+            border-radius: parent.border-radius;
+            background: Theme.accent-gradient;
+        }
+    }
+    MutedText {
+        text: @tr("Keep lico open: closing it or switching to console mode cancels the installation.");
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: start;
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { GogPage.cancel(); } }
+    }
+}
+
+component Result inherits VerticalLayout {
+    spacing: Theme.space-4;
+
+    BodyText {
+        text: @tr("{} is installed and in your library. You can delete the downloaded files.", GogPage.step-title);
+        wrap: word-wrap;
+    }
+    if GogPage.failed-addons != "": Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("Add-ons not installed: {}", GogPage.failed-addons);
+    }
+    HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: @tr("Close");
+            clicked => {
+                GogPage.open = false;
+                GogPage.stage = 0;
+                GogPage.folder = "";
+                GogPage.look();
+            }
+        }
+    }
+}
+
+export component GogPanel inherits Panel {
+    title: @tr("Install a GOG game");
+    if GogPage.stage == 0: ChoicesForm { }
+    if GogPage.stage == 1: Progress { }
+    if GogPage.stage == 2: Result { }
+}

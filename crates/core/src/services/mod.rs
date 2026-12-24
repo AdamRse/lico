@@ -6,6 +6,7 @@
 mod clock;
 mod gamepad;
 mod games;
+mod gog;
 mod labels;
 mod launcher;
 mod library;
@@ -27,6 +28,7 @@ mod sound;
 pub use clock::{Clock, SystemClock};
 pub use gamepad::{GamepadSource, edit_game};
 pub use games::{GameControl, GameEvent, GameHooks, HookChain};
+pub use gog::{GogAddon, GogInstall, GogPackage, GogProblem, GogRequest, GogState};
 pub use labels::{delete_label, rename_label, set_label};
 pub use launcher::Launcher;
 pub use library::{SyncReport, refresh_library, sync_source};
