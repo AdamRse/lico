@@ -5,12 +5,11 @@
 
 use std::path::Path;
 use std::process::{Command, Output};
-use std::sync::Arc;
 
 use lico_core::services::{RemoteProblem, RemoteStorage, TransferOptions};
 use storage::Secrets;
 use storage::secrets::NAS_PASSWORD;
-use sync::{RsyncRemote, RsyncSettings, SystemRunner};
+use sync::{SftpRemote, SshSettings};
 
 const LICO: &str = env!("CARGO_BIN_EXE_lico");
 const SECRETS_DIR: &str = "LICO_ASKPASS_SECRETS";
@@ -46,7 +45,7 @@ fn password_login_on_a_real_nas() {
     let var = |name: &str| std::env::var(name).ok();
     let tmp = tempfile::tempdir().unwrap();
     let secrets = Secrets::new(tmp.path().join("secrets"));
-    let mut settings = RsyncSettings::new(var("LICO_NAS_HOST").expect("set LICO_NAS_HOST"));
+    let mut settings = SshSettings::new(var("LICO_NAS_HOST").expect("set LICO_NAS_HOST"));
     settings.port = var("LICO_NAS_PORT").map(|p| p.parse().unwrap());
     settings.user = var("LICO_NAS_USER");
     settings.password = true;
@@ -55,23 +54,22 @@ fn password_login_on_a_real_nas() {
         ("SSH_ASKPASS_REQUIRE", "force"),
         (SECRETS_DIR, secrets.dir().to_str().unwrap()),
     ];
-    let remote = RsyncRemote {
-        settings,
-        runner: Arc::new(SystemRunner {
-            env: env.map(|(k, v)| (k.to_owned(), v.to_owned())).into(),
-        }),
-    };
+    let env = env.map(|(k, v)| (k.to_owned(), v.to_owned()));
+    let remote = SftpRemote::new(settings, env.into());
 
     secrets.set(NAS_PASSWORD, "wrong").unwrap();
-    assert_eq!(remote.check().unwrap_err().problem, RemoteProblem::Login);
+    let target = Path::new("lico-test-password");
+    assert_eq!(
+        remote.check(target).unwrap_err().problem,
+        RemoteProblem::Login
+    );
 
     let password = var("LICO_NAS_PASSWORD").expect("set LICO_NAS_PASSWORD");
     secrets.set(NAS_PASSWORD, &password).unwrap();
-    remote.check().unwrap();
+    remote.check(target).unwrap();
     let pc = tmp.path().join("pc");
     std::fs::create_dir_all(&pc).unwrap();
     std::fs::write(pc.join("save.bin"), "hello").unwrap();
-    let target = Path::new("lico-test-password");
     let options = TransferOptions::default();
     remote.push(&pc, target, options, &mut |_| {}).unwrap();
     assert_eq!(remote.list(target).unwrap().len(), 1);

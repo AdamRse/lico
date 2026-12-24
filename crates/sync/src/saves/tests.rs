@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use lico_core::model::{Game, SaveLocation, SaveOrigin, SourceId};
+use lico_core::model::{FileStamp, Game, SaveLocation, SaveOrigin, SourceId};
 use lico_core::services::{
     GameHooks, GameRepository, RemoteEntry, RemoteResult, SaveManager, TransferProgress,
     TransferReport,
@@ -151,7 +151,18 @@ impl RemoteStorage for Broken {
     fn name(&self) -> &str {
         "broken"
     }
-    fn check(&self) -> RemoteResult<()> {
+    fn check(&self, _: &Path) -> RemoteResult<()> {
+        Err(RemoteError::new(self.0, "boom"))
+    }
+    fn pull_file(
+        &self,
+        _: &Path,
+        _: &Path,
+        _: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<()> {
+        Err(RemoteError::new(self.0, "boom"))
+    }
+    fn tree(&self, _: &Path) -> RemoteResult<Vec<FileStamp>> {
         Err(RemoteError::new(self.0, "boom"))
     }
     fn push(

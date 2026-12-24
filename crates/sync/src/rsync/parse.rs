@@ -1,8 +1,11 @@
 //! Reading rsync/ssh output (C locale): progress lines (`--info=progress2`), the `--stats`
-//! summary, `--list-only` listings, and which `RemoteProblem` an error output means.
+//! summary, `--list-only` listings (times in UTC, see the runner).
 //! Pure functions, tested on real output samples.
 
-use lico_core::services::{RemoteEntry, RemoteProblem, TransferProgress, TransferReport};
+use std::time::SystemTime;
+
+use lico_core::model::date;
+use lico_core::services::{RemoteEntry, TransferProgress, TransferReport};
 
 /// A number printed with or without thousands separators and unit (`3,000`, `3000B`).
 fn number(text: &str) -> Option<u64> {
@@ -56,72 +59,22 @@ fn list_line(line: &str) -> Option<RemoteEntry> {
     }
     let name = rest.strip_prefix(' ')?;
     let mode = fields[0];
-    if name.is_empty() || name == "." || mode.len() != 10 {
+    // Links and special files are neither files nor folders to copy.
+    if name.is_empty() || name == "." || mode.len() != 10 || !mode.starts_with(['d', '-']) {
         return None;
     }
     Some(RemoteEntry {
         name: name.to_owned(),
         is_dir: mode.starts_with('d'),
         size: number(fields[1])?,
+        modified: date::parse_utc(&format!("{}T{}Z", fields[2].replace('/', "-"), fields[3]))
+            .unwrap_or(SystemTime::UNIX_EPOCH),
     })
 }
 
 /// A listing error that only means the folder does not exist (yet).
 pub fn is_missing(stderr: &str) -> bool {
     stderr.contains("No such file or directory") || stderr.contains("change_dir")
-}
-
-/// What an ssh/rsync failure means for the user. `code` is the exit code.
-pub fn problem(code: Option<i32>, stderr: &str) -> RemoteProblem {
-    let has = |s: &str| stderr.contains(s);
-    if has("Host key verification failed") || has("REMOTE HOST IDENTIFICATION HAS CHANGED") {
-        RemoteProblem::HostKey
-    } else if stderr
-        .split("Permission denied (")
-        .skip(1)
-        // `(13)` is rsync refused by a file or folder, not the login.
-        .any(|rest| !rest.starts_with("13)"))
-        || has("Too many authentication failures")
-    {
-        RemoteProblem::Login
-    } else if has("No space left on device") || has("Disk quota exceeded") {
-        RemoteProblem::NoSpace
-    } else if has("command not found")
-        || has("rsync: not found")
-        || has("rsync service is not enabled")
-        || code == Some(127)
-    {
-        RemoteProblem::NoTool
-    } else if has("Could not resolve hostname")
-        || has("Connection timed out")
-        || has("Connection refused")
-        || has("No route to host")
-        || has("Network is unreachable")
-        || has("Operation timed out")
-        || has("timed out")
-        || has("Connection closed by")
-        || has("connection unexpectedly closed")
-        || code == Some(255)
-    {
-        RemoteProblem::Unreachable
-    } else {
-        RemoteProblem::Failed
-    }
-}
-
-/// The last few lines of an error output (enough to understand, short enough to show).
-pub fn detail(stderr: &str) -> String {
-    let lines: Vec<&str> = stderr
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect();
-    lines[lines.len().saturating_sub(3)..].join(" / ")
-}
-
-/// Quotes `text` for the remote POSIX shell.
-pub fn sh_quote(text: &str) -> String {
-    format!("'{}'", text.replace('\'', r"'\''"))
 }
 
 #[cfg(test)]
@@ -174,6 +127,7 @@ mod tests {
         let out = "drwxr-xr-x          4,096 2026/12/22 10:41:13 .\n\
                    -rw-r--r--             12 2026/12/22 10:41:13 1766400000000-after-game.tar.gz\n\
                    drwxr-xr-x           4096 2026/12/22 10:41:13 My Game  2\n\
+                   lrwxrwxrwx              3 2026/12/22 10:41:13 link -> a\n\
                    skipping non-regular file \"x\"\n";
         let entries = listing(out);
         assert_eq!(entries.len(), 2);
@@ -181,58 +135,9 @@ mod tests {
         assert_eq!((entries[0].size, entries[0].is_dir), (12, false));
         assert_eq!(entries[1].name, "My Game  2");
         assert!(entries[1].is_dir);
-    }
-
-    #[test]
-    fn explains_failures() {
-        let p = |code, err| problem(Some(code), err);
         assert_eq!(
-            p(
-                255,
-                "ssh: Could not resolve hostname din: Name or service not known"
-            ),
-            RemoteProblem::Unreachable
+            entries[0].modified,
+            date::parse_utc("2026-12-22T10:41:13Z").unwrap()
         );
-        assert_eq!(
-            p(
-                255,
-                "ssh: connect to host 192.168.1.20 port 22: Connection timed out"
-            ),
-            RemoteProblem::Unreachable
-        );
-        assert_eq!(
-            p(255, "adam@nas: Permission denied (publickey,password)."),
-            RemoteProblem::Login
-        );
-        assert_eq!(
-            p(255, "Host key verification failed."),
-            RemoteProblem::HostKey
-        );
-        assert_eq!(
-            p(127, "sh: rsync: command not found"),
-            RemoteProblem::NoTool
-        );
-        assert_eq!(
-            p(
-                11,
-                "rsync: write failed on \"x\": No space left on device (28)"
-            ),
-            RemoteProblem::NoSpace
-        );
-        assert_eq!(
-            p(
-                23,
-                "rsync: [receiver] mkstemp \"/x\" failed: Permission denied (13)"
-            ),
-            RemoteProblem::Failed
-        );
-        assert_eq!(p(23, "rsync: some files vanished"), RemoteProblem::Failed);
-        assert_eq!(detail("a\n\nb\nc\nd\n"), "b / c / d");
-    }
-
-    #[test]
-    fn quotes_for_the_shell() {
-        assert_eq!(sh_quote("lico/saves"), "'lico/saves'");
-        assert_eq!(sh_quote("it's"), r"'it'\''s'");
     }
 }

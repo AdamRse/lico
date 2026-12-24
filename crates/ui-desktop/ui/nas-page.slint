@@ -1,0 +1,135 @@
+// NAS section, shared by its panels: the `NasPage` global (state and callbacks, filled by Rust in
+// `src/nas/`), the texts of its codes (`NasTexts`) and the coloured result line (`Status`).
+
+import { Theme } from "@lico-ui";
+
+export struct NasGameRow {
+    title: string,
+    detail: string,
+}
+
+// `kind` 0 store-less game, 1 ROMs, 2 emulator profiles, 3 BIOS; `place` 0 here and on the NAS,
+// 1 only here, 2 only on the NAS.
+export struct NasItemRow {
+    kind: int,
+    name: string,
+    place: int,
+    local: string,
+}
+
+export global NasPage {
+    // lico runs its NAS thread (not in demo).
+    in property <bool> available;
+    // Connection form.
+    in-out property <bool> enabled;
+    // 0 SFTP, 1 rsync, 2 another one set in config.toml.
+    in-out property <int> protocol;
+    // 0 password, 1 SSH key.
+    in-out property <int> login;
+    in-out property <string> host;
+    in-out property <string> port;
+    in-out property <string> user;
+    // Typed password, emptied once saved; `has-password`: one is stored (never shown).
+    in-out property <string> password;
+    in property <bool> has-password;
+    in-out property <string> ssh-key;
+    in-out property <string> path;
+    in-out property <string> games-dir;
+    // 0 nothing, 1 saved, 2 host missing, 3 bad port, 4 save failed (detail), 5 no file dialog,
+    // 6 password missing.
+    in property <int> form-status;
+    in property <string> form-detail;
+    // Connection test: 0 not run, 1 running, 2 works, 3 failed (`test-problem`, detail).
+    in property <int> test-status;
+    in property <int> test-problem;
+    in property <string> test-detail;
+    // The NAS thread is working.
+    in property <bool> busy;
+    // Saves.
+    in property <int> synced;
+    in property <int> pending;
+    in property <[NasGameRow]> conflicts;
+    in property <[NasGameRow]> failed;
+    // Last saves action: 0 none, 1 sending, 2 sent (`saves-count` sent, `saves-waiting` still
+    // waiting), 3 fetching, 4 fetched (`saves-count` versions), 5 failed (`saves-problem`).
+    in property <int> saves-status;
+    in property <int> saves-count;
+    in property <int> saves-waiting;
+    in property <int> saves-problem;
+    in property <string> saves-detail;
+    // Games, ROMs and emulators; `ready`: the NAS is in use.
+    in property <bool> ready;
+    in property <[NasItemRow]> items;
+    // 0 not loaded, 1 loading, 2 loaded, 3 failed (`items-problem`, detail).
+    in property <int> items-status;
+    in property <int> items-problem;
+    in property <string> items-detail;
+    // Copy of one item: index, direction (0 send, 1 fetch), stage: 0 none, 1 preview running,
+    // 2 waiting for confirmation, 3 copying, 4 done, 5 failed (`copy-problem`), 6 nothing to copy.
+    in property <int> copy-item: -1;
+    in property <int> copy-direction;
+    in property <int> copy-stage;
+    in property <int> copy-files;
+    in property <int> copy-kb;
+    in property <float> copy-progress;
+    in property <int> copy-problem;
+    in property <string> copy-detail;
+    out property <string> pick-key: @tr("Choose the SSH private key");
+    callback shown();
+    callback save();
+    callback test();
+    callback forget-password();
+    callback browse-key();
+    callback sync-now();
+    callback fetch-all();
+    callback keep-local(int);
+    callback take-remote(int);
+    callback refresh-items();
+    callback copy(int /* item */, int /* 0 send, 1 fetch */);
+    callback confirm-copy();
+    callback cancel-copy();
+    // Events of the NAS thread are queued: Rust processes them.
+    callback pump();
+}
+
+export global NasTexts {
+    public pure function problem(code: int, detail: string) -> string {
+        if code == 1 { return @tr("The NAS does not answer: is it on and on the network? Check the address."); }
+        if code == 2 { return @tr("The NAS refused the login. Check the user and the password (or the SSH key), and that this user may use SFTP or rsync (Synology: user → Applications)."); }
+        if code == 3 { return @tr("The NAS identity changed since the last connection. If you did not reinstall it, someone may be impersonating it. Otherwise remove its line from ~/.ssh/known_hosts."); }
+        if code == 4 { return @tr("This protocol is turned off on the NAS (Synology: Control Panel → File Services → SFTP in the FTP tab, or rsync)."); }
+        if code == 5 { return @tr("Not enough space (on the NAS or on this PC)."); }
+        if code == 6 { return @tr("A file of this PC could not be read or written: {}", detail); }
+        if code == 8 { return @tr("The NAS is not set up: fill in and save the connection first."); }
+        if code == 9 { return @tr("The NAS user may not write in this folder: check the folder's name and give this user the right to read and write. ({})", detail); }
+        @tr("It failed: {}", detail)
+    }
+
+    public pure function size(kb: int) -> string {
+        if kb < 1024 { return @tr("{} KB", kb); }
+        if kb < 1024 * 1024 { return @tr("{} MB", round(kb * 10 / 1024) / 10); }
+        @tr("{} GB", round(kb * 10 / 1024 / 1024) / 10)
+    }
+
+    public pure function kind(code: int) -> string {
+        if code == 0 { return @tr("Store-less game"); }
+        if code == 1 { return @tr("ROMs"); }
+        if code == 2 { return @tr("Emulator profiles"); }
+        @tr("BIOS")
+    }
+
+    public pure function place(code: int) -> string {
+        if code == 0 { return @tr("On this PC and on the NAS"); }
+        if code == 1 { return @tr("Only on this PC"); }
+        @tr("Only on the NAS")
+    }
+}
+
+export component Status inherits Text {
+    in property <bool> good;
+    in property <bool> bad;
+    color: root.bad ? Theme.danger : root.good ? Theme.success : Theme.text-muted;
+    font-size: Theme.size-body;
+    wrap: word-wrap;
+    vertical-alignment: center;
+}

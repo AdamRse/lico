@@ -90,6 +90,7 @@ impl SettingsStore for ConfigSettings {
         let nas = config::load_or_init(&self.file).config.nas;
         NasSettings {
             enabled: nas.enabled,
+            backend: nas.protocol().to_owned(),
             host: nas.host.clone(),
             port: nas.port,
             user: config::Nas::text(&nas.user).map(str::to_owned),
@@ -109,6 +110,7 @@ impl SettingsStore for ConfigSettings {
             "nas",
             &[
                 ("enabled", EditValue::Bool(s.enabled)),
+                ("backend", EditValue::Str(s.backend.clone())),
                 ("host", EditValue::Str(s.host.clone())),
                 ("port", port),
                 ("user", text(&s.user)),
@@ -282,8 +284,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(store.nas().path, "lico");
+        assert_eq!(store.nas().backend, "sftp");
         let wanted = NasSettings {
             enabled: true,
+            backend: "rsync".into(),
             host: "nas_famille".into(),
             port: None,
             user: None,

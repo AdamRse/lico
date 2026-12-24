@@ -1,15 +1,17 @@
 //! `FolderRemote`: `RemoteStorage` on a folder of this PC (a NAS share mounted by the system, or a
-//! temporary folder in tests). Copies a file when its size or modification time differ, keeps the
-//! time, skips symbolic links. Remote paths, relative or absolute, always stay inside `base`.
+//! temporary folder in tests). Same rules as the other backends (`local`). Remote paths, relative or absolute, always stay inside `base`.
 
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use lico_core::model::FileStamp;
 use lico_core::services::{
     RemoteEntry, RemoteError, RemoteProblem, RemoteResult, RemoteStorage, TransferOptions,
     TransferProgress, TransferReport,
 };
+
+use crate::local::{local_err, skipped, stamps, to_copy};
 
 /// A folder used as the remote side.
 #[derive(Debug, Clone)]
@@ -17,73 +19,23 @@ pub struct FolderRemote {
     pub base: PathBuf,
 }
 
-fn local_err(path: &Path, err: io::Error) -> RemoteError {
-    let problem = if err.raw_os_error() == Some(28) {
-        RemoteProblem::NoSpace
-    } else {
-        RemoteProblem::Local
-    };
-    RemoteError::new(problem, format!("{}: {err}", path.display()))
-}
-
-/// Files under `dir` (relative path, size), symbolic links skipped.
-fn files(dir: &Path, prefix: &Path, out: &mut Vec<(PathBuf, u64)>) -> io::Result<()> {
-    for entry in fs::read_dir(dir)? {
-        let entry = entry?;
-        let kind = entry.file_type()?;
-        let rel = prefix.join(entry.file_name());
-        if kind.is_dir() {
-            files(&entry.path(), &rel, out)?;
-        } else if kind.is_file() {
-            out.push((rel, entry.metadata()?.len()));
-        }
-    }
-    Ok(())
-}
-
-/// Whether `to` already holds the same file as `from` (size and modification time).
-fn same(from: &fs::Metadata, to: &Path) -> bool {
-    let Ok(to) = fs::metadata(to) else {
-        return false;
-    };
-    from.len() == to.len() && from.modified().ok() == to.modified().ok()
-}
-
-/// Copies the content of `from` into `to`, only changed files.
+/// Copies the content of `from` into `to`: files missing or older there.
 fn copy_tree(
     from: &Path,
     to: &Path,
     options: TransferOptions,
     progress: &mut dyn FnMut(TransferProgress),
 ) -> RemoteResult<TransferReport> {
-    let mut list = Vec::new();
-    files(from, Path::new(""), &mut list).map_err(|e| local_err(from, e))?;
-    let mut todo = Vec::new();
-    for (rel, size) in list {
-        let source = from.join(&rel);
-        let meta = fs::metadata(&source).map_err(|e| local_err(&source, e))?;
-        if !same(&meta, &to.join(&rel)) {
-            todo.push((rel, size, meta));
-        }
-    }
-    let total: u64 = todo.iter().map(|(_, size, _)| size).sum();
+    let source = stamps(from).map_err(|e| local_err(from, &e))?;
+    let there = stamps(to).map_err(|e| local_err(to, &e))?;
+    let todo = to_copy(source, &there);
+    let total: u64 = todo.iter().map(|f| f.size).sum();
     let mut report = TransferReport::default();
-    for (rel, size, meta) in todo {
+    for file in todo {
         report.files += 1;
-        report.bytes += size;
+        report.bytes += file.size;
         if !options.dry_run {
-            let target = to.join(&rel);
-            if let Some(parent) = target.parent() {
-                fs::create_dir_all(parent).map_err(|e| local_err(parent, e))?;
-            }
-            fs::copy(from.join(&rel), &target).map_err(|e| local_err(&target, e))?;
-            if let Ok(time) = meta.modified() {
-                let file = fs::File::options()
-                    .write(true)
-                    .open(&target)
-                    .map_err(|e| local_err(&target, e))?;
-                file.set_modified(time).map_err(|e| local_err(&target, e))?;
-            }
+            copy_file(&from.join(&file.path), &to.join(&file.path))?;
         }
         let percent = (report.bytes * 100).checked_div(total).unwrap_or(100);
         progress(TransferProgress {
@@ -94,7 +46,32 @@ fn copy_tree(
     Ok(report)
 }
 
+/// Copies one file with its date, creating its folder.
+fn copy_file(from: &Path, to: &Path) -> RemoteResult<()> {
+    if let Some(parent) = to.parent() {
+        fs::create_dir_all(parent).map_err(|e| local_err(parent, &e))?;
+    }
+    fs::copy(from, to)
+        .and_then(|_| fs::metadata(from)?.modified())
+        .and_then(|time| fs::File::options().write(true).open(to)?.set_modified(time))
+        .map_err(|e| local_err(to, &e))
+}
+
 impl FolderRemote {
+    fn mounted(&self) -> RemoteResult<()> {
+        if self.base.is_dir() {
+            Ok(())
+        } else {
+            Err(RemoteError::new(
+                RemoteProblem::Unreachable,
+                format!(
+                    "{} is not a folder (share not mounted?)",
+                    self.base.display()
+                ),
+            ))
+        }
+    }
+
     /// Remote path inside `base` (absolute paths too: never outside the share; `~/` = base).
     fn path(&self, remote: &Path) -> PathBuf {
         let inside: PathBuf = remote
@@ -111,18 +88,14 @@ impl RemoteStorage for FolderRemote {
         "folder"
     }
 
-    fn check(&self) -> RemoteResult<()> {
-        if self.base.is_dir() {
-            Ok(())
-        } else {
-            Err(RemoteError::new(
-                RemoteProblem::Unreachable,
-                format!(
-                    "{} is not a folder (share not mounted?)",
-                    self.base.display()
-                ),
-            ))
-        }
+    fn check(&self, remote: &Path) -> RemoteResult<()> {
+        self.mounted()?;
+        let dir = self.path(remote);
+        let file = dir.join(".lico-test");
+        fs::create_dir_all(&dir)
+            .and_then(|()| fs::write(&file, ""))
+            .and_then(|()| fs::remove_file(&file))
+            .map_err(|e| RemoteError::new(RemoteProblem::Denied, format!("{}: {e}", dir.display())))
     }
 
     fn push(
@@ -132,7 +105,7 @@ impl RemoteStorage for FolderRemote {
         options: TransferOptions,
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<TransferReport> {
-        self.check()?;
+        self.mounted()?;
         if !local.is_dir() {
             return Err(RemoteError::new(
                 RemoteProblem::Local,
@@ -149,7 +122,7 @@ impl RemoteStorage for FolderRemote {
         options: TransferOptions,
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<TransferReport> {
-        self.check()?;
+        self.mounted()?;
         let from = self.path(remote);
         if !from.is_dir() {
             return Ok(TransferReport::default());
@@ -157,36 +130,59 @@ impl RemoteStorage for FolderRemote {
         copy_tree(&from, local, options, progress)
     }
 
+    fn pull_file(
+        &self,
+        remote: &Path,
+        local: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<()> {
+        self.mounted()?;
+        copy_file(&self.path(remote), local)?;
+        progress(TransferProgress {
+            bytes: fs::metadata(local).map_or(0, |m| m.len()),
+            percent: 100,
+        });
+        Ok(())
+    }
+
+    fn tree(&self, remote: &Path) -> RemoteResult<Vec<FileStamp>> {
+        self.mounted()?;
+        let dir = self.path(remote);
+        stamps(&dir).map_err(|e| local_err(&dir, &e))
+    }
+
     fn list(&self, remote: &Path) -> RemoteResult<Vec<RemoteEntry>> {
-        self.check()?;
+        self.mounted()?;
         let dir = self.path(remote);
         let entries = match fs::read_dir(&dir) {
             Ok(entries) => entries,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(e) => return Err(local_err(&dir, e)),
+            Err(e) => return Err(local_err(&dir, &e)),
         };
         let mut out = Vec::new();
         for entry in entries {
-            let entry = entry.map_err(|e| local_err(&dir, e))?;
-            let meta = entry.metadata().map_err(|e| local_err(&entry.path(), e))?;
+            let entry = entry.map_err(|e| local_err(&dir, &e))?;
+            let meta = entry.metadata().map_err(|e| local_err(&entry.path(), &e))?;
             out.push(RemoteEntry {
                 name: entry.file_name().to_string_lossy().into_owned(),
                 is_dir: meta.is_dir(),
                 size: meta.len(),
+                modified: meta.modified().map_err(|e| local_err(&dir, &e))?,
             });
         }
+        out.retain(|e| !skipped(&e.name));
         out.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(out)
     }
 
     fn delete(&self, files: &[PathBuf]) -> RemoteResult<()> {
-        self.check()?;
+        self.mounted()?;
         for file in files {
             let path = self.path(file);
             match fs::remove_file(&path) {
                 Ok(()) => {}
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-                Err(e) => return Err(local_err(&path, e)),
+                Err(e) => return Err(local_err(&path, &e)),
             }
         }
         Ok(())
@@ -277,7 +273,7 @@ mod tests {
             base: "/no/such/share".into(),
         };
         assert_eq!(
-            remote.check().unwrap_err().problem,
+            remote.check(Path::new("lico")).unwrap_err().problem,
             RemoteProblem::Unreachable
         );
     }

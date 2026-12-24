@@ -1,0 +1,103 @@
+// NAS section, "Games, ROMs and emulators" panel: what can be copied to or from the NAS on demand
+// (preview of what would be copied, confirmation, progress).
+
+import { Theme, BodyText, MutedText, Panel, ActionButton, ButtonKind } from "@lico-ui";
+import { NasPage, NasTexts, Status } from "nas-page.slint";
+
+component CopyLine inherits VerticalLayout {
+    in property <int> index;
+    spacing: Theme.space-2;
+    if NasPage.copy-stage == 1: Status { text: @tr("Looking at what would be copied…"); }
+    if NasPage.copy-stage == 2: HorizontalLayout {
+        spacing: Theme.space-3;
+        Status {
+            horizontal-stretch: 1;
+            text: NasPage.copy-direction == 0
+                ? @tr("{} files ({}) will be copied to the NAS.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb))
+                : @tr("{} files ({}) will be copied to this PC; files with the same name are replaced.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb));
+        }
+        ActionButton { text: @tr("Copy"); horizontal-stretch: 0; clicked => { NasPage.confirm-copy(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.cancel-copy(); } }
+    }
+    if NasPage.copy-stage == 3: VerticalLayout {
+        spacing: Theme.space-1;
+        Status { text: @tr("Copying… {}%", round(NasPage.copy-progress * 100)); }
+        Rectangle {
+            height: Theme.space-2;
+            border-radius: self.height / 2;
+            background: Theme.surface-2;
+            Rectangle {
+                x: 0;
+                width: parent.width * clamp(NasPage.copy-progress, 0, 1);
+                border-radius: parent.border-radius;
+                background: Theme.accent-gradient;
+            }
+        }
+    }
+    if NasPage.copy-stage == 4: Status { good: true; text: @tr("Copied."); }
+    if NasPage.copy-stage == 6: Status { text: @tr("Nothing to copy: already the same."); }
+    if NasPage.copy-stage == 5: Status { bad: true; text: NasTexts.problem(NasPage.copy-problem, NasPage.copy-detail); }
+}
+
+export component LibraryPanel inherits Panel {
+    title: @tr("Games, ROMs and emulators");
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("Copied only when you ask. Nothing is ever deleted on the other side: a copy adds new files and replaces changed ones.");
+    }
+    if !NasPage.ready: BodyText {
+        wrap: word-wrap;
+        text: @tr("Fill in the connection above (and save) to use this.");
+    }
+    if NasPage.ready: HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: @tr("Refresh the list");
+            kind: ButtonKind.secondary;
+            enabled: NasPage.available && !NasPage.busy;
+            clicked => { NasPage.refresh-items(); }
+        }
+    }
+    if NasPage.ready && NasPage.items-status == 1: Status { text: @tr("Reading the NAS…"); }
+    if NasPage.ready && NasPage.items-status == 3: Status {
+        bad: true;
+        text: NasTexts.problem(NasPage.items-problem, NasPage.items-detail);
+    }
+    if NasPage.ready && NasPage.items-status == 2: VerticalLayout {
+        spacing: Theme.space-3;
+        for item[i] in NasPage.items: VerticalLayout {
+            spacing: Theme.space-1;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    BodyText {
+                        text: item.kind == 2 ? NasTexts.kind(item.kind) : item.name;
+                        overflow: elide;
+                    }
+                    MutedText {
+                        text: (item.kind == 2 ? "" : NasTexts.kind(item.kind) + "  ·  ")
+                            + NasTexts.place(item.place)
+                            + (item.local != "" ? "  ·  " + item.local : "");
+                        overflow: elide;
+                    }
+                }
+                ActionButton {
+                    text: @tr("Send");
+                    kind: ButtonKind.secondary;
+                    horizontal-stretch: 0;
+                    enabled: item.place != 2 && !NasPage.busy && (NasPage.copy-stage == 0 || NasPage.copy-stage >= 4);
+                    clicked => { NasPage.copy(i, 0); }
+                }
+                ActionButton {
+                    text: @tr("Fetch");
+                    kind: ButtonKind.secondary;
+                    horizontal-stretch: 0;
+                    enabled: item.place != 1 && !NasPage.busy && (NasPage.copy-stage == 0 || NasPage.copy-stage >= 4);
+                    clicked => { NasPage.copy(i, 1); }
+                }
+            }
+            if NasPage.copy-item == i && NasPage.copy-stage != 0: CopyLine { index: i; }
+        }
+    }
+}

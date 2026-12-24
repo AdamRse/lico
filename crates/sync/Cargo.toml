@@ -1,6 +1,6 @@
 [package]
 name = "sync"
-description = "lico: RemoteStorage implementations (rsync over SSH first) for saves, games, emulators and ROMs."
+description = "lico: RemoteStorage implementations (SFTP, rsync over SSH, mounted folder) for saves, games, emulators and ROMs."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

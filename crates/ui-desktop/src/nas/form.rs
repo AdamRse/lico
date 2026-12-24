@@ -11,10 +11,15 @@ use crate::settings::NasSettings;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NasForm {
     pub enabled: bool,
+    pub backend: String,
     pub host: String,
     pub port: String,
     pub user: String,
+    /// Log in with a key, not a password.
+    pub use_key: bool,
     pub ssh_key: String,
+    /// A password is stored or typed.
+    pub has_password: bool,
     pub path: String,
     pub games_dir: String,
 }
@@ -24,6 +29,7 @@ pub struct NasForm {
 pub enum NasFormError {
     NoHost,
     BadPort,
+    NoPassword,
 }
 
 fn optional(text: &str) -> Option<String> {
@@ -31,13 +37,17 @@ fn optional(text: &str) -> Option<String> {
 }
 
 impl NasForm {
-    pub fn from_settings(s: &NasSettings) -> Self {
+    pub fn from_settings(s: &NasSettings, has_password: bool) -> Self {
         Self {
             enabled: s.enabled,
+            backend: s.backend.clone(),
             host: s.host.clone(),
             port: s.port.map(|p| p.to_string()).unwrap_or_default(),
             user: s.user.clone().unwrap_or_default(),
             ssh_key: s.ssh_key.clone().unwrap_or_default(),
+            // A NAS used without a password works with a key, maybe one of the usual ones.
+            use_key: !has_password && !s.host.is_empty(),
+            has_password,
             path: s.path.clone(),
             games_dir: s.games_dir.clone(),
         }
@@ -57,16 +67,45 @@ impl NasForm {
                     .ok_or(NasFormError::BadPort)?,
             ),
         };
+        // A mounted folder has no login.
+        let logs_in = protocol_code(&self.backend) != OTHER;
+        if self.enabled && logs_in && !self.use_key && !self.has_password {
+            return Err(NasFormError::NoPassword);
+        }
         Ok(NasSettings {
             enabled: self.enabled,
+            backend: self.backend.clone(),
             host: host.to_owned(),
             port,
             user: optional(&self.user),
-            ssh_key: optional(&self.ssh_key),
+            ssh_key: optional(&self.ssh_key).filter(|_| self.use_key),
             path: self.path.trim().to_owned(),
             games_dir: self.games_dir.trim().to_owned(),
         })
     }
+}
+
+/// Protocols of the form, by UI code.
+const PROTOCOLS: [&str; 2] = ["sftp", "rsync"];
+/// UI code of a backend set by hand in `config.toml`.
+const OTHER: i32 = 2;
+
+/// UI code of a protocol: 0 SFTP, 1 rsync, 2 another one.
+pub fn protocol_code(backend: &str) -> i32 {
+    match PROTOCOLS.iter().position(|p| *p == backend) {
+        Some(0) => 0,
+        Some(_) => 1,
+        None => OTHER,
+    }
+}
+
+/// The protocol chosen in the form; `current` = the one set, kept if it is another one.
+pub fn protocol(code: i32, current: &str) -> String {
+    usize::try_from(code)
+        .ok()
+        .and_then(|i| PROTOCOLS.get(i))
+        .map_or(current, |p| p)
+        .to_owned()
 }
 
 /// One game in the conflicts or errors list.
@@ -113,7 +152,7 @@ pub fn summary(states: &[GameSync], title: impl Fn(&GameId) -> Option<String>) -
 }
 
 /// UI code of a problem: 1 unreachable, 2 login, 3 host key, 4 no rsync, 5 no space,
-/// 6 local file, 7 other (detail), 8 not set up.
+/// 6 local file, 7 other (detail), 8 not set up, 9 writing refused.
 pub fn problem_code(problem: RemoteProblem) -> i32 {
     match problem {
         RemoteProblem::Unreachable => 1,
@@ -124,6 +163,7 @@ pub fn problem_code(problem: RemoteProblem) -> i32 {
         RemoteProblem::Local => 6,
         RemoteProblem::Failed => 7,
         RemoteProblem::NotConfigured => 8,
+        RemoteProblem::Denied => 9,
     }
 }
 
@@ -154,6 +194,7 @@ mod tests {
     fn form_round_trips_and_checks_host_and_port() {
         let settings = NasSettings {
             enabled: true,
+            backend: "rsync".into(),
             host: "din".into(),
             port: Some(6032),
             user: Some("adam".into()),
@@ -161,13 +202,20 @@ mod tests {
             path: "/lico".into(),
             games_dir: "~/Games".into(),
         };
-        let mut form = NasForm::from_settings(&settings);
+        let mut form = NasForm::from_settings(&settings, true);
         assert_eq!(form.port, "6032");
         assert_eq!(form.to_settings(), Ok(settings.clone()));
         form.user = "  ".into();
         form.port = String::new();
         let s = form.to_settings().unwrap();
         assert_eq!((s.user, s.port), (None, None));
+        form.has_password = false;
+        assert_eq!(form.to_settings(), Err(NasFormError::NoPassword));
+        form.ssh_key = "~/.ssh/k".into();
+        form.use_key = true;
+        assert_eq!(form.to_settings().unwrap().ssh_key.unwrap(), "~/.ssh/k");
+        assert!(NasForm::from_settings(&settings, false).use_key);
+        assert!(!NasForm::from_settings(&NasSettings::default(), false).use_key);
         form.port = "70000".into();
         assert_eq!(form.to_settings(), Err(NasFormError::BadPort));
         form.port = "0".into();
@@ -177,6 +225,14 @@ mod tests {
         assert_eq!(form.to_settings(), Err(NasFormError::NoHost));
         form.enabled = false;
         assert!(form.to_settings().is_ok(), "no host needed while off");
+    }
+
+    #[test]
+    fn protocols_round_trip_and_others_are_kept() {
+        for backend in ["sftp", "rsync", "folder"] {
+            assert_eq!(protocol(protocol_code(backend), backend), backend);
+        }
+        assert_eq!(protocol(0, "folder"), "sftp");
     }
 
     #[test]

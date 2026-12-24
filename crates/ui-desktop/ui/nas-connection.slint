@@ -1,0 +1,131 @@
+// NAS section, "Connection" panel: advice to prepare the NAS, protocol, address, login (password
+// or SSH key), lico's folder there, and the connection test.
+
+import { Theme, BodyText, MutedText, Panel, TextField, Choice, ActionButton, ButtonKind, CheckBox } from "@lico-ui";
+import { FormRow, HintedRow } from "common.slint";
+import { NasPage, NasTexts, Status } from "nas-page.slint";
+
+// How to prepare the NAS: shown until a NAS is set, then on demand.
+component Advice inherits VerticalLayout {
+    property <bool> open: NasPage.host == "";
+    spacing: Theme.space-2;
+    HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: root.open ? @tr("Hide the advice") : @tr("How to prepare the NAS");
+            kind: ButtonKind.secondary;
+            clicked => { root.open = !root.open; }
+        }
+    }
+    if root.open: VerticalLayout {
+        spacing: Theme.space-2;
+        BodyText {
+            wrap: word-wrap;
+            text: @tr("Best: a NAS account made for lico, which can only open lico's folder. Whatever happens to this PC, the rest of the NAS stays out of reach.");
+        }
+        for step in [
+            @tr("1. On the NAS, create a shared folder named lico."),
+            @tr("2. Create a user named lico, not an administrator, with a password of its own. Give it the right to read and write in the lico folder, and no access to the others."),
+            @tr("3. Turn on SFTP (Synology: Control Panel → File Services → FTP → SFTP) and allow it for this user (Applications)."),
+            @tr("4. Fill in the address, user and password below, then test the connection. lico creates its folders by itself."),
+        ]: MutedText { text: step; wrap: word-wrap; }
+    }
+}
+
+export component ConnectionPanel inherits Panel {
+    title: @tr("Connection");
+    CheckBox {
+        text: @tr("Use a NAS");
+        checked <=> NasPage.enabled;
+    }
+    Advice { }
+    HintedRow {
+        label: @tr("Protocol");
+        hint: NasPage.protocol == 1
+            ? @tr("Sends only the changed part of big files. Many NAS only allow it to administrators.")
+            : @tr("Works on nearly every NAS, even with an account limited to one folder.");
+        Choice {
+            options: NasPage.protocol == 2 ? ["SFTP", "rsync", @tr("Other (config.toml)")] : ["SFTP", "rsync"];
+            index <=> NasPage.protocol;
+        }
+    }
+    FormRow {
+        label: @tr("Address");
+        TextField { text <=> NasPage.host; placeholder: @tr("Name, IP address or alias from ~/.ssh/config (e.g. din)"); }
+    }
+    FormRow {
+        label: @tr("Port");
+        TextField { text <=> NasPage.port; placeholder: @tr("Empty: usual SSH port or the one of ~/.ssh/config"); }
+    }
+    FormRow {
+        label: @tr("User");
+        TextField { text <=> NasPage.user; placeholder: @tr("Empty: same as on this PC or from ~/.ssh/config"); }
+    }
+    FormRow {
+        label: @tr("Login");
+        Choice {
+            options: [@tr("Password"), @tr("SSH key")];
+            index <=> NasPage.login;
+        }
+    }
+    if NasPage.login == 0: HintedRow {
+        label: @tr("Password");
+        hint: @tr("Kept encrypted on this PC.");
+        TextField {
+            secret: true;
+            text <=> NasPage.password;
+            placeholder: NasPage.has-password ? @tr("Saved. Type a new one to replace it") : @tr("Password of this user");
+        }
+        if NasPage.has-password: ActionButton { text: @tr("Forget"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.forget-password(); } }
+    }
+    if NasPage.login == 1: HintedRow {
+        label: @tr("SSH key");
+        hint: @tr("The NAS must know the public key (the .pub file) for this user.");
+        TextField { text <=> NasPage.ssh-key; placeholder: @tr("Empty: your usual SSH keys"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.browse-key(); } }
+    }
+    HintedRow {
+        label: @tr("lico's folder on the NAS");
+        hint: @tr("Saves, games, ROMs and emulators all go there. If you change it, the saves are sent again to the new folder; nothing is moved nor deleted in the old one.")
+            + " " + (NasPage.protocol == 1
+                ? @tr("Synology: /volume1/lico for a shared folder named lico.")
+                : @tr("Synology: /lico for a shared folder named lico."));
+        TextField { text <=> NasPage.path; placeholder: "lico"; }
+    }
+    HintedRow {
+        label: @tr("Games folder on this PC");
+        hint: @tr("Store-less games you get back from the NAS are put there.");
+        TextField { text <=> NasPage.games-dir; placeholder: "~/Games"; }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        alignment: start;
+        ActionButton {
+            text: @tr("Save");
+            clicked => { NasPage.save(); }
+        }
+        ActionButton {
+            text: @tr("Save and test the connection");
+            kind: ButtonKind.secondary;
+            enabled: NasPage.available && NasPage.test-status != 1;
+            clicked => { NasPage.test(); }
+        }
+    }
+    if NasPage.form-status != 0: Status {
+        good: NasPage.form-status == 1;
+        bad: NasPage.form-status != 1;
+        text: NasPage.form-status == 1 ? @tr("Saved.")
+            : NasPage.form-status == 2 ? @tr("Fill in the NAS address.")
+            : NasPage.form-status == 3 ? @tr("The port is a number between 1 and 65535 (or empty).")
+            : NasPage.form-status == 6 ? @tr("Type the password of the NAS user (or choose the SSH key login).")
+            : NasPage.form-status == 5 ? @tr("No file dialog available: {}", NasPage.form-detail)
+            : @tr("Could not save: {}", NasPage.form-detail);
+    }
+    if NasPage.test-status != 0: Status {
+        good: NasPage.test-status == 2;
+        bad: NasPage.test-status == 3;
+        text: NasPage.test-status == 1 ? @tr("Connecting…")
+            : NasPage.test-status == 2 ? @tr("Connection works.")
+            : NasTexts.problem(NasPage.test-problem, NasPage.test-detail);
+    }
+}

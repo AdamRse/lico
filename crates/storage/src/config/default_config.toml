@@ -96,11 +96,12 @@ enabled = true
 # profiles_dir = "~/.config/lico/emulators"
 
 [nas]
-# NAS reached with rsync over SSH, with a key or a password (typed in the desktop window, kept
+# NAS reached with SFTP, or rsync over SSH, with a key or a password (typed in the desktop window, kept
 # encrypted elsewhere). `host` may be an alias of
 # ~/.ssh/config: then port, user and key can stay unset.
 enabled = false
-backend = "rsync"
+# "sftp", "rsync", or "folder" (then `host` is the folder where the share is mounted).
+backend = "sftp"
 host = ""
 # port = 22
 # user = "me"

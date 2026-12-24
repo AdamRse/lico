@@ -1,4 +1,4 @@
-//! NAS wiring: the remote storage chosen by `[nas] backend` (rsync over SSH, or a mounted
+//! NAS wiring: the remote storage chosen by `[nas] backend` (SFTP, rsync over SSH, or a mounted
 //! folder) and the NAS thread, whose services are rebuilt from `config.toml` for each job so
 //! settings saved in the desktop apply at once. Not started in demo.
 //! Must not hold business logic: it only assembles `sync`, `saves` and `storage`.
@@ -12,7 +12,7 @@ use storage::config::Nas;
 use storage::secrets::NAS_PASSWORD;
 use storage::{Database, Secrets};
 use sync::{
-    FolderRemote, LibrarySync, NasSetup, NasWorker, RsyncRemote, RsyncSettings, SaveSync,
+    FolderRemote, LibrarySync, NasSetup, NasWorker, RsyncRemote, SaveSync, SftpRemote, SshSettings,
     SystemRunner,
 };
 
@@ -29,23 +29,28 @@ fn remote(
     home: Option<&Path>,
     secrets: &Secrets,
     exe: Option<&Path>,
+    scratch: &Path,
 ) -> Option<Arc<dyn RemoteStorage>> {
     let expand = |p: &str| lico_core::model::text::expand_home(p, home);
-    match cfg.backend.trim() {
-        "rsync" => {
-            let mut settings = RsyncSettings::new(cfg.host.trim());
+    match cfg.protocol() {
+        protocol @ ("sftp" | "rsync") => {
+            let mut settings = SshSettings::new(cfg.host.trim());
             settings.port = cfg.port;
             settings.user = Nas::text(&cfg.user).map(str::to_owned);
             settings.key = Nas::text(&cfg.ssh_key).map(expand);
             settings.timeout = Duration::from_secs(cfg.timeout_secs);
-            let mut runner = SystemRunner::default();
+            let mut env = Vec::new();
             if let Some(exe) = exe.filter(|_| secrets.has(NAS_PASSWORD)) {
                 settings.password = true;
-                runner.env = askpass::env(exe, secrets);
+                env = askpass::env(exe, secrets);
+            }
+            if protocol == "sftp" {
+                return Some(Arc::new(SftpRemote::new(settings, env)));
             }
             Some(Arc::new(RsyncRemote {
                 settings,
-                runner: Arc::new(runner),
+                runner: Arc::new(SystemRunner { env }),
+                scratch: scratch.join("rsync"),
             }))
         }
         // `host` is the folder where the share is mounted.
@@ -55,7 +60,7 @@ fn remote(
         other => {
             tracing::warn!(
                 backend = other,
-                "unknown NAS backend (expected rsync or folder)"
+                "unknown NAS backend (expected sftp, rsync or folder)"
             );
             None
         }
@@ -96,7 +101,7 @@ pub fn start(startup: &Startup, saves: Arc<dyn SaveManager>) -> Option<Arc<NasWo
         if !cfg.enabled {
             return None;
         }
-        let remote = remote(&cfg, home.as_deref(), &secrets, exe.as_deref())?;
+        let remote = remote(&cfg, home.as_deref(), &secrets, exe.as_deref(), &scratch)?;
         let expand = |p: &str| lico_core::model::text::expand_home(p, home.as_deref());
         let root = PathBuf::from(cfg.folder());
         let library = LibrarySync {

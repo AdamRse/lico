@@ -306,10 +306,14 @@ fn nas_form_is_checked_saved_and_tested() {
     assert_eq!(page.get_form_status(), 2, "a host is required");
     page.set_host("nas".into());
     page.invoke_test();
+    assert_eq!(page.get_form_status(), 6, "a password is required");
+    page.set_login(1);
+    page.invoke_test();
     assert_eq!(*d.nas.0.lock().unwrap(), [NasJob::Check]);
     assert_eq!(*d.settings.saved.borrow(), ["nas"]);
     assert!(!page.get_has_password());
 
+    page.set_login(0);
     page.set_password(" pass ".into());
     page.invoke_save();
     let stored = || d.settings.nas_password.borrow().clone();

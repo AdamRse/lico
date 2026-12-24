@@ -24,3 +24,12 @@ User choices: one PC (the NAS is a backup and a store, no multi-PC merge), saves
 - `[nas] path` (default `lico`) replaces `saves_path` and `library_path` of 0.9: a dedicated NAS account can be limited to that folder, and there is one thing to set. Layout: `saves/`, `games/`, `roms/<console>/`, `emulators/{apps,bios,profiles}/`.
 - Former settings are still read (`Nas::folder`): the library folder wins over the parent of `saves`, because saves can be sent again from the PC and games may exist only on the NAS.
 - Changing the folder or the NAS (internal setting `nas_target`) marks every save as waiting, so all are sent to the new place. Nothing is moved nor deleted in the old one: it may be on another NAS, and lico never removes what it did not replace.
+
+## D073 — SFTP by default, rsync without a shell (2026-12-24, user request)
+- Goal: a NAS account made for lico, not an administrator, limited to one folder. Such accounts often have no shell, so D041's `ssh mkdir` / `rm` could not work. SFTP is the default; rsync stays a choice (it sends only the changed part of a file).
+- **SFTP** = own client of protocol v3 (`sync/src/sftp`, ~700 lines) over the system's `ssh -s <host> sftp`: same login options and askpass as rsync, exact dates, one connection per job, 64 blocks of 32 KB asked ahead. Rejected: the `sftp` program (its listings round dates to the minute or the day), `russh`/`openssh-sftp-client` (tokio), `ssh2` (C library).
+- Files are written in `.lico-partial/<hash of name, size, date>`, dated, then renamed: what is in place is whole, an interrupted file goes on (2 MB before its end), leftovers of other versions are removed.
+- **rsync** only ever runs `rsync --server` on the NAS: folders are made by sending empty ones, files deleted with `--delete` limited to the names included.
+- **No copy replaces a newer file by an older one**, whatever the backend (`--update`; `local::to_copy`). Dates less than 2 s apart are equal, then the size decides.
+- The connection test writes and removes a file in lico's folder: a login that works but may not write is the usual mistake with a limited account (`RemoteProblem::Denied`).
+- Same contract test for every backend (`sync/tests/common`), also run by hand on real servers (`real_nas.rs`).

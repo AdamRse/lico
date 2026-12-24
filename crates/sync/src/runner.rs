@@ -1,6 +1,6 @@
 //! `CommandRunner`: runs an external tool (rsync, ssh) and streams its output lines, so the
 //! rsync backend is unit-tested with a scripted runner. `SystemRunner` runs real processes in
-//! the C locale (stable messages to parse). Must not know about rsync's arguments.
+//! the C locale and UTC (stable messages and dates to parse). Must not know about rsync's arguments.
 
 use std::io::{self, Read};
 use std::process::{Command, Stdio};
@@ -51,6 +51,7 @@ impl CommandRunner for SystemRunner {
             .args(args)
             .envs(self.env.iter().map(|(name, value)| (name, value)))
             .env("LC_ALL", "C")
+            .env("TZ", "UTC")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

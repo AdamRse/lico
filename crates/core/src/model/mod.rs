@@ -5,6 +5,7 @@
 
 pub mod date;
 pub mod emulator;
+pub mod file_stamp;
 mod filter;
 mod game;
 pub mod gamepad;
@@ -25,6 +26,7 @@ mod tag;
 pub mod text;
 
 pub use emulator::{EmulatorProfile, Installed, ProfileCommand, ROM_PLACEHOLDERS};
+pub use file_stamp::{Age, Comparison, FileStamp, age};
 pub use filter::{SmartFilter, SortOrder};
 pub use game::{Game, GameId, SourceId};
 pub use gamepad::{GamepadSupport, PlayWith};

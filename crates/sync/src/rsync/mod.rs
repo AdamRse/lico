@@ -1,122 +1,62 @@
-//! `RsyncRemote`: `RemoteStorage` with rsync over SSH (key, or password given by the runner's
-//! askpass program), host/port/user/key from config or `~/.ssh/config`. Transfers are differential, resumable
-//! (`--partial-dir`), report progress and give up after `timeout` without an answer. Remote
-//! folders are created with `mkdir -p`, files deleted with `rm -f` (paths quoted for the shell).
-//! Commands go through `CommandRunner` so everything here is unit-tested.
+//! `RsyncRemote`: `RemoteStorage` with rsync over SSH. Transfers are differential, resumable
+//! (`--partial-dir`), report progress and give up after a time limit. Only rsync itself is run
+//! on the NAS, never a shell command: a NAS may accept rsync from an account without a shell
+//! (D073). So folders are made and files deleted with rsync too.
 
 mod parse;
 
-use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
+use lico_core::model::FileStamp;
 use lico_core::services::{
     RemoteEntry, RemoteError, RemoteProblem, RemoteResult, RemoteStorage, TransferOptions,
     TransferProgress, TransferReport,
 };
 
+use crate::explain;
+use crate::local::{PARTIAL_DIR, SKIPPED, local_err, skipped};
 use crate::runner::{CommandOutput, CommandRunner};
-pub use parse::sh_quote;
+use crate::ssh::{SshSettings, remote_path, sh_quote};
 
-/// Folder (inside each destination folder) where rsync keeps interrupted files.
-pub const PARTIAL_DIR: &str = ".lico-partial";
-
-/// Files deleted per `rm` command (keeps the command line short).
+/// Files deleted per command (keeps the command line short).
 const DELETE_BATCH: usize = 100;
 
-/// How to reach the NAS.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RsyncSettings {
-    /// Host name, address or `~/.ssh/config` alias.
-    pub host: String,
-    pub port: Option<u16>,
-    pub user: Option<String>,
-    /// Private key file.
-    pub key: Option<PathBuf>,
-    /// Log in with a password: ssh asks the program named by `SSH_ASKPASS`, which the runner
-    /// must set. Never the password itself here: arguments are visible to other users.
-    pub password: bool,
-    /// Without any answer for this long, a connection or transfer is given up.
-    pub timeout: Duration,
-    /// rsync program.
-    pub rsync: String,
-    /// ssh program.
-    pub ssh: String,
+/// File written then removed by the connection test.
+const TEST_FILE: &str = ".lico-test";
+
+/// rsync over SSH.
+pub struct RsyncRemote {
+    pub settings: SshSettings,
+    pub runner: Arc<dyn CommandRunner>,
+    /// Empty folders and small files to send are prepared there.
+    pub scratch: PathBuf,
 }
 
-impl RsyncSettings {
-    /// Settings for `host` with the default programs and time limit.
-    pub fn new(host: impl Into<String>) -> Self {
-        Self {
-            host: host.into(),
-            port: None,
-            user: None,
-            key: None,
-            password: false,
-            timeout: Duration::from_secs(15),
-            rsync: "rsync".into(),
-            ssh: "ssh".into(),
-        }
-    }
+/// Local folder as rsync's "content of" source/destination.
+fn local_spec(path: &Path) -> String {
+    format!("{}/", path.to_string_lossy().trim_end_matches('/'))
+}
 
-    fn timeout_secs(&self) -> u64 {
-        self.timeout.as_secs().max(1)
+/// `name` as an rsync filter matching only it, at the top of the folder.
+fn exactly(name: &str) -> String {
+    let mut pattern = String::from("/");
+    for c in name.chars() {
+        if matches!(c, '*' | '?' | '[' | '\\') {
+            pattern.push('\\');
+        }
+        pattern.push(c);
     }
+    pattern
+}
 
-    /// Options given to ssh, for direct commands and inside rsync's `-e`.
-    fn ssh_options(&self) -> Vec<String> {
-        let secs = self.timeout_secs();
-        let mut args: Vec<String> = [
-            "-o",
-            // First connection to a NAS: remember its key; a changed key is still refused.
-            "StrictHostKeyChecking=accept-new",
-        ]
-        .map(String::from)
-        .into();
-        let login: &[&str] = match (self.password, &self.key) {
-            // Never hangs on a question.
-            (false, _) => &["BatchMode=yes"],
-            // One try: a NAS blocks the PC after a few refused logins. The usual keys are not
-            // offered first for the same reason, only one chosen by the user.
-            (true, None) => &[
-                "NumberOfPasswordPrompts=1",
-                "PreferredAuthentications=keyboard-interactive,password",
-            ],
-            (true, Some(_)) => &[
-                "NumberOfPasswordPrompts=1",
-                "IdentitiesOnly=yes",
-                "PreferredAuthentications=publickey,keyboard-interactive,password",
-            ],
-        };
-        for option in login {
-            args.push("-o".into());
-            args.push((*option).into());
-        }
-        args.push("-o".into());
-        args.push(format!("ConnectTimeout={secs}"));
-        args.push("-o".into());
-        args.push(format!("ServerAliveInterval={}", secs.div_ceil(3).max(1)));
-        args.push("-o".into());
-        args.push("ServerAliveCountMax=3".into());
-        if let Some(port) = self.port {
-            args.push("-p".into());
-            args.push(port.to_string());
-        }
-        if let Some(key) = &self.key {
-            args.push("-i".into());
-            args.push(key.to_string_lossy().into_owned());
-        }
-        if let Some(user) = &self.user {
-            args.push("-l".into());
-            args.push(user.clone());
-        }
-        args
-    }
-
+impl RsyncRemote {
     /// rsync's `-e` value: ssh and its options, quoted where needed (rsync splits on spaces).
     fn rsh(&self) -> String {
-        std::iter::once(self.ssh.clone())
-            .chain(self.ssh_options())
+        std::iter::once(self.settings.ssh.clone())
+            .chain(self.settings.options())
             .map(|a| {
                 if a.contains(|c: char| c.is_whitespace() || c == '\'' || c == '"') {
                     sh_quote(&a)
@@ -128,82 +68,63 @@ impl RsyncSettings {
             .join(" ")
     }
 
-    /// `host:path/` for rsync (IPv6 addresses in brackets).
-    fn remote_spec(&self, path: &Path) -> String {
-        let host = if self.host.contains(':') {
-            format!("[{}]", self.host)
+    /// `host:path` for rsync (IPv6 addresses in brackets).
+    fn file_spec(&self, path: &Path) -> String {
+        let host = &self.settings.host;
+        let path = remote_path(path);
+        if host.contains(':') {
+            format!("[{host}]:{path}")
         } else {
-            self.host.clone()
-        };
-        format!("{host}:{}/", remote_path(path))
+            format!("{host}:{path}")
+        }
     }
-}
 
-/// Remote path as text: `~/x` and `~` are relative to the home (where ssh starts anyway).
-fn remote_path(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    let text = text.trim_end_matches('/');
-    match text.strip_prefix("~/") {
-        Some(rest) => rest.to_owned(),
-        None if text == "~" || text.is_empty() => ".".to_owned(),
-        None => text.to_owned(),
+    /// `host:path/`: the content of a folder.
+    fn folder_spec(&self, path: &Path) -> String {
+        format!("{}/", self.file_spec(path).trim_end_matches('/'))
     }
-}
 
-/// Local folder as rsync's "content of" source/destination.
-fn local_spec(path: &Path) -> String {
-    format!("{}/", path.to_string_lossy().trim_end_matches('/'))
-}
-
-/// rsync over SSH.
-pub struct RsyncRemote {
-    pub settings: RsyncSettings,
-    pub runner: Arc<dyn CommandRunner>,
-}
-
-impl RsyncRemote {
-    fn run(
-        &self,
-        program: &str,
-        args: Vec<String>,
-        line: &mut dyn FnMut(&str),
-    ) -> RemoteResult<CommandOutput> {
-        tracing::debug!(program, ?args, "NAS command");
+    /// Runs rsync with `args` after the connection options.
+    fn rsync(&self, args: Vec<String>, line: &mut dyn FnMut(&str)) -> RemoteResult<CommandOutput> {
+        let mut all = vec![
+            "--no-human-readable".to_owned(),
+            // Names as they are, not escaped.
+            "--8-bit-output".into(),
+            format!("--timeout={}", self.settings.timeout_secs()),
+            "-e".into(),
+            self.rsh(),
+        ];
+        all.extend(args);
+        tracing::debug!(args = ?all, "rsync");
         self.runner
-            .run(program, &args, line)
-            .map_err(|e| RemoteError::new(RemoteProblem::NoTool, format!("{program}: {e}")))
+            .run("rsync", &all, line)
+            .map_err(|e| RemoteError::new(RemoteProblem::NoTool, format!("rsync: {e}")))
     }
 
     fn failure(out: &CommandOutput) -> RemoteError {
         let err = RemoteError::new(
-            parse::problem(out.code, &out.stderr),
-            parse::detail(&out.stderr),
+            explain::problem(out.code, &out.stderr),
+            explain::detail(&out.stderr),
         );
-        tracing::debug!(code = ?out.code, %err, "NAS command failed");
+        tracing::debug!(code = ?out.code, %err, "rsync failed");
         err
     }
 
-    /// Runs `command` (a shell command line) on the NAS.
-    fn ssh(&self, command: String) -> RemoteResult<CommandOutput> {
-        let s = &self.settings;
-        let mut args = s.ssh_options();
-        args.push(s.host.clone());
-        args.push(command);
-        let out = self.run(&s.ssh, args, &mut |_| {})?;
-        if out.success() {
-            Ok(out)
-        } else {
-            Err(Self::failure(&out))
-        }
+    /// Whether the command failed only because the folder does not exist.
+    fn missing(out: &CommandOutput) -> bool {
+        !out.success()
+            && parse::is_missing(&out.stderr)
+            && explain::problem(out.code, &out.stderr) == RemoteProblem::Failed
     }
 
-    /// Common rsync options of a transfer.
-    fn transfer_args(&self, options: TransferOptions) -> Vec<String> {
-        let s = &self.settings;
+    /// Common options of a transfer.
+    fn transfer_args(options: TransferOptions) -> Vec<String> {
         let mut args: Vec<String> = [
             // Recursive, links, permissions (game executables), times; no owner/group (NAS).
             "-rlpt",
-            "--no-human-readable",
+            // Never replaces a newer file; dates one second apart are the same.
+            "--update",
+            "--modify-window=1",
             "--info=progress2",
             // Whole list first: the percentage is of the whole transfer.
             "--no-inc-recursive",
@@ -212,9 +133,7 @@ impl RsyncRemote {
         .map(String::from)
         .into();
         args.push(format!("--partial-dir={PARTIAL_DIR}"));
-        args.push(format!("--timeout={}", s.timeout_secs()));
-        args.push("-e".into());
-        args.push(s.rsh());
+        args.extend(SKIPPED.map(|name| format!("--exclude={name}/")));
         if options.dry_run {
             args.push("--dry-run".into());
         }
@@ -228,14 +147,78 @@ impl RsyncRemote {
         to: String,
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<CommandOutput> {
-        args.push(from);
-        args.push(to);
-        let rsync = self.settings.rsync.clone();
-        self.run(&rsync, args, &mut |line| {
+        args.extend([from, to]);
+        self.rsync(args, &mut |line| {
             if let Some(p) = parse::progress(line) {
                 progress(p);
             }
         })
+    }
+
+    /// Listing of a folder; `None` when it does not exist.
+    fn listing(&self, folder: &Path, recursive: bool) -> RemoteResult<Option<Vec<RemoteEntry>>> {
+        let mut args = vec!["--list-only".to_owned()];
+        if recursive {
+            args.push("-r".into());
+        }
+        args.extend(SKIPPED.map(|name| format!("--exclude={name}/")));
+        args.push(self.folder_spec(folder));
+        let out = self.rsync(args, &mut |_| {})?;
+        if out.success() {
+            Ok(Some(parse::listing(&out.stdout)))
+        } else if Self::missing(&out) {
+            Ok(None)
+        } else {
+            Err(Self::failure(&out))
+        }
+    }
+
+    /// An empty folder of the scratch folder.
+    fn empty(&self, name: &str) -> RemoteResult<PathBuf> {
+        let dir = self.scratch.join(name);
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).map_err(|e| local_err(&dir, &e))?;
+        Ok(dir)
+    }
+
+    /// Creates folder `remote` and its missing parents, by sending empty folders to the
+    /// deepest one that exists.
+    fn make_dirs(&self, remote: &Path) -> RemoteResult<()> {
+        let path = PathBuf::from(remote_path(remote));
+        let mut base = path.clone();
+        let mut missing: Vec<_> = Vec::new();
+        while self.listing(&base, false)?.is_none() {
+            let Some(name) = base.file_name().map(ToOwned::to_owned) else {
+                break;
+            };
+            missing.push(name);
+            base.pop();
+            if !base.components().any(|c| matches!(c, Component::Normal(_))) {
+                break;
+            }
+        }
+        if missing.is_empty() {
+            return Ok(());
+        }
+        let skeleton = self.empty("new-folders")?;
+        let new: PathBuf = missing.iter().rev().collect();
+        let dir = skeleton.join(new);
+        fs::create_dir_all(&dir).map_err(|e| local_err(&dir, &e))?;
+        self.simple(vec![
+            "-r".into(),
+            local_spec(&skeleton),
+            self.folder_spec(&base),
+        ])
+    }
+
+    /// Runs a command whose output does not matter.
+    fn simple(&self, args: Vec<String>) -> RemoteResult<()> {
+        let out = self.rsync(args, &mut |_| {})?;
+        if out.success() {
+            Ok(())
+        } else {
+            Err(Self::failure(&out))
+        }
     }
 }
 
@@ -244,13 +227,17 @@ impl RemoteStorage for RsyncRemote {
         "rsync"
     }
 
-    fn check(&self) -> RemoteResult<()> {
-        let out = self.ssh("rsync --version".into())?;
-        if out.stdout.contains("rsync") {
-            Ok(())
-        } else {
-            Err(RemoteError::new(RemoteProblem::NoTool, out.stdout.trim()))
-        }
+    fn check(&self, remote: &Path) -> RemoteResult<()> {
+        self.make_dirs(remote)?;
+        let dir = self.empty("test")?;
+        let file = dir.join(TEST_FILE);
+        fs::write(&file, "").map_err(|e| local_err(&file, &e))?;
+        self.simple(vec![
+            "-r".into(),
+            local_spec(&dir),
+            self.folder_spec(remote),
+        ])?;
+        self.delete(&[remote.join(TEST_FILE)])
     }
 
     fn push(
@@ -266,16 +253,27 @@ impl RemoteStorage for RsyncRemote {
                 format!("{} is not a folder", local.display()),
             ));
         }
-        self.ssh(format!("mkdir -p -- {}", sh_quote(&remote_path(remote))))?;
-        let args = self.transfer_args(options);
+        // rsync creates the last folder by itself, and nothing in a dry run.
+        if !options.dry_run
+            && let Some(parent) = remote.parent().filter(|p| p.file_name().is_some())
+        {
+            self.make_dirs(parent)?;
+        }
         let out = self.transfer(
-            args,
+            Self::transfer_args(options),
             local_spec(local),
-            self.settings.remote_spec(remote),
+            self.folder_spec(remote),
             progress,
         )?;
         if out.success() {
             Ok(parse::stats(&out.stdout))
+        } else if options.dry_run && Self::missing(&out) {
+            // Its parent does not exist yet either: everything would be sent.
+            let files = crate::local::stamps(local).map_err(|e| local_err(local, &e))?;
+            Ok(TransferReport {
+                files: files.len() as u64,
+                bytes: files.iter().map(|f| f.size).sum(),
+            })
         } else {
             Err(Self::failure(&out))
         }
@@ -289,58 +287,101 @@ impl RemoteStorage for RsyncRemote {
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<TransferReport> {
         if !options.dry_run {
-            std::fs::create_dir_all(local).map_err(|e| {
-                RemoteError::new(RemoteProblem::Local, format!("{}: {e}", local.display()))
-            })?;
+            fs::create_dir_all(local).map_err(|e| local_err(local, &e))?;
         }
-        let args = self.transfer_args(options);
         let out = self.transfer(
-            args,
-            self.settings.remote_spec(remote),
+            Self::transfer_args(options),
+            self.folder_spec(remote),
             local_spec(local),
             progress,
         )?;
         if out.success() {
             Ok(parse::stats(&out.stdout))
-        } else if parse::is_missing(&out.stderr)
-            && parse::problem(out.code, &out.stderr) == RemoteProblem::Failed
-        {
+        } else if Self::missing(&out) {
             // Nothing on the NAS yet.
             Ok(TransferReport::default())
         } else {
-            Err(Self::failure(&out))
+            Err(Self::fetching(&out))
         }
+    }
+
+    fn pull_file(
+        &self,
+        remote: &Path,
+        local: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<()> {
+        if let Some(dir) = local.parent() {
+            fs::create_dir_all(dir).map_err(|e| local_err(dir, &e))?;
+        }
+        let mut args = Self::transfer_args(TransferOptions::default());
+        args.retain(|a| a != "--update");
+        let to = local.to_string_lossy().into_owned();
+        let out = self.transfer(args, self.file_spec(remote), to, progress)?;
+        if out.success() {
+            Ok(())
+        } else {
+            Err(Self::fetching(&out))
+        }
+    }
+
+    fn tree(&self, remote: &Path) -> RemoteResult<Vec<FileStamp>> {
+        let entries = self.listing(remote, true)?.unwrap_or_default();
+        Ok(entries
+            .into_iter()
+            .filter(|e| !e.is_dir)
+            .map(|e| FileStamp {
+                path: e.name.into(),
+                size: e.size,
+                modified: e.modified,
+            })
+            .collect())
     }
 
     fn list(&self, remote: &Path) -> RemoteResult<Vec<RemoteEntry>> {
-        let s = &self.settings;
-        let args = vec![
-            "--list-only".into(),
-            "--no-human-readable".into(),
-            format!("--timeout={}", s.timeout_secs()),
-            "-e".into(),
-            s.rsh(),
-            s.remote_spec(remote),
-        ];
-        let rsync = s.rsync.clone();
-        let out = self.run(&rsync, args, &mut |_| {})?;
-        if out.success() {
-            Ok(parse::listing(&out.stdout))
-        } else if parse::is_missing(&out.stderr)
-            && parse::problem(out.code, &out.stderr) == RemoteProblem::Failed
-        {
-            Ok(Vec::new())
-        } else {
-            Err(Self::failure(&out))
-        }
+        let mut entries = self.listing(remote, false)?.unwrap_or_default();
+        entries.retain(|e| !skipped(&e.name));
+        Ok(entries)
     }
 
     fn delete(&self, files: &[PathBuf]) -> RemoteResult<()> {
-        for batch in files.chunks(DELETE_BATCH) {
-            let quoted: Vec<String> = batch.iter().map(|f| sh_quote(&remote_path(f))).collect();
-            self.ssh(format!("rm -f -- {}", quoted.join(" ")))?;
+        if files.is_empty() {
+            return Ok(());
+        }
+        let mut folders: BTreeMap<&Path, Vec<String>> = BTreeMap::new();
+        for file in files {
+            if let (Some(dir), Some(name)) = (file.parent(), file.file_name()) {
+                let name = exactly(&name.to_string_lossy());
+                folders.entry(dir).or_default().push(name);
+            }
+        }
+        let nothing = self.empty("nothing")?;
+        for (dir, names) in folders {
+            for batch in names.chunks(DELETE_BATCH) {
+                // rsync removes what the (empty) source lacks, but only among the files
+                // included: everything else is excluded, so protected.
+                let mut args = vec!["-r".to_owned(), "--delete".into()];
+                args.extend(batch.iter().map(|name| format!("--include={name}")));
+                args.push("--exclude=*".into());
+                args.extend([local_spec(&nothing), self.folder_spec(dir)]);
+                match self.simple(args) {
+                    Err(err) if !parse::is_missing(&err.detail) => return Err(err),
+                    _ => {}
+                }
+            }
         }
         Ok(())
+    }
+}
+
+impl RsyncRemote {
+    /// The error of a copy to this PC: here, "permission denied" may be about a local file.
+    fn fetching(out: &CommandOutput) -> RemoteError {
+        let mut err = Self::failure(out);
+        if err.problem == RemoteProblem::Denied && out.stderr.contains("[receiver]") {
+            err.problem = RemoteProblem::Local;
+        }
+        err
     }
 }
 

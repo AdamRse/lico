@@ -103,7 +103,7 @@ fn game(saves: &SaveSync, id: &GameId) -> RemoteResult<Game> {
 fn do_job(setup: &NasSetup, job: NasJob, send: &dyn Fn(NasEvent)) {
     let saves = &setup.saves;
     match job {
-        NasJob::Check => send(NasEvent::Checked(saves.remote.check())),
+        NasJob::Check => send(NasEvent::Checked(saves.remote.check(&setup.library.root))),
         NasJob::SyncGame(id) => {
             if let Ok(game) = game(saves, &id) {
                 send(NasEvent::State(saves.mark_pending(&id)));
@@ -165,7 +165,7 @@ fn sync_waiting(saves: &SaveSync, send: &dyn Fn(NasEvent)) {
         });
         return;
     }
-    if let Err(err) = saves.remote.check() {
+    if let Err(err) = saves.remote.check(&saves.root) {
         tracing::info!(%err, waiting = waiting.len(), "NAS not reachable: saves wait");
         send(NasEvent::Synced {
             sent: 0,

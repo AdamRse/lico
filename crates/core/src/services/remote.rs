@@ -1,8 +1,11 @@
-//! `RemoteStorage`: copies folders to/from the NAS (rsync over SSH first, mounted folder, later
-//! SMB/rclone). Remote paths are relative to the backend's base (the SSH user's home) or
+//! `RemoteStorage`: copies folders to/from the NAS (SFTP, rsync over SSH, mounted folder).
+//! A copy never replaces a file by an older one. Remote paths are relative to the backend's base (the SSH user's home) or
 //! absolute. Errors say what went wrong in a way the UI can explain (`RemoteProblem`).
 
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use crate::model::FileStamp;
 
 /// What a transfer did (or would do, in a dry run).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -35,6 +38,7 @@ pub struct RemoteEntry {
     pub name: String,
     pub is_dir: bool,
     pub size: u64,
+    pub modified: SystemTime,
 }
 
 /// Why a remote operation failed, for the user.
@@ -46,8 +50,10 @@ pub enum RemoteProblem {
     Login,
     /// The NAS identity changed since the last connection (possible impostor).
     HostKey,
-    /// The NAS has no rsync (or it is disabled).
+    /// The NAS has no SFTP or rsync service (or it is disabled).
     NoTool,
+    /// The NAS user may not write in lico's folder.
+    Denied,
     /// The NAS or this PC is full.
     NoSpace,
     /// A local file or folder could not be read or written.
@@ -89,10 +95,10 @@ pub type RemoteResult<T> = Result<T, RemoteError>;
 pub trait RemoteStorage: Send + Sync {
     /// Short name for logs and settings (e.g. `rsync`).
     fn name(&self) -> &str;
-    /// Connects and checks the remote side can receive files.
-    fn check(&self) -> RemoteResult<()>;
+    /// Connects and checks that files can be written in folder `remote` (created if missing).
+    fn check(&self, remote: &Path) -> RemoteResult<()>;
     /// Copies the content of folder `local` into folder `remote` (created if missing), only
-    /// what changed. Files only on the remote side are kept.
+    /// what changed. Files only on the remote side, or newer there, are kept.
     fn push(
         &self,
         local: &Path,
@@ -101,7 +107,7 @@ pub trait RemoteStorage: Send + Sync {
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<TransferReport>;
     /// Copies the content of folder `remote` into folder `local` (created if missing), only
-    /// what changed. Files only on this PC are kept.
+    /// what changed. Files only on this PC, or newer here, are kept.
     fn pull(
         &self,
         remote: &Path,
@@ -109,6 +115,15 @@ pub trait RemoteStorage: Send + Sync {
         options: TransferOptions,
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<TransferReport>;
+    /// Copies the remote file `remote` to the file `local`, replacing it.
+    fn pull_file(
+        &self,
+        remote: &Path,
+        local: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<()>;
+    /// Every file under folder `remote`, sub-folders included; a missing folder is empty.
+    fn tree(&self, remote: &Path) -> RemoteResult<Vec<FileStamp>>;
     /// Entries of remote folder `remote` (not recursive); a missing folder is empty.
     fn list(&self, remote: &Path) -> RemoteResult<Vec<RemoteEntry>>;
     /// Deletes remote files (missing ones are ignored).

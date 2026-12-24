@@ -25,6 +25,8 @@ pub struct ApiKeys {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NasSettings {
     pub enabled: bool,
+    /// Protocol (`sftp`, `rsync`; `folder` for a mounted share).
+    pub backend: String,
     pub host: String,
     pub port: Option<u16>,
     pub user: Option<String>,

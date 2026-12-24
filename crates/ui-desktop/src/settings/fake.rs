@@ -39,7 +39,10 @@ impl SettingsStore for Settings {
         Err("read only".into())
     }
     fn nas(&self) -> NasSettings {
-        NasSettings::default()
+        NasSettings {
+            backend: "sftp".into(),
+            ..NasSettings::default()
+        }
     }
     fn set_nas(&self, _: &NasSettings) -> Result<(), String> {
         self.saved.borrow_mut().push("nas");

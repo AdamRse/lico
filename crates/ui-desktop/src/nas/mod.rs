@@ -117,14 +117,17 @@ impl NasSection {
     /// Fills the section from the settings and the stored states.
     fn shown(&mut self, ui: &DesktopWindow) {
         let page = ui.global::<NasPage>();
-        let form = NasForm::from_settings(&self.services.settings.nas());
+        let settings = &self.services.settings;
+        let form = NasForm::from_settings(&settings.nas(), settings.has_nas_password());
+        page.set_protocol(form::protocol_code(&form.backend));
+        page.set_login(i32::from(form.use_key));
         page.set_enabled(form.enabled);
         page.set_host(text(&form.host));
         page.set_port(text(&form.port));
         page.set_user(text(&form.user));
         page.set_ssh_key(text(&form.ssh_key));
         page.set_password(text(""));
-        page.set_has_password(self.services.settings.has_nas_password());
+        page.set_has_password(form.has_password);
         page.set_path(text(&form.path));
         page.set_games_dir(text(&form.games_dir));
         page.set_form_status(0);
@@ -135,9 +138,13 @@ impl NasSection {
         }
     }
 
-    fn read_form(ui: &DesktopWindow) -> NasForm {
+    fn read_form(&self, ui: &DesktopWindow) -> NasForm {
         let page = ui.global::<NasPage>();
+        let store = &self.services.settings;
         NasForm {
+            backend: form::protocol(page.get_protocol(), &store.nas().backend),
+            use_key: page.get_login() == 1,
+            has_password: store.has_nas_password() || !page.get_password().is_empty(),
             enabled: page.get_enabled(),
             host: page.get_host().into(),
             port: page.get_port().into(),
@@ -151,7 +158,7 @@ impl NasSection {
     /// Saves the form; `true` when saved.
     fn save(&mut self, ui: &DesktopWindow) -> bool {
         let page = ui.global::<NasPage>();
-        let settings = match Self::read_form(ui).to_settings() {
+        let settings = match self.read_form(ui).to_settings() {
             Ok(s) => s,
             Err(NasFormError::NoHost) => {
                 page.set_form_status(2);
@@ -161,10 +168,17 @@ impl NasSection {
                 page.set_form_status(3);
                 return false;
             }
+            Err(NasFormError::NoPassword) => {
+                page.set_form_status(6);
+                return false;
+            }
         };
         let store = &self.services.settings;
         let password = page.get_password();
         let saved = store.set_nas(&settings).and_then(|()| {
+            if page.get_login() == 1 {
+                return store.set_nas_password(None);
+            }
             // Empty = the stored one is kept.
             if password.is_empty() {
                 return Ok(());

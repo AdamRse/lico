@@ -10,12 +10,15 @@ use super::Section;
 /// lico's folder on the NAS when none is set (relative = where the NAS user lands).
 pub const DEFAULT_NAS_PATH: &str = "lico";
 
+/// Works with an account limited to one folder, which rsync often refuses (D073).
+const DEFAULT_PROTOCOL: &str = "sftp";
+
 /// `[nas]`: remote backup target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Nas {
     pub enabled: bool,
-    /// Backend id (`rsync` for now).
+    /// Backend id: `sftp`, `rsync` or `folder` (`host` = where the share is mounted).
     pub backend: String,
     /// Host name, address or `~/.ssh/config` alias.
     pub host: String,
@@ -48,7 +51,7 @@ impl Default for Nas {
     fn default() -> Self {
         Self {
             enabled: false,
-            backend: "rsync".into(),
+            backend: DEFAULT_PROTOCOL.into(),
             host: String::new(),
             port: None,
             user: None,
@@ -64,6 +67,15 @@ impl Default for Nas {
 }
 
 impl Nas {
+    /// Backend to use. Every config written by 0.9 says `rsync`, even without a NAS: it only
+    /// counts once a host is set.
+    pub fn protocol(&self) -> &str {
+        match self.host.trim() {
+            "" => DEFAULT_PROTOCOL,
+            _ => self.backend.trim(),
+        }
+    }
+
     /// lico's folder on the NAS. A config of 0.9 had two: the one of games and ROMs is kept
     /// (saves can be sent again, those may exist only there), else the parent of `saves`.
     pub fn folder(&self) -> &str {
@@ -133,6 +145,14 @@ mod tests {
         nas.timeout_secs = 15;
         nas.keep_versions = 0;
         assert!(nas.validate().is_err());
+    }
+
+    #[test]
+    fn protocol_of_an_unused_config_is_the_default() {
+        let protocol = |text: &str| toml::from_str::<Nas>(text).unwrap().protocol().to_owned();
+        assert_eq!(protocol("backend = \"rsync\"\nhost = \"\""), "sftp");
+        assert_eq!(protocol("backend = \"rsync\"\nhost = \"din\""), "rsync");
+        assert_eq!(protocol("host = \"din\""), "sftp");
     }
 
     #[test]
