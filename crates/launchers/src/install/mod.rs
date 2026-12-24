@@ -1,6 +1,7 @@
 //! Downloaded games installed without a store: `GameInstaller` (implements `GameInstall`) runs one
-//! installation at a time on a thread. `files` finds what to install from the chosen file, `job`
-//! runs GOG's offline installers, `archive` unpacks archives, `follow` and `watch` follow the
+//! installation at a time on a thread. `files` and `program` find what the chosen file is, `job`
+//! runs GOG's offline installers, `archive` unpacks archives, `setup` runs other installers,
+//! `replace` puts aside the files of a game installed again, `follow` and `watch` follow the
 //! programs run, `info` finds what starts a GOG game. The result is a store-less game, launched
 //! by `native`.
 
@@ -9,6 +10,9 @@ mod files;
 mod follow;
 mod info;
 mod job;
+mod program;
+mod replace;
+mod setup;
 mod watch;
 
 #[cfg(test)]
@@ -19,10 +23,10 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
-use lico_core::model::native::attr;
+use lico_core::model::twin::own_folder;
 use lico_core::services::{
     ArchiveTools, DownloadKind, Found, GameInstall, GameRepository, InstallProblem, InstallRequest,
-    InstallState, ProcessRunner,
+    InstallState, InstallWork, ProcessRunner, SaveManager,
 };
 
 use follow::{Signal, Stop};
@@ -36,6 +40,10 @@ pub struct InstallerParts {
     /// Folder of the default prefixes, the same as `NativeLauncher`'s.
     pub prefixes: PathBuf,
     pub steam_root: Option<PathBuf>,
+    /// Finds the saves of a game installed again; `None` = not known.
+    pub saves: Option<Arc<dyn SaveManager>>,
+    /// The user's home folder, never replaced nor erased.
+    pub home: Option<PathBuf>,
     /// Folder of the installers' logs (`install-<step>.log`).
     pub logs: PathBuf,
     /// Folder where games are installed by default, asked each time.
@@ -80,6 +88,7 @@ impl Shared {
 
 impl GameInstaller {
     pub fn new(parts: InstallerParts) -> Self {
+        replace::recover(&parts);
         Self {
             shared: Arc::new(Shared {
                 parts,
@@ -88,6 +97,11 @@ impl GameInstaller {
             }),
             running: Mutex::default(),
         }
+    }
+
+    #[cfg(test)]
+    fn parts(&self) -> &InstallerParts {
+        &self.shared.parts
     }
 
     /// Stops the installation under way and waits until its files are removed.
@@ -110,16 +124,16 @@ impl GameInstall for GameInstaller {
     fn find(&self, chosen: &Path) -> Result<Found, InstallProblem> {
         let parts = &self.shared.parts;
         let mut found = files::find(chosen, &(parts.games_dir)(), parts.archives.as_ref())?;
-        // The game made from an earlier version of this archive is updated where it is.
         let games = parts.games.games().unwrap_or_default();
+        let is_owned = |dir: &Path| games.iter().any(|g| own_folder(g).as_deref() == Some(dir));
         for package in &mut found.packages {
-            let name = package.installer.file_name().and_then(|n| n.to_str());
-            let known = games
-                .iter()
-                .find(|g| g.installed && g.attribute(attr::NAS_ARCHIVE) == name && name.is_some())
-                .and_then(|g| g.attribute(attr::NAS_FOLDER));
-            if let Some(folder) = known {
-                package.dir = folder.into();
+            // Something else is there: the game goes next to it.
+            let dir = &mut package.dir;
+            if package.kind != DownloadKind::Program && !job::is_free(dir) && !is_owned(dir) {
+                let name = dir.file_name().unwrap_or_default().to_string_lossy();
+                let other = (2..).map(|n| dir.with_file_name(format!("{name} ({n})")));
+                let free = other.into_iter().find(|dir| job::is_free(dir));
+                *dir = free.unwrap_or_else(|| dir.clone());
             }
         }
         Ok(found)
@@ -136,7 +150,11 @@ impl GameInstall for GameInstaller {
             step: 1,
             steps: 1 + request.addons.len(),
             percent: 0,
-            unpacking: request.kind == DownloadKind::Archive,
+            work: match request.kind {
+                DownloadKind::Archive => InstallWork::Unpacking,
+                DownloadKind::Setup => InstallWork::InWindow,
+                DownloadKind::Installers | DownloadKind::Program => InstallWork::Installing,
+            },
         });
         let (signals, received) = mpsc::channel();
         let (shared, sender) = (Arc::clone(&self.shared), signals.clone());

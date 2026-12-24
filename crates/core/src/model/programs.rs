@@ -47,18 +47,21 @@ pub fn letters(name: &str) -> String {
     text::slug(name).replace('-', "")
 }
 
+/// Whether the name of `path` is one of a tool or an installer, not of the game `title`.
+pub fn is_tool(path: &Path, title: &str) -> bool {
+    let (title, text) = (letters(title), path.to_string_lossy().to_lowercase());
+    TOOLS
+        .iter()
+        .any(|tool| text.contains(tool) && !title.contains(tool))
+}
+
 /// The programs that may start `title`, the likeliest first. Tools and installers are only
 /// given when there is nothing else.
 pub fn likely_programs(title: &str, candidates: Vec<Candidate>) -> Vec<PathBuf> {
+    let (tools, mut found): (Vec<_>, Vec<_>) = candidates
+        .into_iter()
+        .partition(|c| is_tool(&c.path, title));
     let title = letters(title);
-    let is_tool = |path: &Path| {
-        let text = path.to_string_lossy().to_lowercase();
-        TOOLS
-            .iter()
-            .any(|tool| text.contains(tool) && !title.contains(tool))
-    };
-    let (tools, mut found): (Vec<_>, Vec<_>) =
-        candidates.into_iter().partition(|c| is_tool(&c.path));
     if found.is_empty() {
         found = tools;
     }

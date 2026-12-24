@@ -1,5 +1,6 @@
 //! Shared by the tests: fake downloads, and `FakeSetup`, a process runner doing what GOG's
-//! installers do with their options and what unpacks archives does (`FakeArchives`).
+//! installers do with their options and what unpacks archives does (`FakeArchives`), and saves
+//! chosen by the test (`FakeSaves`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,10 +8,13 @@ use std::sync::{Arc, Mutex};
 
 use lico_core::CoreResult;
 use lico_core::model::native::attr;
-use lico_core::model::{Game, InstalledGame, LaunchSpec, SourceId};
+use lico_core::model::{
+    Game, GameId, InstalledGame, LaunchSpec, SaveLocation, SaveOrigin, SaveVersion, SnapshotKind,
+    SourceId, VersionReason,
+};
 use lico_core::services::{
     ArchiveGame, ArchiveTools, GameRepository, ProcessRunner, RemoteError, RemoteProblem,
-    RemoteResult, RunningProcess,
+    RemoteResult, RunningProcess, SaveManager,
 };
 use lico_core::testing::{MemoryRepos, RecordingRunner};
 
@@ -53,7 +57,11 @@ pub enum Behaviour {
 pub struct FakeSetup {
     pub rules: Vec<Rule>,
     pub specs: Mutex<Vec<LaunchSpec>>,
+    /// What an installer with a window does, instead of the rules.
+    pub acts: Mutex<Option<Act>>,
 }
+
+pub type Act = Box<dyn Fn(&LaunchSpec) + Send>;
 
 impl FakeSetup {
     /// Installers run so far.
@@ -79,6 +87,10 @@ impl ProcessRunner for FakeSetup {
         self.specs.lock().unwrap().push(spec.clone());
         if spec.program == UNPACK {
             return unpack(spec).spawn(spec);
+        }
+        if let Some(act) = self.acts.lock().unwrap().as_ref() {
+            act(spec);
+            return RecordingRunner::exiting(0).spawn(spec);
         }
         let exe = spec.args.iter().find(|a| a.ends_with(".exe")).unwrap();
         let rule = self.rules.iter().find(|(name, _)| exe.contains(name));
@@ -159,7 +171,9 @@ impl ArchiveTools for FakeArchives {
             let folder = new.folder.to_string_lossy();
             return Err(RemoteError::new(RemoteProblem::NoProgram, folder));
         }
-        let mut game = Game::new(SourceId::NATIVE, new.title, new.title);
+        let known = new.game.and_then(|id| self.0.game(id).unwrap());
+        let mut game = known.unwrap_or_else(|| Game::new(SourceId::NATIVE, new.title, new.title));
+        game.install_dir = Some(new.folder.to_owned());
         game.installed = true;
         for (key, value) in [
             (attr::NAS_FOLDER, new.folder),
@@ -177,5 +191,72 @@ impl ArchiveTools for FakeArchives {
             programs: vec![program],
             chosen: 0,
         })
+    }
+
+    /// Those at the top of the folder.
+    fn programs(&self, folder: &Path, _: &str) -> Vec<PathBuf> {
+        let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+        let names = entries.map(|e| PathBuf::from(e.file_name()));
+        let mut found: Vec<PathBuf> = names
+            .filter(|n| n.extension().is_some_and(|x| x == "exe" || x == "sh"))
+            .collect();
+        found.sort();
+        found
+    }
+}
+
+/// Saves at places chosen by the test, whatever the game.
+#[derive(Default)]
+pub struct FakeSaves {
+    pub places: Mutex<Vec<PathBuf>>,
+    pub erased: Mutex<Vec<i64>>,
+}
+
+impl SaveManager for FakeSaves {
+    fn locations(&self, _: &Game) -> Vec<SaveLocation> {
+        let places = self.places.lock().unwrap();
+        let location = |path: &PathBuf| SaveLocation {
+            path: path.clone(),
+            origin: SaveOrigin::Manifest,
+        };
+        places.iter().map(location).collect()
+    }
+    fn manual_paths(&self, _: &GameId) -> CoreResult<Vec<PathBuf>> {
+        Ok(Vec::new())
+    }
+    fn set_manual_paths(&self, _: &GameId, _: &[PathBuf]) -> CoreResult<()> {
+        Ok(())
+    }
+    /// One version of each game.
+    fn versions(&self, game: &GameId) -> CoreResult<Vec<SaveVersion>> {
+        Ok(vec![SaveVersion {
+            id: 5,
+            game: game.clone(),
+            created_at: std::time::UNIX_EPOCH,
+            reason: VersionReason::Manual,
+            file: "v".into(),
+            size: 1,
+            fingerprint: String::new(),
+            locations: Vec::new(),
+        }])
+    }
+    fn snapshot_now(&self, _: &Game) -> CoreResult<SnapshotKind> {
+        Ok(SnapshotKind::NoSaves)
+    }
+    fn restore(&self, _: &Game, _: &SaveVersion) -> CoreResult<()> {
+        Ok(())
+    }
+    fn delete_version(&self, version: &SaveVersion) -> CoreResult<()> {
+        self.erased.lock().unwrap().push(version.id);
+        Ok(())
+    }
+    fn versions_folder(&self, _: &GameId) -> PathBuf {
+        PathBuf::new()
+    }
+    fn describe_versions(&self, _: &GameId) -> CoreResult<()> {
+        Ok(())
+    }
+    fn import_versions(&self, _: &Game) -> CoreResult<usize> {
+        Ok(0)
     }
 }

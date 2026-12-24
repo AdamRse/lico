@@ -1,5 +1,5 @@
 //! Domain types: games and sources, labels, tags, smart filters and sort orders, launch specs,
-//! play sessions, saves and their NAS state, metadata, gamepad support, screens and sound of the console, store-less (native) game settings, emulator profiles and
+//! play sessions, saves and their NAS state, metadata, gamepad support, screens and sound of the console, store-less (native) game settings, titles guessed from files, games already known, emulator profiles and
 //! ROM scanning rules, GE-Proton build rules, dates, text helpers.
 //! Plain data plus pure business rules; no I/O.
 
@@ -27,6 +27,8 @@ mod save_version;
 pub mod setup;
 mod tag;
 pub mod text;
+pub mod title;
+pub mod twin;
 
 pub use backup::{
     BackupConflict, BackupFile, BackupPlan, ConflictReason, plan_archive, plan_installers,

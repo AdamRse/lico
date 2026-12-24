@@ -1,4 +1,4 @@
-//! Wiring tests of the "Install a game" and "Copy on the NAS" panels, in the window built by
+//! Wiring tests of the "Add a game" and "Copy on the NAS" panels, in the window built by
 //! `shell_tests`.
 
 use lico_core::model::{BackupConflict, ConflictReason, InstalledGame, NativeGame};
@@ -11,22 +11,6 @@ use crate::generated::{BackupPage, InstallPage};
 fn installs_a_game_and_shows_it() {
     let d = desktop();
     let page = d.ui.global::<InstallPage>();
-    page.set_file("/elsewhere/quest.exe".into());
-    page.invoke_look();
-    assert_eq!(
-        (page.get_problem(), page.get_game_options().row_count()),
-        (20, 0)
-    );
-    // The program of a game already installed: goes on in the editor.
-    page.set_open(true);
-    page.invoke_add_program();
-    let library = d.ui.global::<LibraryPage>();
-    assert!(library.get_editing() && !page.get_open());
-    assert_eq!(library.get_command(), "/elsewhere/quest.exe");
-    assert_eq!(library.get_title_text(), "quest");
-    assert_eq!(library.get_runner_index(), 1, "Proton");
-    library.invoke_cancel();
-
     page.set_file("/downloads/setup_quest_one.exe".into());
     page.invoke_look();
     assert_eq!(page.get_problem(), 0);
@@ -35,6 +19,7 @@ fn installs_a_game_and_shows_it() {
     assert!(!page.get_nas(), "no NAS set up");
     assert_eq!(page.get_title_text(), "Quest");
     assert_eq!(page.get_dir(), "/games/Quest");
+    assert_eq!((page.get_known(), page.get_store()), (0, "".into()));
     page.invoke_tick(0, false, page.get_addons());
     page.set_title_text(" My quest ".into());
     page.invoke_install();
@@ -44,6 +29,7 @@ fn installs_a_game_and_shows_it() {
         assert_eq!(requests[0].title, "My quest");
         assert!(requests[0].addons.is_empty(), "unticked");
         assert_eq!(requests[0].runner.name, "Proton");
+        assert!(requests[0].replaces.is_none());
     }
     assert!(d.backup.requests.lock().unwrap().is_empty());
     page.invoke_cancel();
@@ -53,6 +39,7 @@ fn installs_a_game_and_shows_it() {
         .upsert_game(&Game::new(SourceId::NATIVE, "quest", "My quest"))
         .unwrap();
     *d.installer.state.lock().unwrap() = InstallState::Done {
+        game: GameId::new(&SourceId::NATIVE, "quest"),
         title: "My quest".into(),
         failed: vec!["Quest: One".into()],
         programs: None,
@@ -65,6 +52,87 @@ fn installs_a_game_and_shows_it() {
     );
     assert_eq!(d.ui.global::<LibraryPage>().get_games().row_count(), 3);
     assert_eq!(d.lookups.load(Ordering::SeqCst), 1, "looked up once");
+    page.invoke_open_sheet();
+    assert_eq!(d.ui.global::<GameSheet>().get_title(), "My quest");
+}
+
+/// Opens the panel on `file`, with `games` in the library.
+fn opened<'a>(d: &'a Desktop, games: &[Game], file: &str) -> InstallPage<'a> {
+    for game in games {
+        d.repos.upsert_game(game).unwrap();
+    }
+    let page = d.ui.global::<InstallPage>();
+    page.set_file(file.into());
+    page.invoke_opened();
+    page
+}
+
+#[test]
+fn a_game_already_there_is_installed_again_with_its_saves() {
+    let d = desktop();
+    let mut quest = Game::new(SourceId::NATIVE, "mine", "QUEST");
+    quest.install_dir = Some("/other/Quest".into());
+    quest.attributes.insert("gog_id".into(), "1".into());
+    let page = opened(&d, &[quest], "/downloads/setup_quest.exe");
+    assert_eq!((page.get_known(), page.get_left_dir()), (1, "".into()));
+    assert_eq!(page.get_title_text(), "QUEST");
+    assert_eq!(page.get_dir(), "/other/Quest", "where it is");
+    assert!(page.get_keep_saves());
+    page.invoke_install();
+    page.set_keep_saves(false);
+    page.invoke_install();
+    {
+        let requests = d.installer.requests.lock().unwrap();
+        let asked = |i: usize| {
+            let old = requests[i].replaces.as_ref().unwrap();
+            (old.game.to_string(), old.keep_saves)
+        };
+        assert_eq!(asked(0), ("native:mine".into(), true));
+        assert_eq!(asked(1), ("native:mine".into(), false));
+    }
+    page.invoke_look();
+    assert!(
+        page.get_keep_saves(),
+        "kept unless said otherwise each time"
+    );
+}
+
+#[test]
+fn a_ready_game_is_added_and_never_twice() {
+    let d = desktop();
+    let page = opened(&d, &[], "/elsewhere/fern.exe");
+    assert_eq!((page.get_kind(), page.get_known()), (3, 0));
+    assert!(page.get_either() && page.get_can_start());
+    page.invoke_game_changed(0);
+    assert_eq!((page.get_kind(), page.get_dir()), (2, "/games/fern".into()));
+
+    let mut fern = Game::new(SourceId::NATIVE, "fern", "Fern");
+    fern.attributes
+        .insert("command".into(), "/elsewhere/fern.exe".into());
+    opened(&d, &[fern], "/elsewhere/fern.exe");
+    assert_eq!(page.get_known(), 2, "this very file");
+    page.set_file("/new/fern.exe".into());
+    page.invoke_look();
+    assert_eq!(page.get_known(), 3, "the same game, elsewhere");
+    page.set_file("/new/other.exe".into());
+    page.invoke_look();
+    assert_eq!(page.get_known(), 0);
+    page.set_title_text("fern".into());
+    page.invoke_title_edited();
+    assert_eq!(page.get_known(), 3, "told by its name");
+}
+
+#[test]
+fn a_game_of_a_store_is_told_before() {
+    let d = desktop();
+    // Installed by the store since the window was opened: the scanner finds it.
+    let page = opened(&d, &[], "/elsewhere/PORTAL.exe");
+    assert_eq!(page.get_store(), "steam");
+    assert_eq!(page.get_store_title(), "Portal");
+    assert_eq!((page.get_known(), page.get_can_start()), (0, true));
+    page.set_title_text("Another game".into());
+    page.invoke_title_edited();
+    assert_eq!(page.get_store(), "steam", "the file still says so");
 }
 
 /// The panel with `Quest` found, and a NAS.
@@ -156,6 +224,7 @@ fn the_program_of_an_unpacked_game_can_be_changed() {
         .insert("nas_folder".into(), "/games/alba".into());
     d.repos.upsert_game(&game).unwrap();
     *d.installer.state.lock().unwrap() = InstallState::Done {
+        game: game.id.clone(),
         title: "Alba".into(),
         failed: Vec::new(),
         programs: Some(InstalledGame {

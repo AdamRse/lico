@@ -20,7 +20,7 @@ use launchers::{
 };
 use lico_core::model::{DetectedRunner, SourceId};
 use lico_core::services::{
-    GameEvent, Launcher, LibraryScanner, Registry, SystemClock, refresh_library,
+    GameEvent, Launcher, LibraryScanner, Registry, SaveManager, SystemClock, refresh_library,
 };
 
 use crate::startup::Startup;
@@ -103,8 +103,11 @@ fn prefixes_dir(startup: &Startup) -> PathBuf {
     startup.paths.data.join("prefixes")
 }
 
-/// The installer of downloaded games; `None` in demo.
-pub fn game_installer(startup: &Startup) -> Option<Arc<GameInstaller>> {
+/// What adds and installs store-less games; `None` in demo. `saves`: those of games installed again.
+pub fn game_installer(
+    startup: &Startup,
+    saves: Arc<dyn SaveManager>,
+) -> Option<Arc<GameInstaller>> {
     if startup.demo {
         return None;
     }
@@ -125,6 +128,8 @@ pub fn game_installer(startup: &Startup) -> Option<Arc<GameInstaller>> {
         }),
         prefixes: prefixes_dir(startup),
         steam_root: runners::find_steam_root(&steam_roots(startup)),
+        saves: Some(saves),
+        home: startup.paths.home.clone(),
         logs: startup.paths.cache.clone(),
         games_dir: Box::new(games_dir),
     })))

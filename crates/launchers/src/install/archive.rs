@@ -1,20 +1,21 @@
 //! Installing from an archive (`Job::run_archive`): unpacked next to the game's folder, then its
 //! files are moved in place and the game added to the library; or, when it holds GOG's
-//! installers, these are run. How archives are opened is `ArchiveTools`' business.
+//! installers or another one, these are run. How archives are opened is `ArchiveTools`' business.
 
 use std::fs;
 use std::path::Path;
 
 use lico_core::model::native::attr;
-use lico_core::model::{LaunchSpec, SourceId};
+use lico_core::model::{Game, LaunchSpec, NativeGame, RunnerKind};
 use lico_core::services::{
-    ArchiveGame, DownloadKind, InstallProblem, InstallRequest, InstallState, RemoteError,
-    RemoteProblem,
+    ArchiveGame, DownloadKind, InstallProblem, InstallRequest, InstallState, InstallWork,
+    RemoteError, RemoteProblem, edit_game,
 };
 
 use super::files;
 use super::follow::Stop;
 use super::job::{Job, check_folder, is_free};
+use super::program::{self, Nature};
 use super::watch::Meter;
 use crate::builds::tree;
 
@@ -33,18 +34,10 @@ fn problem(err: RemoteError) -> Stop {
 }
 
 impl Job<'_> {
-    pub(super) fn run_archive(&self) -> Result<InstallState, Stop> {
+    pub(super) fn run_archive(&self, base: Option<&Game>) -> Result<InstallState, Stop> {
         let (archive, dir) = (&self.request.installer, &self.request.dir);
         check_folder(dir)?;
-        let known = self.parts.games.games()?;
-        let folder = dir.to_string_lossy();
-        let update = known.iter().any(|g| {
-            g.installed
-                && g.source == SourceId::NATIVE
-                && (g.attribute(attr::NAS_FOLDER) == Some(&folder)
-                    || g.attribute(attr::GOG_ID).is_some() && g.install_dir.as_ref() == Some(dir))
-        });
-        if !update && !is_free(dir) {
+        if !is_free(dir) {
             return Err(InstallProblem::FolderInUse.into());
         }
         let bytes = fs::metadata(archive)
@@ -58,13 +51,10 @@ impl Job<'_> {
             Err(err) => tracing::warn!(%err, "free space unknown"),
         }
         let work = dir.with_file_name(WORK);
-        let result = self.unpack_and_add(archive, &work, bytes);
+        let result = self.unpack_and_add(archive, &work, bytes, base);
         let mut leftovers = vec![&work];
-        let keep = matches!(
-            result,
-            Ok(_) | Err(Stop::Problem(InstallProblem::NoExecutable(_)))
-        );
-        if !update && !keep {
+        let no_program = matches!(result, Err(Stop::Problem(InstallProblem::NoExecutable(_))));
+        if result.is_err() && !(no_program && base.is_none()) {
             leftovers.push(dir);
         }
         for path in leftovers {
@@ -80,6 +70,7 @@ impl Job<'_> {
         archive: &Path,
         work: &Path,
         bytes: u64,
+        base: Option<&Game>,
     ) -> Result<InstallState, Stop> {
         let tools = &self.parts.archives;
         // Left by an installation cut short.
@@ -96,7 +87,7 @@ impl Job<'_> {
                 step: 1,
                 steps: 1,
                 percent: (meter.fraction() * 100.0).clamp(0.0, 99.0) as u8,
-                unpacking: true,
+                work: InstallWork::Unpacking,
             });
             None
         };
@@ -123,7 +114,14 @@ impl Job<'_> {
                 },
                 ..*self
             };
-            return job.run_installers();
+            return job.run_installers(base);
+        }
+        // Another installer, with nothing to play next to it.
+        let programs = tools.programs(&content, &request.title);
+        if let Some(first) = programs.first().map(|p| content.join(p))
+            && program::nature(&first).is_some_and(|n| n != Nature::Game)
+        {
+            return self.run_setup(&first, base);
         }
         let installed = tools
             .add(&ArchiveGame {
@@ -132,10 +130,21 @@ impl Job<'_> {
                 title: &request.title,
                 folder: &request.dir,
                 runner: Some(&request.runner),
+                game: base.map(|g| &g.id),
             })
             .map_err(problem)?;
-        let game = self.parts.games.game(&installed.game)?;
+        let game = edit_game(self.parts.games.as_ref(), &installed.game, |g| {
+            // It may have been another game's files, or another build's.
+            g.attributes.remove(attr::IN_PLACE);
+            let mut native = NativeGame::from_game(g);
+            if native.runner != RunnerKind::Native && request.runner.kind != RunnerKind::Native {
+                native.runner = request.runner.kind;
+                native.runner_path = Some(request.runner.path.to_string_lossy().into_owned());
+                native.apply_to(g);
+            }
+        })?;
         Ok(InstallState::Done {
+            game: installed.game.clone(),
             title: game.map_or_else(|| request.title.clone(), |g| g.title),
             failed: Vec::new(),
             programs: Some(installed),

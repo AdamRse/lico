@@ -12,26 +12,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: crates/ui-desktop/ui/desktop.slint:57
+#: crates/ui-desktop/ui/desktop.slint:59
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/ui-desktop/ui/desktop.slint:59
+#: crates/ui-desktop/ui/desktop.slint:61
 msgid "Emulators"
 msgstr "Émulateurs"
 
-#: crates/ui-desktop/ui/desktop.slint:60 crates/ui-desktop/ui/nas.slint:11
-#: crates/ui-desktop/ui/desktop.slint:60 crates/ui-desktop/ui/nas.slint:11
+#: crates/ui-desktop/ui/desktop.slint:62 crates/ui-desktop/ui/nas.slint:11
+#: crates/ui-desktop/ui/desktop.slint:62 crates/ui-desktop/ui/nas.slint:11
 msgid "Saves"
 msgstr "Sauvegardes"
 
-#: crates/ui-desktop/ui/desktop.slint:61
-#: crates/ui-desktop/ui/desktop.slint:61 crates/ui-desktop/ui/nas.slint:90
+#: crates/ui-desktop/ui/desktop.slint:63
+#: crates/ui-desktop/ui/desktop.slint:63 crates/ui-desktop/ui/nas.slint:90
 msgid "NAS"
 msgstr "NAS"
 
-#: crates/ui-desktop/ui/desktop.slint:63
-#: crates/ui-desktop/ui/desktop.slint:63
+#: crates/ui-desktop/ui/desktop.slint:65
+#: crates/ui-desktop/ui/desktop.slint:65
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -52,11 +52,11 @@ msgstr ""
 "Copier sauvegardes, jeux sans boutique, émulateurs et ROM sur ton NAS et "
 "les garder synchronisés."
 
-#: crates/ui-desktop/ui/library.slint:156
+#: crates/ui-desktop/ui/library.slint:164
 msgid "Library ({})"
 msgstr "Bibliothèque ({})"
 
-#: crates/ui-desktop/ui/library.slint:200
+#: crates/ui-desktop/ui/library.slint:198
 msgid "No games yet."
 msgstr "Aucun jeu pour l'instant."
 
@@ -88,12 +88,12 @@ msgid "Hold for (seconds)"
 msgstr "Durée d'appui (secondes)"
 
 #: crates/ui-desktop/ui/emulators.slint:190
-#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:131
-#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:131
-#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:131
-#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:131
-#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:131
-#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:131
+#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:139
+#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:139
+#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:139
+#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:139
+#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:139
+#: crates/ui-desktop/ui/emulators.slint:190 crates/ui-desktop/ui/library.slint:139
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -112,14 +112,14 @@ msgstr "Choisis au moins deux boutons différents."
 
 #: crates/ui-desktop/ui/emulators.slint:182
 #: crates/ui-desktop/ui/emulators.slint:182
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123 crates/ui-desktop/ui/screens.slint:156
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123 crates/ui-desktop/ui/screens.slint:156
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123 crates/ui-desktop/ui/screens.slint:156
-#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:123 crates/ui-desktop/ui/screens.slint:156
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131 crates/ui-desktop/ui/screens.slint:156
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131 crates/ui-desktop/ui/screens.slint:156
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131 crates/ui-desktop/ui/screens.slint:156
+#: crates/ui-desktop/ui/emulators.slint:182 crates/ui-desktop/ui/library.slint:131 crates/ui-desktop/ui/screens.slint:156
 msgid "Could not save: {}"
 msgstr "Impossible d'enregistrer : {}"
 
@@ -138,8 +138,8 @@ msgstr "Confirmer"
 #: crates/ui-desktop/ui/emulators.slint:98
 #: crates/ui-desktop/ui/emulators.slint:98
 #: crates/ui-desktop/ui/emulators.slint:98 crates/ui-desktop/ui/labels.slint:135
-#: crates/ui-desktop/ui/emulators.slint:98 crates/ui-desktop/ui/labels.slint:135 crates/ui-desktop/ui/library.slint:132
-#: crates/ui-desktop/ui/emulators.slint:98 crates/ui-desktop/ui/labels.slint:135 crates/ui-desktop/ui/library.slint:132 crates/ui-kit/ui/dialog.slint:13
+#: crates/ui-desktop/ui/emulators.slint:98 crates/ui-desktop/ui/labels.slint:135 crates/ui-desktop/ui/library.slint:140
+#: crates/ui-desktop/ui/emulators.slint:98 crates/ui-desktop/ui/labels.slint:135 crates/ui-desktop/ui/library.slint:140 crates/ui-kit/ui/dialog.slint:13
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -156,59 +156,57 @@ msgid "Store-less"
 msgstr "Sans boutique"
 
 #. Runner choice labels and file dialog titles.
-#: crates/ui-desktop/ui/library.slint:58
+#: crates/ui-desktop/ui/library.slint:57
 msgid "Linux (native)"
 msgstr "Linux (natif)"
 
-#: crates/ui-desktop/ui/library.slint:59
+#: crates/ui-desktop/ui/library.slint:58
 msgid "Other Wine (choose the program)"
 msgstr "Autre Wine (choisir le programme)"
 
-#: crates/ui-desktop/ui/library.slint:60
+#: crates/ui-desktop/ui/library.slint:59
 msgid "Other Proton (choose its folder)"
 msgstr "Autre Proton (choisir son dossier)"
 
-#: crates/ui-desktop/ui/library.slint:61
+#: crates/ui-desktop/ui/library.slint:60
 msgid "Choose the game's executable"
 msgstr "Choisir l'exécutable du jeu"
 
-#: crates/ui-desktop/ui/library.slint:62
+#: crates/ui-desktop/ui/library.slint:61
 msgid "Choose the wine program"
 msgstr "Choisir le programme wine"
 
-#: crates/ui-desktop/ui/library.slint:63
+#: crates/ui-desktop/ui/library.slint:62
 msgid "Choose the Proton folder"
 msgstr "Choisir le dossier de Proton"
 
-#: crates/ui-desktop/ui/install.slint:54 crates/ui-desktop/ui/library.slint:64
+#: crates/ui-desktop/ui/install.slint:74 crates/ui-desktop/ui/library.slint:63
 msgid "Choose a folder"
 msgstr "Choisir un dossier"
 
-#: crates/ui-desktop/ui/library.slint:68
-#: crates/ui-desktop/ui/library.slint:68
 msgid "Add a store-less game"
 msgstr "Ajouter un jeu sans boutique"
 
-#: crates/ui-desktop/ui/library.slint:68
+#: crates/ui-desktop/ui/library.slint:104
 msgid "Edit the game"
 msgstr "Modifier le jeu"
 
 #: crates/ui-desktop/ui/emulators.slint:107
 #: crates/ui-desktop/ui/emulators.slint:107 crates/ui-desktop/ui/labels.slint:74
-#: crates/ui-desktop/ui/emulators.slint:107 crates/ui-desktop/ui/labels.slint:74 crates/ui-desktop/ui/library.slint:73
+#: crates/ui-desktop/ui/emulators.slint:107 crates/ui-desktop/ui/labels.slint:74 crates/ui-desktop/ui/library.slint:109
 msgid "Name"
 msgstr "Nom"
 
-#: crates/ui-desktop/ui/install.slint:122
-#: crates/ui-desktop/ui/install.slint:122
+#: crates/ui-desktop/ui/install.slint:232
+#: crates/ui-desktop/ui/install.slint:232
 msgid "Name shown in the library"
 msgstr "Nom affiché dans la bibliothèque"
 
-#: crates/ui-desktop/ui/library.slint:77
+#: crates/ui-desktop/ui/library.slint:113
 msgid "Executable"
 msgstr "Exécutable"
 
-#: crates/ui-desktop/ui/library.slint:78
+#: crates/ui-desktop/ui/library.slint:114
 msgid "/path/to/the/game or C:/.../game.exe"
 msgstr "/chemin/vers/le/jeu ou C:/.../jeu.exe"
 
@@ -216,23 +214,23 @@ msgstr "/chemin/vers/le/jeu ou C:/.../jeu.exe"
 #: crates/ui-desktop/ui/emulators.slint:125
 #: crates/ui-desktop/ui/emulators.slint:125
 #: crates/ui-desktop/ui/emulators.slint:125
-#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:79
-#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:79 crates/ui-desktop/ui/library.slint:101
-#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:79 crates/ui-desktop/ui/library.slint:101
-#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:79 crates/ui-desktop/ui/library.slint:101
+#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:81
+#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:81 crates/ui-desktop/ui/library.slint:95
+#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:81 crates/ui-desktop/ui/library.slint:95
+#: crates/ui-desktop/ui/emulators.slint:125 crates/ui-desktop/ui/library.slint:81 crates/ui-desktop/ui/library.slint:95
 msgid "Browse…"
 msgstr "Parcourir…"
 
-#: crates/ui-desktop/ui/install.slint:144
-#: crates/ui-desktop/ui/install.slint:144
+#: crates/ui-desktop/ui/install.slint:141
+#: crates/ui-desktop/ui/install.slint:141
 msgid "Run with"
 msgstr "Lancer avec"
 
-#: crates/ui-desktop/ui/library.slint:90
+#: crates/ui-desktop/ui/library.slint:79
 msgid "Wine or Proton"
 msgstr "Wine ou Proton"
 
-#: crates/ui-desktop/ui/library.slint:91
+#: crates/ui-desktop/ui/library.slint:80
 msgid "Program or folder"
 msgstr "Programme ou dossier"
 
@@ -241,23 +239,23 @@ msgstr "Programme ou dossier"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: crates/ui-desktop/ui/library.slint:96
+#: crates/ui-desktop/ui/library.slint:85
 msgid "Optional, e.g. -windowed \"my save\""
 msgstr "Facultatif, ex. -windowed \"ma partie\""
 
-#: crates/ui-desktop/ui/library.slint:99
+#: crates/ui-desktop/ui/library.slint:88
 msgid "Wine prefix"
 msgstr "Préfixe Wine"
 
-#: crates/ui-desktop/ui/library.slint:100
+#: crates/ui-desktop/ui/library.slint:89
 msgid "Optional: a folder made by lico for this game"
 msgstr "Facultatif : un dossier créé par lico pour ce jeu"
 
-#: crates/ui-desktop/ui/library.slint:104
+#: crates/ui-desktop/ui/library.slint:93
 msgid "Working folder"
 msgstr "Dossier de travail"
 
-#: crates/ui-desktop/ui/library.slint:105
+#: crates/ui-desktop/ui/library.slint:94
 msgid "Optional: the executable's folder"
 msgstr "Facultatif : le dossier de l'exécutable"
 
@@ -266,19 +264,19 @@ msgstr "Facultatif : le dossier de l'exécutable"
 msgid "Environment"
 msgstr "Environnement"
 
-#: crates/ui-desktop/ui/library.slint:110
+#: crates/ui-desktop/ui/library.slint:99
 msgid "Optional, e.g. DXVK_HUD=fps"
 msgstr "Facultatif, ex. DXVK_HUD=fps"
 
-#: crates/ui-desktop/ui/library.slint:117
+#: crates/ui-desktop/ui/library.slint:125
 msgid "Give the game a name."
 msgstr "Donne un nom au jeu."
 
-#: crates/ui-desktop/ui/library.slint:118
+#: crates/ui-desktop/ui/library.slint:126
 msgid "Choose the game's executable."
 msgstr "Choisis l'exécutable du jeu."
 
-#: crates/ui-desktop/ui/library.slint:119
+#: crates/ui-desktop/ui/library.slint:127
 msgid "Choose the Wine program or the Proton folder."
 msgstr "Choisis le programme Wine ou le dossier de Proton."
 
@@ -293,7 +291,8 @@ msgid "Environment: {}"
 msgstr "Environnement : {}"
 
 #: crates/ui-desktop/ui/emulators.slint:181
-#: crates/ui-desktop/ui/emulators.slint:181 crates/ui-desktop/ui/library.slint:122
+#: crates/ui-desktop/ui/emulators.slint:181
+#: crates/ui-desktop/ui/emulators.slint:181
 msgid "No file dialog found (kdialog or zenity): type the path."
 msgstr ""
 "Aucune fenêtre de choix de fichier trouvée (kdialog ou zenity) : tape le "
@@ -306,8 +305,8 @@ msgid "Delete"
 msgstr "Supprimer"
 
 #: crates/ui-desktop/ui/emulators.slint:194
-#: crates/ui-desktop/ui/emulators.slint:194 crates/ui-desktop/ui/library.slint:136
-#: crates/ui-desktop/ui/emulators.slint:194 crates/ui-desktop/ui/library.slint:136
+#: crates/ui-desktop/ui/emulators.slint:194 crates/ui-desktop/ui/library.slint:144
+#: crates/ui-desktop/ui/emulators.slint:194 crates/ui-desktop/ui/library.slint:144
 msgid "Really delete it?"
 msgstr "Vraiment le supprimer ?"
 
@@ -315,11 +314,11 @@ msgstr "Vraiment le supprimer ?"
 msgid "Edit"
 msgstr "Modifier"
 
-#: crates/ui-desktop/ui/library.slint:161
+#: crates/ui-desktop/ui/library.slint:169
 msgid "Refresh"
 msgstr "Actualiser"
 
-#: crates/ui-desktop/ui/library.slint:186
+#: crates/ui-desktop/ui/library.slint:184
 msgid ""
 "A store could not be read: its games were left as they were. Details are in "
 "the logs."
@@ -544,8 +543,8 @@ msgid_plural "{n} ROMs"
 msgstr[0] "{n} ROM"
 msgstr[1] "{n} ROM"
 
-#: crates/ui-desktop/ui/desktop.slint:58
-#: crates/ui-desktop/ui/desktop.slint:58
+#: crates/ui-desktop/ui/desktop.slint:60
+#: crates/ui-desktop/ui/desktop.slint:60
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -584,6 +583,7 @@ msgstr "Nouvelle étiquette"
 msgid "e.g. Favourites, Finished, Coop"
 msgstr "ex. Favoris, Terminé, Coop"
 
+#: crates/ui-desktop/ui/game-sheet.slint:200
 #: crates/ui-desktop/ui/game-sheet.slint:200
 #: crates/ui-desktop/ui/game-sheet.slint:200
 msgid "Add"
@@ -749,6 +749,7 @@ msgstr "{} (votre image)"
 msgid "Choose…"
 msgstr "Choisir…"
 
+#: crates/ui-desktop/ui/game-sheet.slint:105
 #: crates/ui-desktop/ui/game-sheet.slint:105
 msgid "Automatic"
 msgstr "Automatique"
@@ -1451,7 +1452,8 @@ msgstr "Compatibilité"
 
 #. Texts of list entries built by Rust.
 #: crates/ui-desktop/ui/game-sheet.slint:131
-#: crates/ui-desktop/ui/game-sheet.slint:131 crates/ui-desktop/ui/screens.slint:46
+#: crates/ui-desktop/ui/game-sheet.slint:131 crates/ui-desktop/ui/proton.slint:66
+#: crates/ui-desktop/ui/game-sheet.slint:131 crates/ui-desktop/ui/proton.slint:66
 msgid "Automatic ({})"
 msgstr "Automatique ({})"
 
@@ -1479,11 +1481,11 @@ msgstr "Ce jeu apparaît en mode console."
 msgid "This game is hidden in console mode."
 msgstr "Ce jeu est masqué en mode console."
 
-#: crates/ui-desktop/ui/library.slint:220
+#: crates/ui-desktop/ui/library.slint:218
 msgid "Hidden in console mode"
 msgstr "Masqué en mode console"
 
-#: crates/ui-desktop/ui/desktop.slint:62 crates/ui-desktop/ui/screens.slint:83
+#: crates/ui-desktop/ui/desktop.slint:64 crates/ui-desktop/ui/screens.slint:83
 msgid "Screens and sound"
 msgstr "Écrans et son"
 
@@ -1670,7 +1672,7 @@ msgstr "Téléchargement de {} ({} %)"
 msgid "Proton version"
 msgstr "Version de Proton"
 
-#: crates/ui-desktop/ui/install.slint:125 crates/ui-desktop/ui/proton.slint:77
+#: crates/ui-desktop/ui/install.slint:237 crates/ui-desktop/ui/proton.slint:77
 msgid "Version"
 msgstr "Version"
 
@@ -1826,7 +1828,7 @@ msgid "Fill in the games folder on the NAS above (and save) to use this."
 msgstr ""
 "Remplis « Jeux sur le NAS » plus haut (et enregistre) pour utiliser ceci."
 
-#: crates/ui-desktop/ui/install.slint:74
+#: crates/ui-desktop/ui/install.slint:102
 msgid ""
 "No Proton or Wine found: install a “Proton” version from Steam (Library, "
 "Tools), then start lico again."
@@ -1834,11 +1836,10 @@ msgstr ""
 "Ni Proton ni Wine trouvés : installe une version de « Proton » depuis "
 "Steam (Bibliothèque, Outils), puis relance lico."
 
-#: crates/ui-desktop/ui/install.slint:76
+#: crates/ui-desktop/ui/install.slint:104
 msgid "Installation cancelled."
 msgstr "Installation annulée."
 
-#: crates/ui-desktop/ui/install.slint:77
 msgid ""
 "No GOG installer in this folder. On gog.com, download the “offline backup "
 "game installers” for Windows: their names start with setup_."
@@ -1846,11 +1847,11 @@ msgstr ""
 "Aucun installateur GOG dans ce dossier. Sur gog.com, télécharge les « "
 "installateurs hors ligne » pour Windows : leur nom commence par setup_."
 
-#: crates/ui-desktop/ui/install.slint:78
+#: crates/ui-desktop/ui/install.slint:106
 msgid "This folder cannot be read: {}"
 msgstr "Impossible de lire ce dossier : {}"
 
-#: crates/ui-desktop/ui/install.slint:79
+#: crates/ui-desktop/ui/install.slint:107
 msgid ""
 "A file of the game is missing: {}. Download it from gog.com and put it with "
 "the others."
@@ -1858,21 +1859,21 @@ msgstr ""
 "Il manque un fichier du jeu : {}. Télécharge-le sur gog.com et mets-le "
 "avec les autres."
 
-#: crates/ui-desktop/ui/install.slint:80
+#: crates/ui-desktop/ui/install.slint:108
 msgid "This file is not complete: {}. Download it again."
 msgstr "Ce fichier est incomplet : {}. Télécharge-le à nouveau."
 
-#: crates/ui-desktop/ui/install.slint:81
+#: crates/ui-desktop/ui/install.slint:109
 msgid "The installation folder already holds other files: choose another one."
 msgstr ""
 "Le dossier d'installation contient déjà d'autres fichiers : choisis-en un "
 "autre."
 
-#: crates/ui-desktop/ui/install.slint:82
+#: crates/ui-desktop/ui/install.slint:110
 msgid "The game cannot be installed in this folder: {}"
 msgstr "Impossible d'installer le jeu dans ce dossier : {}"
 
-#: crates/ui-desktop/ui/install.slint:83
+#: crates/ui-desktop/ui/install.slint:111
 msgid ""
 "Not enough room on the disk: about {} GB needed during the installation, {} "
 "GB free."
@@ -1880,7 +1881,7 @@ msgstr ""
 "Pas assez de place sur le disque : il faut environ {} Go pendant "
 "l'installation, {} Go sont libres."
 
-#: crates/ui-desktop/ui/install.slint:84
+#: crates/ui-desktop/ui/install.slint:112
 msgid ""
 "The installer refused to start: this is probably an add-on. Put the game's "
 "own installer in the same folder."
@@ -1888,7 +1889,6 @@ msgstr ""
 "L'installateur a refusé de démarrer : c'est sans doute un DLC. Mets "
 "l'installateur du jeu dans le même dossier."
 
-#: crates/ui-desktop/ui/install.slint:85
 msgid ""
 "The files are installed in {}, but lico did not find what starts the game: "
 "add it with “Add a store-less game”."
@@ -1896,7 +1896,7 @@ msgstr ""
 "Les fichiers sont installés dans {}, mais lico n'a pas trouvé ce qui lance "
 "le jeu : ajoute-le avec « Ajouter un jeu sans boutique »."
 
-#: crates/ui-desktop/ui/install.slint:90
+#: crates/ui-desktop/ui/install.slint:118
 msgid "The installation failed: {}"
 msgstr "L'installation a échoué : {}"
 
@@ -1909,33 +1909,33 @@ msgstr "Le dossier des fichiers du jeu téléchargés sur gog.com, DLC compris."
 msgid "/path/to/the/downloads"
 msgstr "/chemin/des/téléchargements"
 
-#: crates/ui-desktop/ui/install.slint:111
-#: crates/ui-desktop/ui/install.slint:111
+#: crates/ui-desktop/ui/install.slint:219
+#: crates/ui-desktop/ui/install.slint:219
 msgid "Game"
 msgstr "Jeu"
 
-#: crates/ui-desktop/ui/install.slint:129
+#: crates/ui-desktop/ui/install.slint:247
 msgid "Add-ons"
 msgstr "DLC"
 
-#: crates/ui-desktop/ui/install.slint:139
+#: crates/ui-desktop/ui/install.slint:136
 msgid "Install in"
 msgstr "Installer dans"
 
-#: crates/ui-desktop/ui/install.slint:170
-#: crates/ui-desktop/ui/install.slint:170
+#: crates/ui-desktop/ui/install.slint:286
+#: crates/ui-desktop/ui/install.slint:286
 msgid "Install"
 msgstr "Installer"
 
-#: crates/ui-desktop/ui/install.slint:192
+#: crates/ui-desktop/ui/install.slint:308
 msgid "Installing {} ({} of {})… {}%"
 msgstr "Installation de {} ({} sur {})… {} %"
 
-#: crates/ui-desktop/ui/install.slint:193
+#: crates/ui-desktop/ui/install.slint:309
 msgid "Installing {}… {}%"
 msgstr "Installation de {}… {} %"
 
-#: crates/ui-desktop/ui/install.slint:208
+#: crates/ui-desktop/ui/install.slint:328
 msgid ""
 "Keep lico open: closing it or switching to console mode cancels the "
 "installation."
@@ -1949,7 +1949,7 @@ msgstr ""
 "{} est installé et dans ta bibliothèque. Tu peux supprimer les fichiers "
 "téléchargés."
 
-#: crates/ui-desktop/ui/install.slint:228
+#: crates/ui-desktop/ui/install.slint:367
 msgid "Add-ons not installed: {}"
 msgstr "DLC non installés : {}"
 
@@ -2104,13 +2104,13 @@ msgstr "Décompression… (quelques minutes pour un gros jeu)"
 msgid "Installed: the game is in the library."
 msgstr "Installé : le jeu est dans la bibliothèque."
 
-#: crates/ui-desktop/ui/install.slint:231
-#: crates/ui-desktop/ui/install.slint:231
+#: crates/ui-desktop/ui/install.slint:370
+#: crates/ui-desktop/ui/install.slint:370
 msgid "Started by"
 msgstr "Lancé par"
 
-#: crates/ui-desktop/ui/install.slint:232
-#: crates/ui-desktop/ui/install.slint:232
+#: crates/ui-desktop/ui/install.slint:371
+#: crates/ui-desktop/ui/install.slint:371
 msgid ""
 "If the game does not start, choose another file here, or later in Library."
 msgstr ""
@@ -2144,8 +2144,8 @@ msgstr "Mettre à jour"
 msgid "To play them, add the emulator of this console in Emulators."
 msgstr "Pour y jouer, ajoute l'émulateur de cette console dans Émulateurs."
 
-#: crates/ui-desktop/ui/install.slint:89
-#: crates/ui-desktop/ui/install.slint:89
+#: crates/ui-desktop/ui/install.slint:117
+#: crates/ui-desktop/ui/install.slint:117
 msgid "A program is missing on this PC to unpack this archive: install {}."
 msgstr ""
 "Il manque un programme sur ce PC pour décompresser cette archive : installe "
@@ -2307,11 +2307,10 @@ msgstr ""
 msgid "Stop"
 msgstr "Arrêter"
 
-#: crates/ui-desktop/ui/install.slint:53
+#: crates/ui-desktop/ui/install.slint:73
 msgid "Choose a file of the game"
 msgstr "Choisis un fichier du jeu"
 
-#: crates/ui-desktop/ui/install.slint:86
 msgid ""
 "“{}” is not a game's installer, and lico found none in its folder. If it "
 "is the game itself, already installed, add it as it is."
@@ -2319,7 +2318,6 @@ msgstr ""
 "« {} » n'est pas l'installateur d'un jeu, et lico n'en a pas trouvé dans "
 "son dossier. Si c'est le jeu lui-même, déjà installé, ajoute-le tel quel."
 
-#: crates/ui-desktop/ui/install.slint:87
 msgid ""
 "lico cannot install “{}”: choose the game's installer (.exe) or an "
 "archive (zip, 7z, tar)."
@@ -2327,18 +2325,16 @@ msgstr ""
 "lico ne peut pas installer « {} » : choisis l'installateur du jeu (.exe) "
 "ou une archive (zip, 7z, tar)."
 
-#: crates/ui-desktop/ui/install.slint:88
+#: crates/ui-desktop/ui/install.slint:116
 msgid ""
 "The archive cannot be opened: it is damaged, or protected by a password. ({})"
 msgstr ""
 "L'archive ne peut pas être ouverte : elle est abîmée, ou protégée par "
 "un mot de passe. ({})"
 
-#: crates/ui-desktop/ui/install.slint:98
 msgid "Downloaded file"
 msgstr "Fichier téléchargé"
 
-#: crates/ui-desktop/ui/install.slint:99
 msgid ""
 "Any file of the game: a GOG installer (.exe, .bin) or an archive (zip, 7z, "
 "tar). lico finds the others in the same folder."
@@ -2346,11 +2342,11 @@ msgstr ""
 "N'importe quel fichier du jeu : installateur GOG (.exe, .bin) ou archive "
 "(zip, 7z, tar). lico trouve les autres dans le même dossier."
 
-#: crates/ui-desktop/ui/install.slint:102
+#: crates/ui-desktop/ui/install.slint:210
 msgid "/path/to/setup_game.exe"
 msgstr "/chemin/vers/setup_jeu.exe"
 
-#: crates/ui-desktop/ui/install.slint:108
+#: crates/ui-desktop/ui/install.slint:216
 msgid ""
 "“{}” cannot start the installation. lico found the right file next to "
 "it: “{}”."
@@ -2358,7 +2354,7 @@ msgstr ""
 "« {} » ne peut pas lancer l'installation. lico a trouvé le bon fichier à "
 "côté : « {} »."
 
-#: crates/ui-desktop/ui/install.slint:149
+#: crates/ui-desktop/ui/install.slint:258
 msgid ""
 "The downloaded files are copied during the installation. An older version "
 "there is replaced, never a newer one."
@@ -2366,28 +2362,25 @@ msgstr ""
 "Les fichiers téléchargés sont copiés pendant l'installation. Une version "
 "plus ancienne y est remplacée, jamais une plus récente."
 
-#: crates/ui-desktop/ui/install.slint:151
+#: crates/ui-desktop/ui/install.slint:260
 msgid "Keep a copy on the NAS"
 msgstr "Garder une copie sur le NAS"
 
-#: crates/ui-desktop/ui/install.slint:174
+#: crates/ui-desktop/ui/install.slint:147
 msgid "Only copy to the NAS"
 msgstr "Copier seulement sur le NAS"
 
-#: crates/ui-desktop/ui/install.slint:179
 msgid "Add this game as it is"
 msgstr "Ajouter ce jeu tel quel"
 
-#: crates/ui-desktop/ui/install.slint:190
+#: crates/ui-desktop/ui/install.slint:306
 msgid "Unpacking {}… {}%"
 msgstr "Décompression de {}… {} %"
 
-#: crates/ui-desktop/ui/install.slint:221
+#: crates/ui-desktop/ui/install.slint:357
 msgid "{} is installed and in your library."
 msgstr "{} est installé et dans ta bibliothèque."
 
-#: crates/ui-desktop/ui/install.slint:254
-#: crates/ui-desktop/ui/install.slint:254
 msgid "Install a game"
 msgstr "Installer un jeu"
 
@@ -2431,3 +2424,169 @@ msgid ""
 msgstr ""
 "{} : ses fichiers sont abîmés, incomplets ou protégés, ils n'ont donc "
 "pas été gardés sur le NAS. Ce qui s'y trouvait n'a pas changé."
+
+#: crates/ui-desktop/ui/common.slint:72
+msgid "Hide the advanced settings"
+msgstr "Masquer les paramètres avancés"
+
+#: crates/ui-desktop/ui/common.slint:72
+msgid "Advanced settings"
+msgstr "Paramètres avancés"
+
+#: crates/ui-desktop/ui/install.slint:105
+msgid "No game found in this folder: choose the game's file itself."
+msgstr ""
+"Aucun jeu trouvé dans ce dossier : choisis directement le fichier du jeu."
+
+#: crates/ui-desktop/ui/install.slint:113
+msgid ""
+"The files are in {}, but lico did not find what starts the game: choose that "
+"file above, in this folder."
+msgstr ""
+"Les fichiers sont dans {}, mais lico n'a pas trouvé ce qui lance le jeu : "
+"choisis ce fichier ci-dessus, dans ce dossier."
+
+#: crates/ui-desktop/ui/install.slint:114
+msgid ""
+"The installer is closed, but lico found no new game. If you installed it "
+"elsewhere, choose the game's .exe in that folder. If this file is the game "
+"itself, say so in the advanced settings."
+msgstr ""
+"L'installeur est fermé, mais lico n'a trouvé aucun nouveau jeu. Si tu l'as "
+"installé ailleurs, choisis le .exe du jeu dans ce dossier. Si ce fichier "
+"est le jeu lui-même, indique-le dans les paramètres avancés."
+
+#: crates/ui-desktop/ui/install.slint:115
+msgid ""
+"lico cannot add “{}”: choose the game's program, its installer or an "
+"archive (zip, 7z, tar)."
+msgstr ""
+"lico ne peut pas ajouter « {} » : choisis le programme du jeu, son "
+"installeur ou une archive (zip, 7z, tar)."
+
+#: crates/ui-desktop/ui/install.slint:127
+msgid "This file is"
+msgstr "Ce fichier est"
+
+#: crates/ui-desktop/ui/install.slint:128
+msgid "Change it only if lico got it wrong."
+msgstr "À changer seulement si lico s'est trompé."
+
+#: crates/ui-desktop/ui/install.slint:130
+msgid "The game's installer"
+msgstr "L'installeur du jeu"
+
+#: crates/ui-desktop/ui/install.slint:130
+msgid "The game itself"
+msgstr "Le jeu lui-même"
+
+#: crates/ui-desktop/ui/install.slint:162
+msgid ""
+"Warning: “{}” is already installed with {}. You can add it anyway: it "
+"will then be twice in your library."
+msgstr ""
+"Attention : « {} » est déjà installé avec {}. Tu peux l'ajouter quand "
+"même : il sera alors deux fois dans ta bibliothèque."
+
+#: crates/ui-desktop/ui/install.slint:168
+msgid ""
+"“{}” is already in your library: lico will install it again, from "
+"scratch. The mods added to its folder are lost."
+msgstr ""
+"« {} » est déjà dans ta bibliothèque : lico va le réinstaller à neuf. "
+"Les mods ajoutés dans son dossier seront perdus."
+
+#: crates/ui-desktop/ui/install.slint:171
+msgid "lico did not make the current folder of the game: it will stay in {}."
+msgstr ""
+"Le dossier actuel du jeu n'a pas été créé par lico : il restera dans {}."
+
+#: crates/ui-desktop/ui/install.slint:175
+msgid "Keep the saves"
+msgstr "Conserver les sauvegardes"
+
+#: crates/ui-desktop/ui/install.slint:186
+msgid ""
+"The saves of this game on this PC will be erased for good, without a copy."
+msgstr ""
+"Les sauvegardes de ce jeu sur ce PC seront effacées définitivement, sans "
+"copie."
+
+#: crates/ui-desktop/ui/install.slint:189
+msgid "“{}” is already in your library, with this very file: nothing to do."
+msgstr ""
+"« {} » est déjà dans ta bibliothèque, avec ce même fichier : il n'y a "
+"rien à faire."
+
+#: crates/ui-desktop/ui/install.slint:196
+msgid ""
+"“{}” is already in your library: lico will start it with this file from "
+"now on."
+msgstr ""
+"« {} » est déjà dans ta bibliothèque : lico le lancera désormais avec "
+"ce fichier."
+
+#: crates/ui-desktop/ui/install.slint:206
+msgid "File of the game"
+msgstr "Fichier du jeu"
+
+#: crates/ui-desktop/ui/install.slint:207
+msgid ""
+"Its installer, an archive (zip, 7z, tar), or the game itself if it is ready "
+"to play. lico sees what to do with it."
+msgstr ""
+"Son installeur, une archive (zip, 7z, tar), ou le jeu lui-même s'il est "
+"prêt à jouer. lico voit tout seul quoi en faire."
+
+#: crates/ui-desktop/ui/install.slint:241
+msgid "This game is ready to play: lico adds it without moving its files."
+msgstr "Ce jeu est prêt à jouer : lico l'ajoute sans déplacer ses fichiers."
+
+#: crates/ui-desktop/ui/install.slint:244
+msgid ""
+"The game's installer will open in its own window: answer it, and close it at "
+"the end without starting the game. lico does the rest."
+msgstr ""
+"L'installeur du jeu va s'ouvrir dans sa fenêtre : réponds à ses "
+"questions, puis ferme-le à la fin sans lancer le jeu. lico fait le reste."
+
+#: crates/ui-desktop/ui/install.slint:282
+msgid "Really erase the saves?"
+msgstr "Vraiment effacer les sauvegardes ?"
+
+#: crates/ui-desktop/ui/install.slint:282
+msgid "Reinstall and erase the saves"
+msgstr "Réinstaller et effacer les sauvegardes"
+
+#: crates/ui-desktop/ui/install.slint:283
+msgid "Reinstall"
+msgstr "Réinstaller"
+
+#: crates/ui-desktop/ui/install.slint:284
+msgid "Use this file"
+msgstr "Utiliser ce fichier"
+
+#: crates/ui-desktop/ui/install.slint:305
+msgid "The installer of {} is open in its own window."
+msgstr "L'installeur de {} est ouvert dans sa fenêtre."
+
+#: crates/ui-desktop/ui/install.slint:313
+msgid ""
+"Answer its questions and keep the folder it offers. At the end, close it "
+"without starting the game: lico then adds it."
+msgstr ""
+"Réponds à ses questions et garde le dossier qu'il propose. À la fin, "
+"ferme-le sans lancer le jeu : lico l'ajoute ensuite."
+
+#: crates/ui-desktop/ui/install.slint:356
+msgid "{} is in your library."
+msgstr "{} est dans ta bibliothèque."
+
+#: crates/ui-desktop/ui/install.slint:382
+msgid "See the game"
+msgstr "Voir le jeu"
+
+#: crates/ui-desktop/ui/install.slint:393
+#: crates/ui-desktop/ui/install.slint:393
+msgid "Add a game"
+msgstr "Ajouter un jeu"

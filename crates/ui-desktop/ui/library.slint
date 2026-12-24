@@ -1,8 +1,8 @@
 // Library section: the games lico knows (click one: its sheet with labels and emulator), and
-// the editor of store-less games (add, edit, delete; Linux, Wine or Proton). Data and
+// the editor of store-less games (edit, delete; Linux, Wine or Proton). Data and
 // validation come from Rust (`src/library/`) through the `LibraryPage` global.
 
-import { FormRow, ListLine } from "common.slint";
+import { FormRow, ListLine, AdvancedButton } from "common.slint";
 import { InstallPage, InstallPanel } from "install.slint";
 import { BackupPage, BackupPanel } from "backup.slint";
 import { GameSheet, GameSheetPanel } from "game-sheet.slint";
@@ -30,7 +30,7 @@ export global LibraryPage {
 
     // Store-less game editor.
     in property <bool> editing;
-    in property <bool> is-new;
+    in-out property <bool> advanced;
     in-out property <string> title-text;
     in-out property <string> command;
     in-out property <string> args;
@@ -47,7 +47,6 @@ export global LibraryPage {
     in property <int> status;
     in property <string> status-detail;
     in-out property <bool> confirm-delete;
-    callback add();
     callback runner-changed();
     callback browse(int /* 0 executable, 1 runner, 2 working dir, 3 prefix */);
     callback save();
@@ -64,20 +63,10 @@ export global LibraryPage {
     out property <string> pick-folder: @tr("Choose a folder");
 }
 
-component Editor inherits Panel {
-    title: LibraryPage.is-new ? @tr("Add a store-less game") : @tr("Edit the game");
-    // Keyboard users land in the first field.
-    init => { name.focus(); }
+// How the game is launched, right by default.
+component LaunchOptions inherits VerticalLayout {
+    spacing: Theme.space-4;
 
-    FormRow {
-        label: @tr("Name");
-        name := TextField { text <=> LibraryPage.title-text; placeholder: @tr("Name shown in the library"); }
-    }
-    FormRow {
-        label: @tr("Executable");
-        TextField { text <=> LibraryPage.command; placeholder: @tr("/path/to/the/game or C:/.../game.exe"); }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { LibraryPage.browse(0); } }
-    }
     FormRow {
         label: @tr("Run with");
         Choice {
@@ -109,6 +98,25 @@ component Editor inherits Panel {
         label: @tr("Environment");
         TextField { text <=> LibraryPage.env; placeholder: @tr("Optional, e.g. DXVK_HUD=fps"); }
     }
+}
+
+component Editor inherits Panel {
+    title: @tr("Edit the game");
+    // Keyboard users land in the first field.
+    init => { name.focus(); }
+
+    FormRow {
+        label: @tr("Name");
+        name := TextField { text <=> LibraryPage.title-text; placeholder: @tr("Name shown in the library"); }
+    }
+    FormRow {
+        label: @tr("Executable");
+        TextField { text <=> LibraryPage.command; placeholder: @tr("/path/to/the/game or C:/.../game.exe"); }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { LibraryPage.browse(0); } }
+    }
+    AdvancedButton { open <=> LibraryPage.advanced; }
+    // Shown too when something is wrong there.
+    if LibraryPage.advanced || (LibraryPage.status >= 3 && LibraryPage.status <= 5): LaunchOptions { }
 
     if LibraryPage.status != 0: Text {
         color: Theme.danger;
@@ -132,7 +140,7 @@ component Editor inherits Panel {
         ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { LibraryPage.cancel(); } }
         Rectangle { horizontal-stretch: 1; }
         // One button for both clicks so keyboard focus stays on it.
-        if !LibraryPage.is-new: ActionButton {
+        ActionButton {
             text: LibraryPage.confirm-delete ? @tr("Really delete it?") : @tr("Delete");
             kind: LibraryPage.confirm-delete ? ButtonKind.danger : ButtonKind.secondary;
             clicked => {
@@ -163,25 +171,15 @@ export component LibrarySection inherits VerticalLayout {
             horizontal-stretch: 0;
             clicked => { LibraryPage.refresh(); }
         }
-    }
-    // Their own line: with the title, they are too wide for the window.
-    if !LibraryPage.editing: HorizontalLayout {
-        spacing: Theme.space-4;
-        alignment: start;
-        if InstallPage.available && !InstallPage.open: ActionButton {
-            text: @tr("Install a game");
+        if !LibraryPage.editing && InstallPage.available && !InstallPage.open: ActionButton {
+            text: @tr("Add a game");
+            horizontal-stretch: 0;
             clicked => {
                 InstallPage.open = true;
-                InstallPage.look();
+                InstallPage.opened();
             }
         }
-        ActionButton {
-            text: @tr("Add a store-less game");
-            kind: ButtonKind.secondary;
-            clicked => { LibraryPage.add(); }
-        }
     }
-
     if LibraryPage.refresh-failed: MutedText {
         text: @tr("A store could not be read: its games were left as they were. Details are in the logs.");
         wrap: word-wrap;

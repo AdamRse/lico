@@ -1,6 +1,7 @@
-// Layout pieces shared by the desktop sections: labelled form rows and a clickable list line.
+// Layout pieces shared by the desktop sections: labelled form rows, a clickable list line, the
+// button of the advanced settings.
 
-import { Theme, BodyText, MutedText, FocusRing } from "@lico-ui";
+import { Theme, BodyText, MutedText, FocusRing, ActionButton, ButtonKind } from "@lico-ui";
 
 // Label + field on one line.
 export component FormRow inherits HorizontalLayout {
@@ -62,3 +63,14 @@ export component ListLine inherits Rectangle {
     }
 }
 
+// Shows or hides the settings most people never need.
+export component AdvancedButton inherits HorizontalLayout {
+    in-out property <bool> open;
+    alignment: start;
+
+    ActionButton {
+        text: root.open ? @tr("Hide the advanced settings") : @tr("Advanced settings");
+        kind: ButtonKind.secondary;
+        clicked => { root.open = !root.open; }
+    }
+}

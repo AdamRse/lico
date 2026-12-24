@@ -130,6 +130,7 @@ impl LibrarySync {
             title: &item.name,
             folder: &folder,
             runner: runner.as_ref(),
+            game: None,
         })
     }
 

@@ -142,6 +142,7 @@ fn connect(
             picker: Arc::clone(&services.picker),
             settings: Rc::clone(&services.settings),
             games: Arc::clone(&services.games),
+            art: Arc::clone(&services.art_preview),
         },
         Rc::clone(&library),
         &services.runners,

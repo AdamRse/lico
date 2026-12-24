@@ -7,11 +7,11 @@ use std::sync::Mutex;
 use super::lock;
 use crate::services::{
     Addon, BackupRequest, BackupState, DownloadKind, Found, GameBackup, GameInstall,
-    InstallProblem, InstallRequest, InstallState, Package, Verdict,
+    InstallProblem, InstallRequest, InstallState, InstallWork, Package, Verdict,
 };
 
-/// Finds `Quest` (one add-on) in the folder `/downloads`, nothing elsewhere. Any other file of
-/// the folder than `setup_quest.exe` leads to it.
+/// Finds `Quest` (one add-on) in the folder `/downloads`: any other file of the folder than
+/// `setup_quest.exe` leads to it. Elsewhere, an `.exe` is a game named like it, or its installer.
 #[derive(Default)]
 pub struct FakeInstall {
     pub requests: Mutex<Vec<InstallRequest>>,
@@ -23,7 +23,27 @@ impl GameInstall for FakeInstall {
     fn find(&self, chosen: &Path) -> Result<Found, InstallProblem> {
         let folder = Path::new("/downloads");
         if !chosen.starts_with(folder) {
-            return Err(InstallProblem::NotInstaller(chosen.to_owned()));
+            let name = chosen.file_name().unwrap_or_default().to_string_lossy();
+            let Some(title) = name.strip_suffix(".exe") else {
+                return Err(InstallProblem::UnknownFile(name.into_owned()));
+            };
+            let package = |kind, dir: PathBuf| Package {
+                kind,
+                title: title.into(),
+                version: "?".into(),
+                installer: chosen.to_owned(),
+                addons: Vec::new(),
+                dir,
+                files: Vec::new(),
+            };
+            return Ok(Found {
+                packages: vec![
+                    package(DownloadKind::Setup, Path::new("/games").join(title)),
+                    package(DownloadKind::Program, chosen.with_file_name("")),
+                ],
+                selected: 1,
+                redirected: false,
+            });
         }
         let (game, addon) = (
             folder.join("setup_quest.exe"),
@@ -53,7 +73,7 @@ impl GameInstall for FakeInstall {
             step: 1,
             steps: 1 + request.addons.len(),
             percent: 0,
-            unpacking: false,
+            work: InstallWork::Installing,
         };
         lock(&self.requests).push(request);
     }

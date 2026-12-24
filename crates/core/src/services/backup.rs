@@ -16,6 +16,10 @@ pub enum DownloadKind {
     Installers,
     /// One zip, 7z or tar file.
     Archive,
+    /// Another installer, which shows its own window. Not saved on the NAS.
+    Setup,
+    /// The game itself, ready to be played where it is. Not saved on the NAS.
+    Program,
 }
 
 /// A game to save.

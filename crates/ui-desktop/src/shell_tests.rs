@@ -194,32 +194,36 @@ fn desktop() -> Desktop {
 }
 
 #[test]
-fn library_lists_adds_edits_and_deletes_games() {
+fn library_lists_edits_and_deletes_games() {
     let d = desktop();
     let page = d.ui.global::<LibraryPage>();
-    assert_eq!(page.get_games().row_count(), 2);
-
-    page.invoke_add();
-    assert!(page.get_editing() && page.get_is_new());
+    let mut game = Game::new(SourceId::NATIVE, "celeste", "Celest");
+    game.attributes
+        .insert("command".into(), "/games/celeste".into());
+    d.repos.upsert_game(&game).unwrap();
+    page.invoke_refresh();
+    let row = |title: &str| {
+        let row = page.get_games().iter().position(|g| g.title == title);
+        i32::try_from(row.unwrap()).unwrap()
+    };
+    let count = page.get_games().row_count();
+    page.invoke_open(row("Celest"));
+    d.ui.global::<GameSheet>().invoke_edit_launch();
+    assert!(page.get_editing());
+    assert_eq!(page.get_command(), "/games/celeste");
+    page.set_title_text("".into());
     page.invoke_save();
     assert_eq!(page.get_status(), 1, "a name is required");
     page.set_title_text("Celeste".into());
-    page.set_command("/games/celeste".into());
+    let before = d.lookups.load(Ordering::SeqCst);
     page.invoke_save();
     assert!(!page.get_editing());
-    assert_eq!(d.lookups.load(Ordering::SeqCst), 1, "new game looked up");
-    assert_eq!(page.get_games().row_count(), 3);
+    assert_eq!(d.lookups.load(Ordering::SeqCst), before + 1, "looked up");
 
-    let row = page
-        .get_games()
-        .iter()
-        .position(|g| g.title == "Celeste")
-        .unwrap();
-    page.invoke_open(i32::try_from(row).unwrap());
+    page.invoke_open(row("Celeste"));
     d.ui.global::<GameSheet>().invoke_edit_launch();
-    assert_eq!(page.get_command(), "/games/celeste");
     page.invoke_delete();
-    assert_eq!(page.get_games().row_count(), 2);
+    assert_eq!(page.get_games().row_count(), count - 1);
 }
 
 #[test]

@@ -53,7 +53,10 @@ impl ArchiveTools for ArchiveInstaller {
         // An archive with another name may be a newer version of the game in this folder.
         let place = folder.to_string_lossy();
         let is = |key, value: &str| games.iter().find(|g| g.attribute(key) == Some(value));
-        let known = is(attr::NAS_ARCHIVE, name).or_else(|| is(attr::NAS_FOLDER, &place));
+        let known = match new.game {
+            Some(id) => games.iter().find(|g| g.id == *id),
+            None => is(attr::NAS_ARCHIVE, name).or_else(|| is(attr::NAS_FOLDER, &place)),
+        };
         let meta = std::fs::metadata(archive).map_err(|e| local_err(archive, e))?;
         let date = meta.modified().map_err(|e| local_err(archive, e))?;
         unpack::merge(new.content, folder).map_err(|e| local_err(folder, e))?;
@@ -100,6 +103,13 @@ impl ArchiveTools for ArchiveInstaller {
             game: game.id,
             programs,
             chosen,
+        })
+    }
+
+    fn programs(&self, folder: &Path, title: &str) -> Vec<PathBuf> {
+        programs::find(folder, title).unwrap_or_else(|err| {
+            tracing::warn!(folder = %folder.display(), %err, "cannot look for programs");
+            Vec::new()
         })
     }
 }

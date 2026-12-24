@@ -11,6 +11,8 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 struct Info {
     game_id: String,
+    #[serde(default)]
+    name: String,
     root_game_id: Option<String>,
     #[serde(default)]
     play_tasks: Vec<Task>,
@@ -46,6 +48,7 @@ pub enum Installed {
     Game {
         /// gog.com product id.
         id: String,
+        title: String,
         start: Option<Start>,
     },
     /// Add-ons without their game.
@@ -80,16 +83,16 @@ pub fn installed(dir: &Path) -> Installed {
             .is_none_or(|root| *root == i.game_id)
     });
     infos.sort_by(|a, b| a.game_id.cmp(&b.game_id));
-    let started = infos
-        .iter()
-        .find_map(|i| Some((i.game_id.clone(), i.start(dir)?)));
+    let started = infos.iter().find_map(|i| Some((i, i.start(dir)?)));
     match (started, infos.first()) {
-        (Some((id, start)), _) => Installed::Game {
-            id,
+        (Some((info, start)), _) => Installed::Game {
+            id: info.game_id.clone(),
+            title: info.name.clone(),
             start: Some(start),
         },
         (None, Some(info)) => Installed::Game {
             id: info.game_id.clone(),
+            title: info.name.clone(),
             start: None,
         },
         (None, None) => Installed::AddonOnly,
@@ -195,7 +198,7 @@ mod tests {
         );
         write(dir, "tool.exe", "");
         write(dir, "bin/Win64/game.exe", "");
-        let Installed::Game { id, start } = installed(dir) else {
+        let Installed::Game { id, start, .. } = installed(dir) else {
             panic!("no game");
         };
         let start = start.unwrap();
@@ -225,6 +228,7 @@ mod tests {
             installed(&dir),
             Installed::Game {
                 id: "9".into(),
+                title: String::new(),
                 start: None
             }
         );

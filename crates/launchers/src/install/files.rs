@@ -1,14 +1,17 @@
-//! What the file chosen by the user leads to (`find`): the game's installer
+//! What the file chosen by the user leads to (`find`): GOG's installer of the game
 //! (`setup_<name>_<version>_(<build>).exe`) with its add-ons, whichever file of the download was
-//! chosen, or an archive; and the check that every file of an installer is there and whole
+//! chosen, an archive, or another program (see `program`); and the check that every file of an installer is there and whole
 //! (`check_parts`). Read-only; must not run anything.
 
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use lico_core::model::programs::letters;
 use lico_core::model::release::{ReleaseName, installer_stem};
 use lico_core::services::{Addon, ArchiveTools, DownloadKind, Found, InstallProblem, Package};
+
+use super::program;
 
 /// Start of the `.bin` files; the size of the file follows (4 bytes).
 const SLICE_MAGIC: &[u8] = b"idska32\x1a";
@@ -16,7 +19,7 @@ const SLICE_MAGIC: &[u8] = b"idska32\x1a";
 const TITLE_SEARCH: u64 = 2 * 1024 * 1024;
 
 /// The file name of `path`, empty if there is none.
-fn file_name(path: &Path) -> String {
+pub(super) fn file_name(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()
@@ -57,6 +60,7 @@ pub fn find(
         Err(InstallProblem::NoInstaller) => Vec::new(),
         found => found?,
     };
+    let program = program::find(chosen, games_dir);
     let selected = match &release {
         // The game itself, else the one it is an add-on of.
         Some(release) => found
@@ -65,15 +69,21 @@ pub fn find(
             .filter(|(_, (game, _))| game.words == release.words || release.is_addon_of(game))
             .max_by_key(|(_, (game, _))| game.words.len())
             .map(|(i, _)| i),
+        // Another program is a game of its own, unless it is named like one of these.
+        None if program.is_some() => {
+            let stem = letters(&chosen.file_stem().unwrap_or_default().to_string_lossy());
+            let is = |(game, _): &(ReleaseName, _)| letters(&game.words.join(" ")) == stem;
+            found.iter().position(is)
+        }
         None => (!found.is_empty()).then_some(0),
     };
     let Some(selected) = selected else {
-        return Err(match (&release, installer_stem(&name)) {
+        return match (program, &release, installer_stem(&name)) {
+            (Some(found), ..) => Ok(found),
             // A `.bin` file without its program.
-            (Some(_), Some(stem)) => InstallProblem::MissingPart(format!("{stem}.exe")),
-            _ if is_program(chosen) => InstallProblem::NotInstaller(chosen.to_owned()),
-            _ => InstallProblem::UnknownFile(name),
-        });
+            (None, Some(_), Some(stem)) => Err(InstallProblem::MissingPart(format!("{stem}.exe"))),
+            _ => Err(InstallProblem::UnknownFile(name)),
+        };
     };
     let packages: Vec<Package> = found.into_iter().map(|(_, p)| p).collect();
     whole(&packages[selected])?;
@@ -195,7 +205,7 @@ fn parts(installer: &Path) -> Vec<PathBuf> {
 }
 
 /// The title written in the resources of a Windows program (`ProductName`).
-fn product_name(program: &Path) -> Option<String> {
+pub(super) fn product_name(program: &Path) -> Option<String> {
     let mut head = Vec::new();
     File::open(program)
         .ok()?
@@ -225,7 +235,7 @@ fn product_name(program: &Path) -> Option<String> {
 pub const FORBIDDEN: [char; 8] = ['<', '>', ':', '"', '\\', '|', '?', '*'];
 
 /// A folder name both Linux and Windows accept.
-fn folder_name(title: &str) -> String {
+pub(super) fn folder_name(title: &str) -> String {
     let kept: String = title
         .chars()
         .filter(|c| !FORBIDDEN.contains(c) && *c != '/' && !c.is_control())

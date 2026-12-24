@@ -1,11 +1,10 @@
 //! Store-less game editor logic: runner choices (Linux, detected Wine/Proton builds, manual
-//! Wine/Proton path), form <-> `Game` conversion, validation and new game ids.
+//! Wine/Proton path), form <-> `Game` conversion and validation.
 //! Pure: the shell feeds it detected runners and existing ids.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use lico_core::model::programs::is_windows;
-use lico_core::model::{DetectedRunner, Game, GameId, NativeGame, RunnerKind, SourceId, text};
+use lico_core::model::{DetectedRunner, Game, NativeGame, RunnerKind};
 
 /// One entry of the "Run with" choice.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,22 +64,6 @@ pub enum FormError {
 }
 
 impl NativeForm {
-    /// Fields for a new game started by `program`: a Windows one runs with the first build found.
-    pub fn for_program(program: &Path, choices: &[RunnerChoice]) -> Self {
-        let windows = is_windows(program);
-        let runner = choices.iter().position(|c| match c {
-            RunnerChoice::Native => !windows,
-            _ => windows,
-        });
-        let name = program.file_stem().unwrap_or_default();
-        Self {
-            title: name.to_string_lossy().into_owned(),
-            command: program.to_string_lossy().into_owned(),
-            runner: runner.unwrap_or(0),
-            ..Self::default()
-        }
-    }
-
     /// Fields of an existing game; its runner is matched against `choices`.
     pub fn from_game(game: &Game, choices: &[RunnerChoice]) -> Self {
         let native = NativeGame::from_game(game);
@@ -128,14 +111,8 @@ impl NativeForm {
             .is_some_and(|c| c.kind() != RunnerKind::Native)
     }
 
-    /// Builds the game to store. `existing`: the edited game (keeps its id, labels, other
-    /// attributes); `None` creates one with an id not in `taken`.
-    pub fn to_game(
-        &self,
-        existing: Option<&Game>,
-        choices: &[RunnerChoice],
-        taken: &[GameId],
-    ) -> Result<Game, FormError> {
+    /// `existing` with these settings (it keeps its id, labels, other attributes).
+    pub fn to_game(&self, existing: &Game, choices: &[RunnerChoice]) -> Result<Game, FormError> {
         let title = self.title.trim();
         if title.is_empty() {
             return Err(FormError::NoTitle);
@@ -166,10 +143,7 @@ impl NativeForm {
         };
         native.arg_list().map_err(FormError::BadArgs)?;
         native.env_map().map_err(FormError::BadEnv)?;
-        let mut game = match existing {
-            Some(g) => g.clone(),
-            None => Game::new(SourceId::NATIVE, new_id(title, taken), title),
-        };
+        let mut game = existing.clone();
         game.title = title.to_owned();
         game.installed = true;
         let command = PathBuf::from(&native.command);
@@ -186,19 +160,15 @@ impl NativeForm {
     }
 }
 
-/// Readable, stable id from the title (`hollow-lantern`, then `hollow-lantern-2`...).
-pub fn new_id(title: &str, taken: &[GameId]) -> String {
-    let slug = text::slug(title);
-    let base = if slug.is_empty() { "game" } else { &slug };
-    text::unique_id(base, |id| {
-        !taken.contains(&GameId::new(&SourceId::NATIVE, id))
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lico_core::model::SourceId;
     use lico_core::model::native::attr;
+
+    fn blank() -> Game {
+        Game::new(SourceId::NATIVE, "hollow-lantern", "")
+    }
 
     fn detected() -> Vec<DetectedRunner> {
         vec![
@@ -234,9 +204,9 @@ mod tests {
     }
 
     #[test]
-    fn new_native_game() {
+    fn a_linux_game() {
         let c = runner_choices(&[]);
-        let game = form(0).to_game(None, &c, &[]).unwrap();
+        let game = form(0).to_game(&blank(), &c).unwrap();
         assert_eq!(game.id.as_str(), "native:hollow-lantern");
         assert_eq!(game.title, "Hollow Lantern");
         assert_eq!(game.install_dir, Some(PathBuf::from("/games/hl")));
@@ -250,7 +220,7 @@ mod tests {
         let c = runner_choices(&detected());
         let mut f = form(2);
         f.prefix = "/pfx".into();
-        let game = f.to_game(None, &c, &[]).unwrap();
+        let game = f.to_game(&blank(), &c).unwrap();
         assert_eq!(
             game.attribute(attr::RUNNER_PATH),
             Some("/c/GE-Proton10-34/proton")
@@ -267,9 +237,9 @@ mod tests {
         let c = runner_choices(&detected());
         let mut f = form(4);
         assert!(f.needs_runner_path(&c));
-        assert_eq!(f.to_game(None, &c, &[]), Err(FormError::NoRunnerPath));
+        assert_eq!(f.to_game(&blank(), &c), Err(FormError::NoRunnerPath));
         f.runner_path = "/old/Proton 8".into();
-        let game = f.to_game(None, &c, &[]).unwrap();
+        let game = f.to_game(&blank(), &c).unwrap();
         let back = NativeForm::from_game(&game, &c);
         assert_eq!(
             (back.runner, back.runner_path.as_str()),
@@ -293,12 +263,12 @@ mod tests {
         let mut existing = Game::new(SourceId::NATIVE, "old-id", "Old");
         existing.attributes.insert("custom".into(), "kept".into());
         existing.install_dir = Some("/games".into());
-        let game = form(0).to_game(Some(&existing), &c, &[]).unwrap();
+        let game = form(0).to_game(&existing, &c).unwrap();
         assert_eq!(game.id.as_str(), "native:old-id");
         assert_eq!(game.attribute("custom"), Some("kept"));
         assert_eq!(game.install_dir, Some(PathBuf::from("/games")));
         existing.install_dir = Some("/elsewhere".into());
-        let moved = form(0).to_game(Some(&existing), &c, &[]).unwrap();
+        let moved = form(0).to_game(&existing, &c).unwrap();
         assert_eq!(moved.install_dir, Some(PathBuf::from("/games/hl")));
         assert_eq!(game.title, "Hollow Lantern");
     }
@@ -308,32 +278,18 @@ mod tests {
         let c = runner_choices(&[]);
         let mut f = form(0);
         f.title = " ".into();
-        assert_eq!(f.to_game(None, &c, &[]), Err(FormError::NoTitle));
+        assert_eq!(f.to_game(&blank(), &c), Err(FormError::NoTitle));
         let mut f = form(0);
         f.command.clear();
-        assert_eq!(f.to_game(None, &c, &[]), Err(FormError::NoCommand));
+        assert_eq!(f.to_game(&blank(), &c), Err(FormError::NoCommand));
         let mut f = form(0);
         f.args = "\"open".into();
         assert!(matches!(
-            f.to_game(None, &c, &[]),
+            f.to_game(&blank(), &c),
             Err(FormError::BadArgs(_))
         ));
         let mut f = form(0);
         f.env = "NOEQUAL".into();
-        assert!(matches!(
-            f.to_game(None, &c, &[]),
-            Err(FormError::BadEnv(_))
-        ));
-    }
-
-    #[test]
-    fn ids_are_slugs_and_unique() {
-        let taken = [
-            GameId::new(&SourceId::NATIVE, "half-life"),
-            GameId::new(&SourceId::NATIVE, "half-life-2"),
-        ];
-        assert_eq!(new_id("Half-Life", &taken), "half-life-3");
-        assert_eq!(new_id("Été 2: Le Retour!", &[]), "ete-2-le-retour");
-        assert_eq!(new_id("???", &[]), "game");
+        assert!(matches!(f.to_game(&blank(), &c), Err(FormError::BadEnv(_))));
     }
 }

@@ -32,7 +32,7 @@ pub use gamepad::{GamepadSource, edit_game};
 pub use games::{GameControl, GameEvent, GameHooks, HookChain};
 pub use install::{
     Addon, ArchiveGame, ArchiveTools, Found, GameInstall, InstallProblem, InstallRequest,
-    InstallState, Package,
+    InstallState, InstallWork, Package, Replaced,
 };
 pub use labels::{delete_label, rename_label, set_label};
 pub use launcher::Launcher;

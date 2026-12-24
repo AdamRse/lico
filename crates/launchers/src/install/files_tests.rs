@@ -186,8 +186,6 @@ fn says_why_a_file_leads_nowhere() {
         }
         super::find(&path, Path::new("/g"), &FakeArchives::default()).unwrap_err()
     };
-    let program = dir.path().join("mygame.exe");
-    assert_eq!(find("mygame.exe"), InstallProblem::NotInstaller(program));
     let unknown = InstallProblem::UnknownFile("notes.txt".into());
     assert_eq!(find("notes.txt"), unknown);
     let missing = InstallProblem::MissingPart("setup_x_1.0.exe".into());

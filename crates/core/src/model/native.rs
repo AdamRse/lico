@@ -23,8 +23,12 @@ pub mod attr {
     pub const NAS_ARCHIVE: &str = "nas_archive";
     pub const NAS_SIZE: &str = "nas_size";
     pub const NAS_DATE: &str = "nas_date";
-    /// Folder an archive was unpacked in (its program may be deeper).
+    /// Folder an archive was unpacked in, or another installer filled (the program may be deeper).
     pub const NAS_FOLDER: &str = "nas_folder";
+    /// Set when the game was added where it was: its folder is not lico's to replace.
+    pub const IN_PLACE: &str = "in_place";
+    /// End of the last installation (seconds since 1970): what changed since is the player's.
+    pub const INSTALLED_AT: &str = "installed_at";
 }
 
 /// What runs the game's executable.

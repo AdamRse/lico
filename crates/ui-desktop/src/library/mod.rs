@@ -1,9 +1,10 @@
 //! Library section: game list (installed games with their labels; a click opens the game sheet,
 //! see `sheet`), "Refresh" (rescan of the stores, also used by other sections) and the
-//! store-less game editor (fields <-> `NativeForm`, rules in `native_form`).
+//! editor of the launch settings of store-less games (fields <-> `NativeForm`, rules in `native_form`).
 
 mod backup;
 mod install;
+mod install_run;
 mod native_form;
 pub mod program;
 mod sheet;
@@ -12,11 +13,10 @@ mod sheet_gamepad;
 mod sheet_proton;
 
 use std::cell::RefCell;
-use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId, gamepad};
+use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId, gamepad, media};
 use lico_core::services::{GameRepository, LibraryScanner, Registry, refresh_library};
 use slint::{ComponentHandle, SharedString};
 
@@ -44,8 +44,8 @@ pub struct Library {
     choices: Vec<RunnerChoice>,
     changed: LibraryChanged,
     list: Vec<Game>,
-    /// `Some(None)` = adding a game, `Some(Some(id))` = editing it.
-    editing: Option<Option<GameId>>,
+    /// The game whose launch settings are edited.
+    editing: Option<GameId>,
 }
 
 impl Library {
@@ -76,7 +76,6 @@ impl Library {
         page.on_refresh(action(this, ui, |s, ui| {
             s.rescan(ui);
         }));
-        page.on_add(action(this, ui, Self::add));
         page.on_save(action(this, ui, Self::save));
         page.on_cancel(action(this, ui, Self::cancel));
         page.on_delete(action(this, ui, Self::delete));
@@ -145,21 +144,19 @@ impl Library {
         (self.changed)();
     }
 
-    fn add(&mut self, ui: &DesktopWindow) {
-        self.editing = Some(None);
-        self.show_form(ui, &NativeForm::default());
-    }
-
-    /// Opens the editor to add the game started by `program`, already installed.
-    pub fn add_program(&mut self, ui: &DesktopWindow, program: &Path) {
-        self.editing = Some(None);
-        let form = NativeForm::for_program(program, &self.choices);
-        self.show_form(ui, &form);
-    }
-
     /// Id of the game shown on row `index`.
     pub fn game_at(&self, index: usize) -> Option<&GameId> {
         self.list.get(index).map(|g| &g.id)
+    }
+
+    /// Row of the game `id`.
+    pub fn row_of(&self, id: &GameId) -> Option<usize> {
+        self.list.iter().position(|g| g.id == *id)
+    }
+
+    /// Every installed game, as shown.
+    pub fn games(&self) -> &[Game] {
+        &self.list
     }
 
     /// Opens the launch settings editor of the store-less game `id`.
@@ -171,14 +168,13 @@ impl Library {
         else {
             return;
         };
-        self.editing = Some(Some(game.id.clone()));
+        self.editing = Some(game.id.clone());
         let form = NativeForm::from_game(game, &self.choices);
         self.show_form(ui, &form);
     }
 
     fn show_form(&self, ui: &DesktopWindow, form: &NativeForm) {
         let page = ui.global::<LibraryPage>();
-        page.set_is_new(self.editing == Some(None));
         page.set_title_text(form.title.as_str().into());
         page.set_command(form.command.as_str().into());
         page.set_args(form.args.as_str().into());
@@ -216,12 +212,11 @@ impl Library {
 
     fn save(&mut self, ui: &DesktopWindow) {
         let page = ui.global::<LibraryPage>();
-        let Some(editing) = self.editing.clone() else {
+        let edited = self.editing.as_ref();
+        let Some(old) = edited.and_then(|id| self.list.iter().find(|g| g.id == *id)) else {
             return;
         };
-        let existing = editing.and_then(|id| self.list.iter().find(|g| g.id == id).cloned());
-        let taken: Vec<GameId> = self.list.iter().map(|g| g.id.clone()).collect();
-        let mut game = match Self::read_form(ui).to_game(existing.as_ref(), &self.choices, &taken) {
+        let mut game = match Self::read_form(ui).to_game(old, &self.choices) {
             Ok(game) => game,
             Err(err) => {
                 let (code, detail) = match err {
@@ -236,8 +231,9 @@ impl Library {
                 return;
             }
         };
-        if existing.is_some_and(|old| old.title != game.title) {
-            // The support was looked up by title: ask again with the new one.
+        if old.title != game.title {
+            // Looked up by title: ask again with the new one.
+            game.attributes.remove(media::attr::METADATA_FETCHED);
             game.attributes.remove(gamepad::attr::DETECTED);
             game.attributes.remove(gamepad::attr::CHECKED);
         }
@@ -260,7 +256,7 @@ impl Library {
 
     fn delete(&mut self, ui: &DesktopWindow) {
         let page = ui.global::<LibraryPage>();
-        if let Some(Some(id)) = self.editing.clone() {
+        if let Some(id) = self.editing.clone() {
             match self.games.delete_game(&id) {
                 Ok(_) => tracing::info!(game = %id, "store-less game deleted"),
                 Err(err) => {

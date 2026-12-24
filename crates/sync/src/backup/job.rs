@@ -146,6 +146,7 @@ impl Job<'_> {
         let root = &self.target.root;
         let remote = match self.request.kind {
             DownloadKind::Archive => root.join(GAMES),
+            DownloadKind::Setup | DownloadKind::Program => return Err(wrong("not a download")),
             DownloadKind::Installers => {
                 // The game's name is the shortest: its add-ons' start with it.
                 let game = here

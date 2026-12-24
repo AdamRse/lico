@@ -1,12 +1,12 @@
-//! `GameInstall`: installs downloaded games without a store: GOG's offline installers and archives
-//! (zip, 7z, tar). What the file chosen by the user leads to (`Found`), what the user wants
+//! `GameInstall`: adds games without a store: GOG's offline installers, archives (zip, 7z, tar),
+//! other installers (in their own window), or a game ready to be played where it is. What the file chosen by the user leads to (`Found`), what the user wants
 //! (`InstallRequest`) and how it goes (`InstallState`). Implemented in `launchers::install`.
 //! `ArchiveTools`: what it needs to open archives (implemented in `sync`).
 
 use std::path::{Path, PathBuf};
 
 use super::{DownloadKind, RemoteResult};
-use crate::model::{DetectedRunner, InstalledGame};
+use crate::model::{DetectedRunner, GameId, InstalledGame};
 
 /// An add-on (DLC) found next to its game.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,10 +22,10 @@ pub struct Package {
     pub title: String,
     /// As its file name tells, `?` if it does not.
     pub version: String,
-    /// The file starting the installation, or the archive.
+    /// The file starting the installation, the archive, or the game's program.
     pub installer: PathBuf,
     pub addons: Vec<Addon>,
-    /// Where lico would install it.
+    /// Where lico would install it, or where the game is.
     pub dir: PathBuf,
     /// Every whole file of the game and its add-ons, all in one folder: what a backup holds.
     pub files: Vec<PathBuf>,
@@ -36,10 +36,19 @@ pub struct Package {
 pub struct Found {
     /// Never empty.
     pub packages: Vec<Package>,
-    /// The one the chosen file belongs to.
+    /// The one the chosen file belongs to. When it may be an installer or the game itself, both
+    /// are given: this one is lico's guess.
     pub selected: usize,
     /// The chosen file cannot start the installation: the package's `installer` does.
     pub redirected: bool,
+}
+
+/// The game of the library an installation takes the place of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Replaced {
+    pub game: GameId,
+    /// Otherwise the saves on this PC are erased, lico's versions included, once installed.
+    pub keep_saves: bool,
 }
 
 /// An installation asked by the user.
@@ -51,9 +60,11 @@ pub struct InstallRequest {
     /// Add-ons to install after the game, in order.
     pub addons: Vec<Addon>,
     pub dir: PathBuf,
-    /// Wine or Proton build running the installer, then the game. A game already installed in
-    /// `dir` keeps its own.
+    /// Wine or Proton build running the installer, then the game.
     pub runner: DetectedRunner,
+    /// Installed again: its files are replaced once the new ones are there, the rest is kept
+    /// (play time, labels, settings).
+    pub replaces: Option<Replaced>,
 }
 
 /// Why a game cannot be installed.
@@ -63,8 +74,6 @@ pub enum InstallProblem {
     Unreadable(String),
     /// No GOG installer in the folder.
     NoInstaller,
-    /// This program is not one of GOG's installers, and there is none next to it.
-    NotInstaller(PathBuf),
     /// Neither a program nor an archive lico can open.
     UnknownFile(String),
     /// The archive cannot be unpacked (damaged, protected by a password...).
@@ -85,8 +94,21 @@ pub enum InstallProblem {
     AddonOnly,
     /// Installed, but what starts the game was not found: the files are kept in this folder.
     NoExecutable(PathBuf),
+    /// The installer's window was closed, and lico found no new game.
+    NothingInstalled,
     /// The installer failed.
     Failed(String),
+}
+
+/// What is being done.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum InstallWork {
+    #[default]
+    Installing,
+    /// An archive is being unpacked.
+    Unpacking,
+    /// The user answers the installer in its window: no `percent`.
+    InWindow,
 }
 
 /// Where the installation is.
@@ -101,14 +123,14 @@ pub enum InstallState {
         steps: usize,
         /// Estimate for the whole installation, 0 to 99.
         percent: u8,
-        /// An archive is being unpacked.
-        unpacking: bool,
+        work: InstallWork,
     },
     /// In the library; `failed`: titles of the add-ons that could not be installed.
     Done {
+        game: GameId,
         title: String,
         failed: Vec<String>,
-        /// From an archive: the programs that may start the game, and the one chosen.
+        /// Unless GOG told it: the programs that may start the game, and the one chosen.
         programs: Option<InstalledGame>,
     },
     Failed(InstallProblem),
@@ -126,6 +148,8 @@ pub struct ArchiveGame<'a> {
     pub folder: &'a Path,
     /// Runs it if it is a Windows game.
     pub runner: Option<&'a DetectedRunner>,
+    /// The game it updates; `None` = the one made from this archive or in this folder, if any.
+    pub game: Option<&'a GameId>,
 }
 
 /// Opens archives of games.
@@ -138,12 +162,15 @@ pub trait ArchiveTools: Send + Sync {
     fn content(&self, dir: &Path) -> RemoteResult<PathBuf>;
     /// Moves the files in place and adds the game to the library, or updates it.
     fn add(&self, game: &ArchiveGame) -> RemoteResult<InstalledGame>;
+    /// The programs of `folder` that may start `title` (paths inside it), the likeliest first.
+    fn programs(&self, folder: &Path, title: &str) -> Vec<PathBuf>;
 }
 
 /// Installs downloaded games, one at a time.
 pub trait GameInstall: Send + Sync {
-    /// What to install from `chosen`: any file of a download (an add-on or a `.bin` file leads
-    /// to its game), an archive, or a folder. Reads a few small parts of files only.
+    /// What `chosen` leads to: any file of a download (an add-on or a `.bin` file leads to its
+    /// game), an archive, an installer, a game's program, or a folder. Reads a few small parts of
+    /// files only.
     fn find(&self, chosen: &Path) -> Result<Found, InstallProblem>;
     /// Starts an installation in the background; ignored while another one runs.
     fn start(&self, request: InstallRequest);

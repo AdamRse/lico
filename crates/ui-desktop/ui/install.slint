@@ -1,10 +1,10 @@
-// "Install a game" panel of the Library section: the downloaded file, form filled with what lico
-// found from it, then progress and result. State lives in the `InstallPage` global, filled by
-// Rust (`src/library/install.rs`).
+// "Add a game" panel of the Library section: the file of the game, form filled with what lico found
+// from it (what to do is lico's choice), then progress and result. State lives in the
+// `InstallPage` global, filled by Rust (`src/library/install.rs` and `install_run.rs`).
 
-import { FormRow, HintedRow } from "common.slint";
+import { FormRow, HintedRow, AdvancedButton } from "common.slint";
 import { Status } from "nas-page.slint";
-import { Theme, BodyText, MutedText, Panel, TextField, Choice, CheckBox, ActionButton,
+import { Sources, Theme, BodyText, MutedText, Panel, TextField, Choice, CheckBox, ActionButton,
     ButtonKind } from "@lico-ui";
 
 export struct AddonRow {
@@ -13,10 +13,10 @@ export struct AddonRow {
 }
 
 export global InstallPage {
-    // An installer exists here (not in demo).
+    // Games can be added here (not in demo).
     in property <bool> available;
     in-out property <bool> open;
-    // 0 choices, 1 installing, 2 installed.
+    // 0 choices, 1 installing, 2 added.
     in-out property <int> stage;
     // The chosen file (a folder works too).
     in-out property <string> file;
@@ -24,8 +24,25 @@ export global InstallPage {
     in property <string> instead-of;
     in property <string> starts-with;
     in property <string> version;
-    // The game comes from an archive (else from GOG's installers).
-    in property <bool> archive;
+    // What the file is: 0 GOG's installers, 1 an archive, 2 another installer, 3 the game itself.
+    in property <int> kind;
+    // The file may be an installer or the game (`game-options`, in this order): lico guessed.
+    in property <bool> either;
+    // Wine or Proton will be used, or may be (archive).
+    in property <bool> windows;
+    // Nothing prevents from starting.
+    in property <bool> can-start;
+    // Already in lico: 0 no, 1 to install again, 2 this very file, 3 to start with this file.
+    in property <int> known;
+    in property <string> known-title;
+    // Its folder when it was not made by lico, which leaves it there.
+    in property <string> left-dir;
+    in-out property <bool> keep-saves: true;
+    in-out property <bool> confirm-erase;
+    // Source of the same game installed by a store, "" if none, and its title there.
+    in property <string> store;
+    in property <string> store-title;
+    in-out property <bool> advanced;
     // A NAS is set up; `keep-copy`: the user wants the game saved there.
     in property <bool> nas;
     in-out property <bool> keep-copy;
@@ -46,12 +63,21 @@ export global InstallPage {
     in property <int> percent;
     // Add-ons that could not be installed, joined.
     in property <string> failed-addons;
-    in property <bool> unpacking;
-    // Game installed from an archive: programs found, and the one starting it.
+    // 0 installing, 1 unpacking, 2 the installer is open in its own window.
+    in property <int> work;
+    // Picture of the game just added, once found.
+    in property <image> cover;
+    // Programs found in the game installed, when lico guessed the one starting it.
     in property <[string]> programs;
     in-out property <int> program;
     out property <string> pick-file: @tr("Choose a file of the game");
     out property <string> pick-folder: @tr("Choose a folder");
+    pure public function automatic(build: string) -> string {
+        build == "" ? @tr("Automatic") : @tr("Automatic ({})", build)
+    }
+    // The panel was opened.
+    callback opened();
+    callback title-edited();
     // The file changed: Rust looks for the game.
     callback look();
     callback game-changed(int);
@@ -61,8 +87,8 @@ export global InstallPage {
     // Only copies the game to the NAS.
     callback save-only();
     callback keep-changed();
-    // The chosen program is a game already installed: opens the editor.
-    callback add-program();
+    // Opens the sheet of the game just added.
+    callback open-sheet();
     callback choose-program(int);
     callback cancel();
     // Images of games were found (called by Rust).
@@ -76,7 +102,7 @@ global InstallTexts {
         code == 1 ? @tr("No Proton or Wine found: install a “Proton” version from Steam (Library, Tools), then start lico again.")
         : code == 2 ? @tr("No file dialog found (kdialog or zenity): type the path.")
         : code == 3 ? @tr("Installation cancelled.")
-        : code == 10 ? @tr("No GOG installer in this folder. On gog.com, download the “offline backup game installers” for Windows: their names start with setup_.")
+        : code == 10 ? @tr("No game found in this folder: choose the game's file itself.")
         : code == 11 ? @tr("This folder cannot be read: {}", detail)
         : code == 12 ? @tr("A file of the game is missing: {}. Download it from gog.com and put it with the others.", detail)
         : code == 13 ? @tr("This file is not complete: {}. Download it again.", detail)
@@ -84,21 +110,101 @@ global InstallTexts {
         : code == 15 ? @tr("The game cannot be installed in this folder: {}", detail)
         : code == 16 ? @tr("Not enough room on the disk: about {} GB needed during the installation, {} GB free.", detail, free)
         : code == 17 ? @tr("The installer refused to start: this is probably an add-on. Put the game's own installer in the same folder.")
-        : code == 18 ? @tr("The files are installed in {}, but lico did not find what starts the game: add it with “Add a store-less game”.", detail)
-        : code == 20 ? @tr("“{}” is not a game's installer, and lico found none in its folder. If it is the game itself, already installed, add it as it is.", detail)
-        : code == 21 ? @tr("lico cannot install “{}”: choose the game's installer (.exe) or an archive (zip, 7z, tar).", detail)
+        : code == 18 ? @tr("The files are in {}, but lico did not find what starts the game: choose that file above, in this folder.", detail)
+        : code == 20 ? @tr("The installer is closed, but lico found no new game. If you installed it elsewhere, choose the game's .exe in that folder. If this file is the game itself, say so in the advanced settings.")
+        : code == 21 ? @tr("lico cannot add “{}”: choose the game's program, its installer or an archive (zip, 7z, tar).", detail)
         : code == 22 ? @tr("The archive cannot be opened: it is damaged, or protected by a password. ({})", detail)
         : code == 23 ? @tr("A program is missing on this PC to unpack this archive: install {}.", detail)
         : @tr("The installation failed: {}", detail)
     }
 }
 
-component ChoicesForm inherits VerticalLayout {
+// The rarely needed choices.
+component Advanced inherits VerticalLayout {
     spacing: Theme.space-4;
 
+    if InstallPage.either: HintedRow {
+        label: @tr("This file is");
+        hint: @tr("Change it only if lico got it wrong.");
+        Choice {
+            options: [@tr("The game's installer"), @tr("The game itself")];
+            index <=> InstallPage.game-index;
+            changed(i) => { InstallPage.game-changed(i); }
+        }
+    }
+    if InstallPage.kind != 3: FormRow {
+        label: @tr("Install in");
+        TextField { text <=> InstallPage.dir; }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { InstallPage.browse(1); } }
+    }
+    if InstallPage.windows && InstallPage.runner-options.length > 1: FormRow {
+        label: @tr("Run with");
+        Choice { options: InstallPage.runner-options; index <=> InstallPage.runner-index; }
+    }
+    if InstallPage.nas: HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: @tr("Only copy to the NAS");
+            kind: ButtonKind.secondary;
+            clicked => { InstallPage.save-only(); }
+        }
+    }
+}
+
+// What the user should know before adding the game: already there, or in a store.
+component Warnings inherits VerticalLayout {
+    spacing: Theme.space-3;
+
+    if InstallPage.store != "": Text {
+        color: Theme.warning;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("Warning: “{}” is already installed with {}. You can add it anyway: it will then be twice in your library.", InstallPage.store-title, Sources.name(InstallPage.store));
+    }
+    if InstallPage.known == 1: Text {
+        color: Theme.warning;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("“{}” is already in your library: lico will install it again, from scratch. The mods added to its folder are lost.", InstallPage.known-title);
+    }
+    if InstallPage.known == 1 && InstallPage.left-dir != "": MutedText {
+        text: @tr("lico did not make the current folder of the game: it will stay in {}.", InstallPage.left-dir);
+        wrap: word-wrap;
+    }
+    if InstallPage.known == 1: CheckBox {
+        text: @tr("Keep the saves");
+        checked: InstallPage.keep-saves;
+        toggled(on) => {
+            InstallPage.keep-saves = on;
+            InstallPage.confirm-erase = false;
+        }
+    }
+    if InstallPage.known == 1 && !InstallPage.keep-saves: Text {
+        color: Theme.danger;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("The saves of this game on this PC will be erased for good, without a copy.");
+    }
+    if InstallPage.known == 2: BodyText {
+        text: @tr("“{}” is already in your library, with this very file: nothing to do.", InstallPage.known-title);
+        wrap: word-wrap;
+    }
+    if InstallPage.known == 3: Text {
+        color: Theme.warning;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: @tr("“{}” is already in your library: lico will start it with this file from now on.", InstallPage.known-title);
+    }
+}
+
+component ChoicesForm inherits VerticalLayout {
+    spacing: Theme.space-4;
+    property <bool> found: InstallPage.game-options.length > 0;
+    property <bool> erases: InstallPage.known == 1 && !InstallPage.keep-saves;
+
     HintedRow {
-        label: @tr("Downloaded file");
-        hint: @tr("Any file of the game: a GOG installer (.exe, .bin) or an archive (zip, 7z, tar). lico finds the others in the same folder.");
+        label: @tr("File of the game");
+        hint: @tr("Its installer, an archive (zip, 7z, tar), or the game itself if it is ready to play. lico sees what to do with it.");
         TextField {
             text <=> InstallPage.file;
             placeholder: @tr("/path/to/setup_game.exe");
@@ -106,10 +212,10 @@ component ChoicesForm inherits VerticalLayout {
         }
         ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { InstallPage.browse(0); } }
     }
-    if InstallPage.instead-of != "" && InstallPage.game-options.length > 0: Status {
+    if InstallPage.instead-of != "" && root.found: Status {
         text: @tr("“{}” cannot start the installation. lico found the right file next to it: “{}”.", InstallPage.instead-of, InstallPage.starts-with);
     }
-    if InstallPage.game-options.length > 1: FormRow {
+    if InstallPage.game-options.length > 1 && !InstallPage.either: FormRow {
         label: @tr("Game");
         Choice {
             options: InstallPage.game-options;
@@ -117,15 +223,25 @@ component ChoicesForm inherits VerticalLayout {
             changed(i) => { InstallPage.game-changed(i); }
         }
     }
-    if InstallPage.game-options.length > 0: VerticalLayout {
+    if root.found: VerticalLayout {
         spacing: Theme.space-4;
         FormRow {
             label: @tr("Name");
-            TextField { text <=> InstallPage.title-text; placeholder: @tr("Name shown in the library"); }
+            TextField {
+                text <=> InstallPage.title-text;
+                placeholder: @tr("Name shown in the library");
+                edited => { InstallPage.title-edited(); }
+            }
         }
-        if InstallPage.version != "?": FormRow {
+        if InstallPage.version != "?" && InstallPage.version != "": FormRow {
             label: @tr("Version");
             BodyText { text: InstallPage.version; vertical-alignment: center; }
+        }
+        if InstallPage.kind == 3 && InstallPage.known == 0: Status {
+            text: @tr("This game is ready to play: lico adds it without moving its files.");
+        }
+        if InstallPage.kind == 2 && InstallPage.windows: Status {
+            text: @tr("The game's installer will open in its own window: answer it, and close it at the end without starting the game. lico does the rest.");
         }
         if InstallPage.addons.length > 0: FormRow {
             label: @tr("Add-ons");
@@ -136,15 +252,6 @@ component ChoicesForm inherits VerticalLayout {
                     toggled(on) => { InstallPage.tick(i, on, InstallPage.addons); }
                 }
             }
-        }
-        FormRow {
-            label: @tr("Install in");
-            TextField { text <=> InstallPage.dir; }
-            ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { InstallPage.browse(1); } }
-        }
-        if InstallPage.runner-options.length > 0: FormRow {
-            label: @tr("Run with");
-            Choice { options: InstallPage.runner-options; index <=> InstallPage.runner-index; }
         }
         if InstallPage.nas: HintedRow {
             label: @tr("NAS");
@@ -158,6 +265,9 @@ component ChoicesForm inherits VerticalLayout {
                 }
             }
         }
+        if InstallPage.known != 0 || InstallPage.store != "": Warnings { }
+        AdvancedButton { open <=> InstallPage.advanced; }
+        if InstallPage.advanced: Advanced { }
     }
     if InstallPage.problem != 0: Text {
         color: InstallPage.problem == 3 ? Theme.text-muted : Theme.danger;
@@ -168,18 +278,21 @@ component ChoicesForm inherits VerticalLayout {
     HorizontalLayout {
         spacing: Theme.space-3;
         alignment: start;
-        if InstallPage.game-options.length > 0 && (InstallPage.archive || InstallPage.runner-options.length > 0): ActionButton {
-            text: @tr("Install");
-            clicked => { InstallPage.install(); }
-        }
-        if InstallPage.game-options.length > 0 && InstallPage.nas: ActionButton {
-            text: @tr("Only copy to the NAS");
-            kind: ButtonKind.secondary;
-            clicked => { InstallPage.save-only(); }
-        }
-        if InstallPage.problem == 20: ActionButton {
-            text: @tr("Add this game as it is");
-            clicked => { InstallPage.add-program(); }
+        if root.found && InstallPage.can-start && InstallPage.known != 2: ActionButton {
+            text: root.erases ? (InstallPage.confirm-erase ? @tr("Really erase the saves?") : @tr("Reinstall and erase the saves"))
+                : InstallPage.known == 1 ? @tr("Reinstall")
+                : InstallPage.known == 3 ? @tr("Use this file")
+                : InstallPage.kind == 3 ? @tr("Add")
+                : @tr("Install");
+            kind: root.erases ? ButtonKind.danger : ButtonKind.primary;
+            clicked => {
+                if root.erases && !InstallPage.confirm-erase {
+                    InstallPage.confirm-erase = true;
+                } else {
+                    InstallPage.confirm-erase = false;
+                    InstallPage.install();
+                }
+            }
         }
         ActionButton { text: @tr("Close"); kind: ButtonKind.secondary; clicked => { InstallPage.open = false; } }
     }
@@ -189,13 +302,18 @@ component Progress inherits VerticalLayout {
     spacing: Theme.space-4;
 
     BodyText {
-        text: InstallPage.unpacking ? @tr("Unpacking {}… {}%", InstallPage.step-title, InstallPage.percent)
+        text: InstallPage.work == 2 ? @tr("The installer of {} is open in its own window.", InstallPage.step-title)
+            : InstallPage.work == 1 ? @tr("Unpacking {}… {}%", InstallPage.step-title, InstallPage.percent)
             : InstallPage.steps > 1
             ? @tr("Installing {} ({} of {})… {}%", InstallPage.step-title, InstallPage.step, InstallPage.steps, InstallPage.percent)
             : @tr("Installing {}… {}%", InstallPage.step-title, InstallPage.percent);
         wrap: word-wrap;
     }
-    Rectangle {
+    if InstallPage.work == 2: MutedText {
+        text: @tr("Answer its questions and keep the folder it offers. At the end, close it without starting the game: lico then adds it.");
+        wrap: word-wrap;
+    }
+    if InstallPage.work != 2: Rectangle {
         height: Theme.space-2;
         border-radius: self.height / 2;
         background: Theme.surface-2;
@@ -219,9 +337,28 @@ component Progress inherits VerticalLayout {
 component Result inherits VerticalLayout {
     spacing: Theme.space-4;
 
-    BodyText {
-        text: @tr("{} is installed and in your library.", InstallPage.step-title);
-        wrap: word-wrap;
+    function close() {
+        InstallPage.open = false;
+        InstallPage.stage = 0;
+        InstallPage.file = "";
+        InstallPage.look();
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        if InstallPage.cover.width > 0: Image {
+            source: InstallPage.cover;
+            width: 6 * Theme.size-body;
+            height: self.width * 1.5;
+            image-fit: contain;
+        }
+        BodyText {
+            text: InstallPage.kind == 3 ? @tr("{} is in your library.", InstallPage.step-title)
+                : @tr("{} is installed and in your library.", InstallPage.step-title);
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
     }
     if InstallPage.failed-addons != "": Text {
         color: Theme.danger;
@@ -239,21 +376,21 @@ component Result inherits VerticalLayout {
         }
     }
     HorizontalLayout {
+        spacing: Theme.space-3;
         alignment: start;
         ActionButton {
-            text: @tr("Close");
+            text: @tr("See the game");
             clicked => {
-                InstallPage.open = false;
-                InstallPage.stage = 0;
-                InstallPage.file = "";
-                InstallPage.look();
+                root.close();
+                InstallPage.open-sheet();
             }
         }
+        ActionButton { text: @tr("Close"); kind: ButtonKind.secondary; clicked => { root.close(); } }
     }
 }
 
 export component InstallPanel inherits Panel {
-    title: @tr("Install a game");
+    title: @tr("Add a game");
     if InstallPage.stage == 0: ChoicesForm { }
     if InstallPage.stage == 1: Progress { }
     if InstallPage.stage == 2: Result { }

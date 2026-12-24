@@ -96,6 +96,7 @@ fn an_archive_with_another_name_updates_the_game_of_its_folder() {
             title: "Hollow",
             folder: &folder,
             runner: None,
+            game: None,
         };
         tools.add(&new).unwrap();
     }

@@ -222,7 +222,7 @@ fn run_desktop(
     let nas = nas::start(&startup, save_service.clone());
     // Kept alive while the window is open; dropping it ends its thread.
     let proton = proton::start(&startup, save_service.clone(), None);
-    let installer = games::game_installer(&startup);
+    let installer = games::game_installer(&startup, save_service.clone());
     let (library_changed, info_found) = art::start_desktop(&startup);
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),

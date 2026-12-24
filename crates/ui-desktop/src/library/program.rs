@@ -1,4 +1,4 @@
-//! Which program starts a game just installed from an archive: lico's guess, changed by the user
+//! Which program starts a game just installed from an archive or by its installer: lico's guess, changed by the user
 //! under the result of the installation (Library and NAS sections).
 
 use std::path::PathBuf;
@@ -19,7 +19,8 @@ pub fn choose(
     let (Some(program), Some(mut game)) = (new.programs.get(index), games.game(&new.game)?) else {
         return Ok(());
     };
-    let Some(folder) = game.attribute(attr::NAS_FOLDER).map(PathBuf::from) else {
+    let unpacked = game.attribute(attr::NAS_FOLDER).map(PathBuf::from);
+    let Some(folder) = unpacked.or_else(|| game.install_dir.clone()) else {
         return Ok(());
     };
     start_with(&mut game, &folder, program, runner);

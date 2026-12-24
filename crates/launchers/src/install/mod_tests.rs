@@ -4,20 +4,21 @@
 use std::fs;
 use std::time::{Duration, Instant};
 
-use super::testing::{Behaviour, FakeArchives, FakeSetup, Rule, program};
+use super::testing::{Behaviour, FakeArchives, FakeSaves, FakeSetup, Rule, program};
 use super::*;
 use lico_core::model::native::attr;
 use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId};
 use lico_core::testing::MemoryRepos;
 
-struct Bench {
-    tmp: tempfile::TempDir,
-    setup: Arc<FakeSetup>,
-    games: Arc<MemoryRepos>,
-    installer: GameInstaller,
+pub(super) struct Bench {
+    pub tmp: tempfile::TempDir,
+    pub setup: Arc<FakeSetup>,
+    pub games: Arc<MemoryRepos>,
+    pub saves: Arc<FakeSaves>,
+    pub installer: GameInstaller,
 }
 
-fn bench(rules: Vec<Rule>) -> Bench {
+pub(super) fn bench(rules: Vec<Rule>) -> Bench {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_owned();
     let downloads = root.join("downloads");
@@ -35,12 +36,15 @@ fn bench(rules: Vec<Rule>) -> Bench {
     });
     let games = Arc::new(MemoryRepos::default());
     let games_dir = root.join("games");
+    let saves = Arc::new(FakeSaves::default());
     let installer = GameInstaller::new(InstallerParts {
         runner: setup.clone(),
         games: games.clone(),
         archives: Arc::new(FakeArchives(games.clone())),
         prefixes: root.join("prefixes"),
         steam_root: None,
+        saves: Some(saves.clone()),
+        home: Some(root.join("home")),
         logs: root.join("logs"),
         games_dir: Box::new(move || games_dir.clone()),
     });
@@ -48,12 +52,13 @@ fn bench(rules: Vec<Rule>) -> Bench {
         tmp,
         setup,
         games,
+        saves,
         installer,
     }
 }
 
 impl Bench {
-    fn request(&self) -> InstallRequest {
+    pub fn request(&self) -> InstallRequest {
         let found = self
             .installer
             .find(&self.tmp.path().join("downloads"))
@@ -70,16 +75,17 @@ impl Bench {
                 name: "Proton".into(),
                 path: "/p/proton".into(),
             },
+            replaces: None,
         }
     }
 
     /// Runs `request` to its end.
-    fn install(&self, request: InstallRequest) -> InstallState {
+    pub fn install(&self, request: InstallRequest) -> InstallState {
         self.installer.start(request);
         self.wait(|s| !matches!(s, InstallState::Running { .. }))
     }
 
-    fn wait(&self, wanted: impl Fn(&InstallState) -> bool) -> InstallState {
+    pub fn wait(&self, wanted: impl Fn(&InstallState) -> bool) -> InstallState {
         let end = Instant::now() + Duration::from_secs(20);
         while !wanted(&self.installer.state()) {
             assert!(Instant::now() < end, "stuck: {:?}", self.installer.state());
@@ -88,7 +94,7 @@ impl Bench {
         self.installer.state()
     }
 
-    fn game(&self, id: &str) -> Option<Game> {
+    pub fn game(&self, id: &str) -> Option<Game> {
         let id = GameId::new(&SourceId::NATIVE, id);
         self.games.game(&id).unwrap()
     }
@@ -110,6 +116,7 @@ fn installs_the_game_with_its_addons() {
         .listen(Box::new(move || *count.lock().unwrap() += 1));
     let state = b.install(b.request());
     let done = InstallState::Done {
+        game: GameId::new(&SourceId::NATIVE, "quest"),
         title: "Quest".into(),
         failed: Vec::new(),
         programs: None,
@@ -146,6 +153,7 @@ fn a_failed_addon_does_not_lose_the_game() {
     let b = bench(vec![("dlc_one", Behaviour::Fails(2))]);
     let state = b.install(b.request());
     let done = InstallState::Done {
+        game: GameId::new(&SourceId::NATIVE, "quest"),
         title: "Quest".into(),
         failed: vec!["Quest: One".into()],
         programs: None,
@@ -219,8 +227,14 @@ fn never_writes_in_a_folder_holding_something_else() {
     let dir = b.request().dir;
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("photo.jpg"), "mine").unwrap();
+    assert!(
+        b.request().dir.ends_with("Quest (2)"),
+        "another one is offered"
+    );
     let in_use = InstallState::Failed(InstallProblem::FolderInUse);
-    assert_eq!(b.install(b.request()), in_use);
+    let mut request = b.request();
+    request.dir = dir.clone();
+    assert_eq!(b.install(request), in_use);
     assert!(dir.join("photo.jpg").exists());
     assert_eq!(b.setup.count(), 0);
     // Left by a crash of lico: used again.
@@ -260,6 +274,7 @@ fn installing_again_updates_the_game_and_keeps_its_settings() {
 
     request.addons.pop();
     let done = InstallState::Done {
+        game: GameId::new(&SourceId::NATIVE, "quest"),
         title: "My quest".into(),
         failed: Vec::new(),
         programs: None,
@@ -272,7 +287,7 @@ fn installing_again_updates_the_game_and_keeps_its_settings() {
 
 impl Bench {
     /// A request for the archive `name`.
-    fn archive(&self, name: &str) -> InstallRequest {
+    pub fn archive(&self, name: &str) -> InstallRequest {
         let file = self.tmp.path().join("downloads").join(name);
         fs::write(&file, "zip").unwrap();
         let package = self.installer.find(&file).unwrap().packages.remove(0);
@@ -287,7 +302,7 @@ impl Bench {
     }
 
     /// Names in the folder of games.
-    fn installed(&self) -> Vec<String> {
+    pub fn installed(&self) -> Vec<String> {
         let entries = fs::read_dir(self.tmp.path().join("games")).unwrap();
         let names = entries.flatten().map(|e| e.file_name().into_string());
         names.map(Result::unwrap).collect()
