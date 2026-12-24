@@ -103,7 +103,7 @@ fn prefixes_dir(startup: &Startup) -> PathBuf {
     startup.paths.data.join("prefixes")
 }
 
-/// The installer of GOG games; `None` in demo.
+/// The installer of downloaded games; `None` in demo.
 pub fn game_installer(startup: &Startup) -> Option<Arc<GameInstaller>> {
     if startup.demo {
         return None;
@@ -119,6 +119,10 @@ pub fn game_installer(startup: &Startup) -> Option<Arc<GameInstaller>> {
             scopes: detect_scopes(),
         }),
         games: startup.database.clone(),
+        archives: Arc::new(sync::ArchiveInstaller {
+            games: startup.database.clone(),
+            runner: Arc::new(sync::SystemRunner::default()),
+        }),
         prefixes: prefixes_dir(startup),
         steam_root: runners::find_steam_root(&steam_roots(startup)),
         logs: startup.paths.cache.clone(),

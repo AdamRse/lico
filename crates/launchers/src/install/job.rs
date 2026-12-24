@@ -6,16 +6,16 @@
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::time::Duration;
+use std::sync::mpsc::{Receiver, Sender};
 
 use lico_core::CoreError;
 use lico_core::model::native::{attr, join_args};
 use lico_core::model::{Game, GameId, NativeGame, RunnerKind, SourceId, text};
-use lico_core::services::{Addon, ExitStatus, InstallProblem, InstallRequest, InstallState};
+use lico_core::services::{Addon, DownloadKind, InstallProblem, InstallRequest, InstallState};
 
 use super::InstallerParts;
 use super::files::{FORBIDDEN, check_parts};
+use super::follow::{Signal, Stop};
 use super::info::{self, Installed};
 use super::watch::{LogReader, Meter};
 use crate::builds::tree;
@@ -31,44 +31,15 @@ const SILENT: [&str; 5] = [
 ];
 /// Marks a folder being filled, so that one left by a crash can be used again.
 const MARKER: &str = ".lico-installing";
-/// Delay between two looks at the folders, only while an installer runs.
-const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// Room needed per 10 bytes of installers: in the game's folder, and for temporary files
 /// (measured with REANIMAL: 11.3 and 7.4).
 const ROOM: (u64, u64) = (12, 8);
-
-/// What wakes the installation thread.
-pub enum Signal {
-    Cancel,
-    /// The installer ended.
-    Ended(Result<ExitStatus, CoreError>),
-}
-
-/// Why an installation did not reach its end.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Stop {
-    Cancelled,
-    Problem(InstallProblem),
-}
-
-impl From<InstallProblem> for Stop {
-    fn from(problem: InstallProblem) -> Self {
-        Self::Problem(problem)
-    }
-}
-
-impl From<CoreError> for Stop {
-    fn from(err: CoreError) -> Self {
-        let cause = std::error::Error::source(&err).map(|s| format!(" ({s})"));
-        InstallProblem::Failed(format!("{err}{}", cause.unwrap_or_default())).into()
-    }
-}
 
 /// An installation to do.
 pub struct Job<'a> {
     pub parts: &'a InstallerParts,
     pub request: &'a InstallRequest,
-    pub signals: (Sender<Signal>, Receiver<Signal>),
+    pub signals: &'a (Sender<Signal>, Receiver<Signal>),
     pub report: &'a dyn Fn(InstallState),
 }
 
@@ -82,6 +53,13 @@ struct Step<'a> {
 impl Job<'_> {
     /// Installs everything; `Ok` is `InstallState::Done`.
     pub fn run(&self) -> Result<InstallState, Stop> {
+        match self.request.kind {
+            DownloadKind::Installers => self.run_installers(),
+            DownloadKind::Archive => self.run_archive(),
+        }
+    }
+
+    pub(super) fn run_installers(&self) -> Result<InstallState, Stop> {
         let dir = &self.request.dir;
         check_folder(dir)?;
         let steps = self.steps()?;
@@ -198,6 +176,7 @@ impl Job<'_> {
                     step: i + 1,
                     steps: steps.len(),
                     percent: (done / total.max(1) as f64 * 100.0).clamp(0.0, 99.0) as u8,
+                    unpacking: false,
                 });
             };
             progress(0.0);
@@ -217,17 +196,13 @@ impl Job<'_> {
                 }
             }
         }
-        // Asked during the last instants.
-        if self
-            .signals
-            .1
-            .try_iter()
-            .any(|s| matches!(s, Signal::Cancel))
-        {
-            return Err(Stop::Cancelled);
-        }
+        self.check_cancelled()?;
         let title = self.add_to_library(game, found)?;
-        Ok(InstallState::Done { title, failed })
+        Ok(InstallState::Done {
+            title,
+            failed,
+            programs: None,
+        })
     }
 
     /// Runs one installer to its end.
@@ -273,40 +248,13 @@ impl Job<'_> {
 
         let mut meter = Meter::new(dir.clone(), drive.join("users"), step.bytes);
         let mut messages = LogReader::new(log);
-        let mut process = self.parts.runner.spawn(&spec)?;
-        let control = process.control();
-        let ended = self.signals.0.clone();
-        std::thread::Builder::new()
-            .name("lico-install-wait".into())
-            .spawn(move || {
-                let _ = ended.send(Signal::Ended(process.wait()));
-            })
-            .map_err(|e| CoreError::backend("cannot follow the installer", e))?;
-        let mut stop = None;
-        let status = loop {
-            match self.signals.1.recv_timeout(LOOK_EVERY) {
-                Ok(Signal::Ended(status)) => break status,
-                Ok(Signal::Cancel) => stop = Some(Stop::Cancelled),
-                // This thread holds a sender: the channel is never closed.
-                Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
-                    progress(meter.fraction());
-                    messages.update();
-                    if let Some(file) = messages.wanted.take() {
-                        stop.get_or_insert(InstallProblem::MissingPart(file).into());
-                    }
-                }
-            }
-            // Again at each turn: the first one may come before the program is really there.
-            if stop.is_some()
-                && let Err(err) = control.kill()
-            {
-                tracing::warn!(%err, "cannot stop the installer");
-            }
+        let mut look = || {
+            progress(meter.fraction());
+            messages.update();
+            let file = messages.wanted.take()?;
+            Some(InstallProblem::MissingPart(file).into())
         };
-        if let Some(stop) = stop {
-            return Err(stop);
-        }
-        let status = status?;
+        let status = self.follow(&spec, &mut look)?;
         if !status.success() {
             messages.update();
             if messages.refused && number == 1 {
@@ -353,7 +301,7 @@ fn is_in(game: &Game, dir: &Path) -> bool {
 }
 
 /// Whether nothing would be lost in `dir`.
-fn is_free(dir: &Path) -> bool {
+pub(super) fn is_free(dir: &Path) -> bool {
     match fs::read_dir(dir) {
         Ok(mut entries) => entries.next().is_none() || dir.join(MARKER).is_file(),
         Err(err) => err.kind() == std::io::ErrorKind::NotFound,
@@ -361,7 +309,7 @@ fn is_free(dir: &Path) -> bool {
 }
 
 /// Refuses folders the installer could not write to by their Windows name.
-fn check_folder(dir: &Path) -> Result<(), InstallProblem> {
+pub(super) fn check_folder(dir: &Path) -> Result<(), InstallProblem> {
     let plain = dir
         .components()
         .all(|c| matches!(c, Component::RootDir | Component::Normal(_)));

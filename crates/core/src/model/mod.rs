@@ -3,6 +3,7 @@
 //! ROM scanning rules, GE-Proton build rules, dates, text helpers.
 //! Plain data plus pure business rules; no I/O.
 
+mod backup;
 pub mod date;
 pub mod emulator;
 pub mod file_stamp;
@@ -18,6 +19,7 @@ pub mod native;
 mod play;
 pub mod programs;
 pub mod proton;
+pub mod release;
 pub mod rom;
 mod save;
 mod save_rule;
@@ -26,6 +28,10 @@ pub mod setup;
 mod tag;
 pub mod text;
 
+pub use backup::{
+    BackupConflict, BackupFile, BackupPlan, ConflictReason, plan_archive, plan_installers,
+    replace_archive, replace_installers,
+};
 pub use emulator::{EmulatorProfile, Installed, ProfileCommand, ROM_PLACEHOLDERS};
 pub use file_stamp::{Age, Comparison, FileStamp, age};
 pub use filter::{SmartFilter, SortOrder};

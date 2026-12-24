@@ -1,7 +1,7 @@
 //! Tests of the reading of a folder of downloads, with the names of real installers.
 
 use super::*;
-use crate::install::testing::{program, slice};
+use crate::install::testing::{FakeArchives, program, slice};
 
 const REANIMAL: [&str; 4] = [
     "setup_reanimal_2.0.1b_(96037)",
@@ -9,6 +9,10 @@ const REANIMAL: [&str; 4] = [
     "setup_reanimal_red_flags_2.0.1b_(96037)",
     "setup_reanimal_-_the_prisoner_2.0.1b_(96037)",
 ];
+
+fn find(chosen: &Path, games_dir: &Path) -> Result<Found, InstallProblem> {
+    super::find(chosen, games_dir, &FakeArchives::default())
+}
 
 fn folder(names: &[&str]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -29,25 +33,10 @@ fn titles(games: &[Package]) -> Vec<(&str, Vec<&str>)> {
 }
 
 #[test]
-fn reads_installer_names() {
-    let name = |stem| Name::parse(stem).unwrap();
-    assert_eq!(name(REANIMAL[0]).words, ["reanimal"]);
-    assert_eq!(name(REANIMAL[0]).build, 96037);
-    assert_eq!(name("setup_fez_2.1.0.8").words, ["fez"]);
-    assert_eq!(name("setup_portal_2_v1.4_(5)").words, ["portal", "2"]);
-    assert_eq!(name("setup_1954_alcatraz_1.0").words, ["1954", "alcatraz"]);
-    assert_eq!(name("setup_ufo_1.04_hotfix_2_(64bit)_(77)").words, ["ufo"]);
-    assert!(name("setup_ufo_1.04_hotfix_2_(64bit)_(77)").bits64);
-    assert_eq!(name("setup_arx_1.21_gog-3_(9)").words, ["arx"]);
-    assert_eq!(Name::parse("patch_reanimal_1.0_to_2.0"), None);
-    assert_eq!(Name::parse("setup_"), None);
-}
-
-#[test]
 fn groups_addons_under_their_game() {
     let dir = folder(&REANIMAL);
     fs::write(dir.path().join("notes.txt"), "").unwrap();
-    let games = find(dir.path(), Path::new("/games")).unwrap();
+    let games = find(dir.path(), Path::new("/games")).unwrap().packages;
     assert_eq!(
         titles(&games),
         [(
@@ -71,7 +60,7 @@ fn a_sequel_is_another_game() {
         "setup_quest_iii_1.0_(4)",
     ]);
     assert_eq!(
-        titles(&find(dir.path(), Path::new("/g")).unwrap()),
+        titles(&find(dir.path(), Path::new("/g")).unwrap().packages),
         [
             ("Quest", vec![]),
             ("Quest 2", vec!["Quest 2 The Isle"]),
@@ -87,7 +76,7 @@ fn keeps_the_64_bit_then_the_newest_installer() {
         "setup_quest_1.1_(64bit)_(9)",
         "setup_quest_1.2_(10)",
     ]);
-    let games = find(dir.path(), Path::new("/g")).unwrap();
+    let games = find(dir.path(), Path::new("/g")).unwrap().packages;
     assert_eq!(games.len(), 1);
     assert!(
         games[0]
@@ -101,7 +90,7 @@ fn prefers_the_title_written_in_the_program() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("setup_reanimal_2.0_(1).exe");
     fs::write(&file, program("What: a \"Game\"?   ")).unwrap();
-    let games = find(dir.path(), Path::new("/g")).unwrap();
+    let games = find(dir.path(), Path::new("/g")).unwrap().packages;
     assert_eq!(games[0].title, "What: a \"Game\"?");
     assert_eq!(games[0].dir, PathBuf::from("/g/What a Game"));
 }
@@ -135,4 +124,98 @@ fn checks_that_the_download_is_whole() {
     fs::write(&exe, "<html>").unwrap();
     let exe_name = "setup_a_1.0_(1).exe".to_owned();
     assert_eq!(check_parts(&exe), Err(InstallProblem::BrokenPart(exe_name)));
+}
+
+/// The download of REANIMAL as the user has it.
+fn reanimal() -> tempfile::TempDir {
+    let dir = folder(&REANIMAL);
+    for n in 1..=4 {
+        let part = dir.path().join(format!("{}-{n}.bin", REANIMAL[0]));
+        fs::write(part, slice(40)).unwrap();
+    }
+    fs::write(dir.path().join("manual.pdf"), "").unwrap();
+    fs::write(dir.path().join("reanimal.exe"), program("")).unwrap();
+    dir
+}
+
+#[test]
+fn any_file_of_the_download_leads_to_the_game() {
+    let dir = reanimal();
+    let start = dir.path().join(format!("{}.exe", REANIMAL[0]));
+    let chosen = [
+        (format!("{}.exe", REANIMAL[0]), false),
+        (format!("{}.exe", REANIMAL[2]), true),
+        (format!("{}-2.bin", REANIMAL[0]), true),
+        ("manual.pdf".into(), true),
+        ("reanimal.exe".into(), true),
+    ];
+    for (file, redirected) in chosen {
+        let found = find(&dir.path().join(&file), Path::new("/g")).unwrap();
+        assert_eq!(found.redirected, redirected, "{file}");
+        let game = &found.packages[found.selected];
+        assert_eq!(game.installer, start, "{file}");
+        assert_eq!((game.addons.len(), game.files.len()), (3, 8));
+        assert_eq!(game.version, "2.0.1b (96037)");
+    }
+}
+
+#[test]
+fn the_chosen_file_selects_its_game() {
+    let dir = folder(&[
+        "setup_a_1.0",
+        "setup_b_1.0",
+        "setup_b_dlc_1.0",
+        "setup_b_2_1.0",
+    ]);
+    let selected = |file: &str| {
+        let found = find(&dir.path().join(file), Path::new("/g")).unwrap();
+        found.packages[found.selected].title.clone()
+    };
+    assert_eq!(selected("setup_a_1.0.exe"), "A");
+    assert_eq!(selected("setup_b_dlc_1.0.exe"), "B");
+    assert_eq!(selected("setup_b_2_1.0.exe"), "B 2");
+}
+
+#[test]
+fn says_why_a_file_leads_nowhere() {
+    let dir = folder(&["mygame"]);
+    let find = |file: &str| {
+        let path = dir.path().join(file);
+        if !path.exists() {
+            fs::write(&path, "x").unwrap();
+        }
+        super::find(&path, Path::new("/g"), &FakeArchives::default()).unwrap_err()
+    };
+    let program = dir.path().join("mygame.exe");
+    assert_eq!(find("mygame.exe"), InstallProblem::NotInstaller(program));
+    let unknown = InstallProblem::UnknownFile("notes.txt".into());
+    assert_eq!(find("notes.txt"), unknown);
+    let missing = InstallProblem::MissingPart("setup_x_1.0.exe".into());
+    assert_eq!(find("setup_x_1.0-2.bin"), missing);
+
+    // A game whose download was cut short is said at once; an add-on is only not saved.
+    let dir = reanimal();
+    let game = dir.path().join(format!("{}.exe", REANIMAL[0]));
+    fs::write(dir.path().join(format!("{}.exe", REANIMAL[1])), "<html>").unwrap();
+    let found = super::find(&game, Path::new("/g"), &FakeArchives::default()).unwrap();
+    assert_eq!(found.packages[0].files.len(), 7);
+    let part = dir.path().join(format!("{}-3.bin", REANIMAL[0]));
+    fs::write(part, &slice(40)[..20]).unwrap();
+    let cut = super::find(&game, Path::new("/g"), &FakeArchives::default());
+    assert!(matches!(cut, Err(InstallProblem::BrokenPart(_))));
+}
+
+#[test]
+fn an_archive_is_a_game_by_itself() {
+    let dir = folder(&["setup_a_1.0"]);
+    let file = dir.path().join("Hollow v1.5.zip");
+    fs::write(&file, "zip").unwrap();
+    let found = find(&file, Path::new("/g")).unwrap();
+    let game = &found.packages[0];
+    assert_eq!(
+        (game.kind, found.redirected),
+        (DownloadKind::Archive, false)
+    );
+    assert_eq!((game.version.as_str(), &game.files), ("1.5", &vec![file]));
+    assert_eq!(game.dir, PathBuf::from("/g/Hollow v1.5"));
 }

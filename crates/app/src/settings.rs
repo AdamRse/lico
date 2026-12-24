@@ -126,6 +126,15 @@ impl SettingsStore for ConfigSettings {
         .map_err(|e| e.to_string())
     }
 
+    fn keep_installers(&self) -> bool {
+        config::load_or_init(&self.file).config.nas.keep_installers
+    }
+
+    fn set_keep_installers(&self, on: bool) -> Result<(), String> {
+        let value = ("keep_installers", EditValue::Bool(on));
+        config::set_values(&self.file, "nas", &[value]).map_err(|e| e.to_string())
+    }
+
     fn has_nas_password(&self) -> bool {
         self.secrets.has(NAS_PASSWORD)
     }
@@ -297,6 +306,9 @@ mod tests {
         };
         store.set_nas(&wanted).unwrap();
         assert_eq!(store.nas(), wanted);
+        assert!(store.keep_installers());
+        store.set_keep_installers(false).unwrap();
+        assert!(!store.keep_installers());
         let text = std::fs::read_to_string(&store.file).unwrap();
         assert!(
             !text.contains("remote_path") && !text.contains("port"),

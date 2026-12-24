@@ -106,10 +106,13 @@ host = ""
 # port = 22
 # user = "me"
 # ssh_key = "~/.ssh/id_ed25519"
-# lico's folder on the NAS: saves, games, roms, emulators (relative = where the NAS user lands).
+# lico's folder on the NAS: saves, games, installers, roms, emulators (relative = where the NAS user lands).
 path = "lico"
-# Folder of this PC where store-less games are put: installed from GOG, or fetched from the NAS.
+# Folder of this PC where store-less games are put: installed from a file, or fetched from the NAS.
 games_dir = "~/Games"
+# Keep a copy on the NAS of the installers and archives games are installed from (last choice made
+# in the desktop window).
+keep_installers = true
 # Seconds without any answer before giving up (1 to 600).
 timeout_secs = 15
 # Save versions kept per game on the NAS.

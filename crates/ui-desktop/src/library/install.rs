@@ -1,35 +1,51 @@
-//! "Install a GOG game" panel (Library section): the folder of downloads, what lico found in it
-//! (`GameInstall::find`), the choices of the user, then the progress and the result. Must not know
-//! how games are installed.
+//! "Install a game" panel (Library section): the file chosen by the user, what lico found from it
+//! (`GameInstall::find`), the choices of the user, then the progress and the result. Also asks
+//! for the copy kept on the NAS, which then goes on by itself (`backup`). Must not know how
+//! games are installed.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use lico_core::model::{DetectedRunner, RunnerKind};
-use lico_core::services::{GameInstall, InstallProblem, InstallRequest, InstallState, Package};
+use lico_core::model::{DetectedRunner, InstalledGame, RunnerKind};
+use lico_core::services::{
+    BackupRequest, DownloadKind, GameBackup, GameInstall, GameRepository, InstallProblem,
+    InstallRequest, InstallState, Package,
+};
 use slint::{ComponentHandle, Model, SharedString};
 
-use super::Library;
+use super::{Library, program};
 use crate::bind::{action, count, indexed, model, with_arg};
 use crate::generated::{AddonRow, DesktopWindow, InstallPage};
 use crate::picker::{FilePicker, pick_path, start_dir};
+use crate::settings::SettingsStore;
+
+/// Services of the panel.
+pub struct InstallServices {
+    pub installer: Option<Arc<dyn GameInstall>>,
+    pub backup: Option<Arc<dyn GameBackup>>,
+    pub picker: Arc<dyn FilePicker>,
+    pub settings: Rc<dyn SettingsStore>,
+    pub games: Arc<dyn GameRepository>,
+}
 
 /// Panel state kept on the UI thread.
 pub struct InstallPanel {
-    installer: Option<Arc<dyn GameInstall>>,
-    picker: Arc<dyn FilePicker>,
+    services: InstallServices,
     library: Rc<RefCell<Library>>,
     /// Builds that run Windows games: Proton first, Wine last.
     runners: Vec<DetectedRunner>,
     found: Vec<Package>,
+    /// The program chosen, when it is not an installer.
+    program: Option<PathBuf>,
+    /// Programs of the game just installed from an archive.
+    new_game: Option<InstalledGame>,
 }
 
 impl InstallPanel {
     pub fn new(
-        installer: Option<Arc<dyn GameInstall>>,
-        picker: Arc<dyn FilePicker>,
+        services: InstallServices,
         library: Rc<RefCell<Library>>,
         runners: &[DetectedRunner],
     ) -> Self {
@@ -37,11 +53,12 @@ impl InstallPanel {
         runners.retain(|r| r.kind != RunnerKind::Native);
         runners.sort_by_key(|r| r.kind != RunnerKind::Proton);
         Self {
-            installer,
-            picker,
+            services,
             library,
             runners,
             found: Vec::new(),
+            program: None,
+            new_game: None,
         }
     }
 
@@ -50,10 +67,10 @@ impl InstallPanel {
         let page = ui.global::<InstallPage>();
         {
             let state = this.borrow();
-            page.set_available(state.installer.is_some());
+            page.set_available(state.services.installer.is_some());
             let names = state.runners.iter().map(|r| r.name.as_str().into());
             page.set_runner_options(model(names.collect::<Vec<SharedString>>()));
-            if let Some(installer) = &state.installer {
+            if let Some(installer) = &state.services.installer {
                 let weak = ui.as_weak();
                 installer.listen(Box::new(move || {
                     // Fails only when the window is closing.
@@ -74,34 +91,61 @@ impl InstallPanel {
             }
         });
         page.on_install(action(this, ui, Self::install));
+        page.on_save_only(action(this, ui, |s, ui| s.back_up(ui)));
+        page.on_keep_changed(action(this, ui, |s, ui| {
+            let keep = ui.global::<InstallPage>().get_keep_copy();
+            if let Err(err) = s.services.settings.set_keep_installers(keep) {
+                tracing::warn!(err, "cannot save the choice of a copy on the NAS");
+            }
+        }));
+        page.on_add_program(action(this, ui, Self::add_program));
+        page.on_choose_program(indexed(this, ui, Self::choose_program));
         page.on_cancel(action(this, ui, |s, _| {
-            if let Some(installer) = &s.installer {
+            if let Some(installer) = &s.services.installer {
                 installer.cancel();
             }
         }));
         page.on_refresh(action(this, ui, Self::refresh));
     }
 
-    /// Looks for games in the typed folder.
+    /// Looks for what the chosen file (or folder) leads to.
     fn look(&mut self, ui: &DesktopWindow) {
         let page = ui.global::<InstallPage>();
-        let Some(installer) = &self.installer else {
+        let Some(installer) = &self.services.installer else {
             return;
         };
         self.found.clear();
+        self.program = None;
         page.set_stage(0);
         page.set_problem(0);
-        let folder = page.get_folder();
-        if !folder.trim().is_empty() {
-            match installer.find(&PathBuf::from(folder.trim())) {
-                Ok(found) => self.found = found,
-                Err(problem) => show_problem(&page, &problem),
+        page.set_instead_of("".into());
+        let nas = self.services.backup.is_some() && self.services.settings.nas().enabled;
+        page.set_nas(nas);
+        page.set_keep_copy(nas && self.services.settings.keep_installers());
+        let file = page.get_file();
+        let mut selected = 0;
+        if !file.trim().is_empty() {
+            let chosen = PathBuf::from(file.trim());
+            match installer.find(&chosen) {
+                Ok(found) => {
+                    if found.redirected {
+                        page.set_instead_of(name(&chosen).as_str().into());
+                    }
+                    selected = found.selected;
+                    self.found = found.packages;
+                }
+                Err(problem) => {
+                    show_problem(&page, &problem);
+                    if let InstallProblem::NotInstaller(program) = problem {
+                        self.program = Some(program);
+                    }
+                }
             }
         }
         let names = self.found.iter().map(|g| g.title.as_str().into());
         page.set_game_options(model(names.collect::<Vec<SharedString>>()));
-        page.set_game_index(0);
-        self.show_package(ui, 0);
+        page.set_game_index(count(selected));
+        self.show_package(ui, selected);
     }
 
     /// Fills the form with the game `index`.
@@ -111,32 +155,40 @@ impl InstallPanel {
             return;
         };
         page.set_title_text(game.title.as_str().into());
+        page.set_version(game.version.as_str().into());
+        page.set_starts_with(name(&game.installer).as_str().into());
+        page.set_archive(game.kind == DownloadKind::Archive);
         page.set_dir(game.dir.to_string_lossy().as_ref().into());
         let rows = game.addons.iter().map(|a| AddonRow {
             title: a.title.as_str().into(),
             ticked: true,
         });
         page.set_addons(model(rows.collect()));
-        if self.runners.is_empty() {
+        if self.runners.is_empty() && game.kind == DownloadKind::Installers {
             page.set_problem(1);
         }
     }
 
-    /// Opens a dialog for field 0 the folder of downloads, 1 where to install.
+    /// Opens a dialog for field 0 the downloaded file, 1 where to install.
     fn browse(&self, ui: &DesktopWindow, field: i32) {
         let page = ui.global::<InstallPage>();
         let current = if field == 0 {
-            page.get_folder()
+            page.get_file()
         } else {
             page.get_dir()
+        };
+        let title = if field == 0 {
+            page.get_pick_file()
+        } else {
+            page.get_pick_folder()
         };
         // The game's folder does not exist yet: its parent does.
         let start = start_dir(&current).filter(|d| d.is_dir());
         pick_path(
             ui,
-            &self.picker,
-            &page.get_pick_folder(),
-            true,
+            &self.services.picker,
+            &title,
+            field != 0,
             start,
             move |ui, answer| {
                 let page = ui.global::<InstallPage>();
@@ -145,7 +197,7 @@ impl InstallPanel {
                     return;
                 };
                 if field == 0 {
-                    page.set_folder(path.to_string_lossy().as_ref().into());
+                    page.set_file(path.to_string_lossy().as_ref().into());
                     page.invoke_look();
                 } else {
                     // The chosen folder gets one for the game, unless it is already named so.
@@ -165,15 +217,27 @@ impl InstallPanel {
     fn install(&mut self, ui: &DesktopWindow) {
         let page = ui.global::<InstallPage>();
         let index = |i: i32| usize::try_from(i).unwrap_or(0);
-        let Some(installer) = &self.installer else {
+        let Some(installer) = &self.services.installer else {
             return;
         };
         let Some(game) = self.found.get(index(page.get_game_index())) else {
             return;
         };
-        let Some(runner) = self.runners.get(index(page.get_runner_index())) else {
-            page.set_problem(1);
-            return;
+        let chosen = self.runners.get(index(page.get_runner_index())).cloned();
+        let runner = match game.kind {
+            // May be a Linux game.
+            DownloadKind::Archive => chosen.unwrap_or_else(|| DetectedRunner {
+                kind: RunnerKind::Wine,
+                name: "Wine".into(),
+                path: "wine".into(),
+            }),
+            DownloadKind::Installers => {
+                let Some(runner) = chosen else {
+                    page.set_problem(1);
+                    return;
+                };
+                runner
+            }
         };
         let typed = page.get_title_text();
         let title = match typed.trim() {
@@ -184,6 +248,7 @@ impl InstallPanel {
         let addons = game.addons.iter().zip(ticked.iter());
         page.set_problem(0);
         installer.start(InstallRequest {
+            kind: game.kind,
             title,
             installer: game.installer.clone(),
             addons: addons
@@ -191,16 +256,55 @@ impl InstallPanel {
                 .map(|(addon, _)| addon.clone())
                 .collect(),
             dir: PathBuf::from(page.get_dir().trim()),
-            runner: runner.clone(),
+            runner,
         });
+        self.new_game = None;
+        page.set_programs(model(Vec::new()));
         page.set_stage(1);
+        if page.get_keep_copy() {
+            self.back_up(ui);
+        }
         self.refresh(ui);
+    }
+
+    /// Saves the chosen game on the NAS, whatever becomes of its installation.
+    fn back_up(&mut self, ui: &DesktopWindow) {
+        let index = ui.global::<InstallPage>().get_game_index();
+        let game = usize::try_from(index).ok().and_then(|i| self.found.get(i));
+        if let (Some(backup), Some(game)) = (&self.services.backup, game) {
+            backup.start(BackupRequest {
+                title: game.title.clone(),
+                kind: game.kind,
+                files: game.files.clone(),
+            });
+        }
+    }
+
+    /// The chosen program is a game already installed: goes on in the editor.
+    fn add_program(&mut self, ui: &DesktopWindow) {
+        if let Some(program) = self.program.take() {
+            let page = ui.global::<InstallPage>();
+            page.set_open(false);
+            page.set_problem(0);
+            page.set_file("".into());
+            self.library.borrow_mut().add_program(ui, &program);
+        }
+    }
+
+    /// The user says which program starts the game just installed.
+    fn choose_program(&mut self, ui: &DesktopWindow, index: usize) {
+        let Some(new) = &self.new_game else { return };
+        let runner = self.runners.first();
+        match program::choose(self.services.games.as_ref(), new, index, runner) {
+            Ok(()) => self.library.borrow_mut().reload(ui),
+            Err(err) => tracing::error!(%err, "cannot change the program of the game"),
+        }
     }
 
     /// Shows where the installation is.
     fn refresh(&mut self, ui: &DesktopWindow) {
         let page = ui.global::<InstallPage>();
-        let Some(installer) = &self.installer else {
+        let Some(installer) = &self.services.installer else {
             return;
         };
         match installer.state() {
@@ -210,23 +314,48 @@ impl InstallPanel {
                 step,
                 steps,
                 percent,
+                unpacking,
             } => {
+                page.set_unpacking(unpacking);
                 page.set_step_title(title.as_str().into());
                 page.set_step(count(step));
                 page.set_steps(count(steps));
                 page.set_percent(percent.into());
                 page.set_stage(1);
             }
-            InstallState::Done { title, failed } => {
+            InstallState::Done {
+                title,
+                failed,
+                programs,
+            } => {
                 // Told once: the answer to an earlier notification may already show it.
                 if page.get_stage() == 1 {
                     page.set_step_title(title.as_str().into());
                     page.set_failed_addons(failed.join(", ").as_str().into());
+                    if let Some(new) = programs {
+                        let names = new.programs.iter().map(|p| p.to_string_lossy());
+                        let names = names.map(|n| n.as_ref().into()).collect();
+                        page.set_programs(model(names));
+                        page.set_program(count(new.chosen));
+                        self.new_game = Some(new);
+                    }
                     page.set_stage(2);
                     self.library.borrow_mut().added(ui);
                 }
             }
             InstallState::Failed(problem) => {
+                let bad_files = matches!(
+                    problem,
+                    InstallProblem::MissingPart(_)
+                        | InstallProblem::BrokenPart(_)
+                        | InstallProblem::BadArchive(_)
+                );
+                // Half a game is not worth saving.
+                if let Some(backup) = self.services.backup.as_ref().filter(|_| bad_files)
+                    && page.get_stage() == 1
+                {
+                    backup.cancel();
+                }
                 page.set_stage(0);
                 show_problem(&page, &problem);
             }
@@ -236,6 +365,11 @@ impl InstallPanel {
             }
         }
     }
+}
+
+fn name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    name.to_string_lossy().into_owned()
 }
 
 /// Codes of `InstallTexts.problem`.
@@ -255,6 +389,10 @@ fn show_problem(page: &InstallPage, problem: &InstallProblem) {
         InstallProblem::AddonOnly => (17, String::new()),
         InstallProblem::NoExecutable(dir) => (18, dir.to_string_lossy().into_owned()),
         InstallProblem::Failed(detail) => (19, detail.clone()),
+        InstallProblem::NotInstaller(program) => (20, name(program)),
+        InstallProblem::UnknownFile(file) => (21, file.clone()),
+        InstallProblem::BadArchive(detail) => (22, detail.clone()),
+        InstallProblem::NoUnpacker(detail) => (23, detail.clone()),
     };
     page.set_problem_detail(detail.as_str().into());
     page.set_problem(code);

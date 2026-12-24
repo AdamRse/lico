@@ -18,7 +18,7 @@ use lico_core::services::{
 };
 
 use crate::explain;
-use crate::local::{local_err, local_problem, skipped, stamps, to_copy};
+use crate::local::{local_err, local_problem, skipped, stamps, stamps_of, to_copy};
 use crate::ssh::{SshSettings, remote_path};
 use client::{Client, SftpError, SftpResult};
 use copy::Progress;
@@ -119,6 +119,27 @@ impl SftpRemote {
                 err
             })
     }
+
+    /// Sends `files` of `local` into `folder`.
+    fn send(
+        &self,
+        local: &Path,
+        folder: &Path,
+        files: Vec<FileStamp>,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        let report = copy::report(&files);
+        self.make_dirs(folder)?;
+        let mut progress = Progress::new(report.bytes, progress);
+        for (dir, files) in copy::by_folder(files) {
+            let target = folder.join(&dir);
+            self.make_dirs(&target)?;
+            self.with(&target, |client| {
+                copy::send_folder(client, local, folder, &dir, &files, &mut progress)
+            })?;
+        }
+        Ok(report)
+    }
 }
 
 impl RemoteStorage for SftpRemote {
@@ -154,20 +175,23 @@ impl RemoteStorage for SftpRemote {
         let files = stamps(local).map_err(|e| local_err(local, &e))?;
         let there = self.with(&folder, |client| copy::tree(client, &folder))?;
         let files = to_copy(files, &there);
-        let report = copy::report(&files);
         if options.dry_run {
-            return Ok(report);
+            return Ok(copy::report(&files));
         }
-        self.make_dirs(&folder)?;
-        let mut progress = Progress::new(report.bytes, progress);
-        for (dir, files) in copy::by_folder(files) {
-            let target = folder.join(&dir);
-            self.make_dirs(&target)?;
-            self.with(&target, |client| {
-                copy::send_folder(client, local, &folder, &dir, &files, &mut progress)
-            })?;
-        }
-        Ok(report)
+        self.send(local, &folder, files, progress)
+    }
+
+    fn push_files(
+        &self,
+        local: &Path,
+        names: &[String],
+        folder: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        let folder = remote(folder);
+        let files = stamps_of(local, names).map_err(|e| local_err(local, &e))?;
+        let there = self.with(&folder, |client| copy::tree(client, &folder))?;
+        self.send(local, &folder, to_copy(files, &there), progress)
     }
 
     fn pull(

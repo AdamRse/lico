@@ -1,0 +1,99 @@
+// "Copy on the NAS" panel of the Library section: progress and result of the backup of a
+// downloaded game, and the question asked when the NAS already holds another one. State lives in
+// the `BackupPage` global, filled by Rust (`src/library/backup.rs`).
+
+import { Theme, BodyText, MutedText, Panel, ActionButton, ButtonKind } from "@lico-ui";
+import { NasTexts, Status } from "nas-page.slint";
+
+export global BackupPage {
+    // 0 none, 1 comparing, 2 sending, 3 asking, 4 sent, 5 already there, 6 newer on the NAS
+    // (`nas-version`), 7 the NAS's was kept, 8 cancelled, 9 failed (`problem`, `detail`).
+    in-out property <int> stage;
+    in property <string> title;
+    in property <int> percent;
+    // Stops after the file being sent.
+    in property <bool> stopping;
+    // Question: 1 another content (`detail`: file), 2 versions not comparable, 3 add-ons only on
+    // the NAS (`detail`), 4 add-ons only here (`detail`).
+    in property <int> reason;
+    in property <string> detail;
+    in property <string> pc-version;
+    in property <string> nas-version;
+    in property <int> problem;
+    callback answer(bool /* replace the NAS's copy */);
+    callback cancel();
+    // The backup went on (called by Rust).
+    callback refresh();
+}
+
+component Question inherits VerticalLayout {
+    spacing: Theme.space-3;
+    Text {
+        color: Theme.warning;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+        text: BackupPage.reason == 1 ? @tr("The NAS already holds {} in the same version, but the file {} is not the same.", BackupPage.title, BackupPage.detail)
+            : BackupPage.reason == 2 ? @tr("The NAS already holds {}, and lico cannot tell which one is newer.", BackupPage.title)
+            : BackupPage.reason == 3 ? @tr("The version of {} on the NAS is older, but it has add-ons you do not have here: {}.", BackupPage.title, BackupPage.detail)
+            : @tr("The version of {} on the NAS is newer, but it lacks add-ons you have here: {}.", BackupPage.title, BackupPage.detail);
+    }
+    BodyText {
+        wrap: word-wrap;
+        text: @tr("This PC: {}  ·  NAS: {}", BackupPage.pc-version, BackupPage.nas-version);
+    }
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("Replacing removes the NAS's copy of this game, add-ons included, once this PC's is sent. The installation goes on meanwhile.");
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        ActionButton { text: @tr("Keep the NAS's"); clicked => { BackupPage.answer(false); } }
+        ActionButton { text: @tr("Replace it"); kind: ButtonKind.danger; clicked => { BackupPage.answer(true); } }
+    }
+}
+
+export component BackupPanel inherits Panel {
+    title: @tr("Copy on the NAS");
+    if BackupPage.stage == 3: Question { }
+    if BackupPage.stage != 3: Status {
+        good: BackupPage.stage >= 4 && BackupPage.stage <= 6;
+        bad: BackupPage.stage == 9;
+        text: BackupPage.stage == 1 ? @tr("{}: looking at what the NAS already has…", BackupPage.title)
+            : BackupPage.stage == 2 ? (BackupPage.stopping
+                ? @tr("{}: stopping after the file being sent… {}%", BackupPage.title, BackupPage.percent)
+                : @tr("{}: copying to the NAS… {}%", BackupPage.title, BackupPage.percent))
+            : BackupPage.stage == 4 ? @tr("{} is saved on the NAS.", BackupPage.title)
+            : BackupPage.stage == 5 ? @tr("{} was already on the NAS, with the same files.", BackupPage.title)
+            : BackupPage.stage == 6 ? @tr("The NAS already holds a newer version of {} ({}): it was kept.", BackupPage.title, BackupPage.nas-version)
+            : BackupPage.stage == 7 ? @tr("The NAS's copy of {} was kept.", BackupPage.title)
+            : BackupPage.stage == 8 ? @tr("{}: copy to the NAS stopped. Next time, the files already sent will not be sent again.", BackupPage.title)
+            : BackupPage.title + " — " + NasTexts.problem(BackupPage.problem, BackupPage.detail);
+    }
+    if BackupPage.stage == 2: Rectangle {
+        height: Theme.space-2;
+        border-radius: self.height / 2;
+        background: Theme.surface-2;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(BackupPage.percent / 100, 0, 1);
+            border-radius: parent.border-radius;
+            background: Theme.accent-gradient;
+        }
+    }
+    if BackupPage.stage == 1 || BackupPage.stage == 2: MutedText {
+        wrap: word-wrap;
+        text: @tr("Keep lico open until the end. If it is closed, choose the game again and “Only copy to the NAS”: the copy goes on where it stopped.");
+    }
+    if BackupPage.stage != 3: HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: BackupPage.stage <= 2 ? @tr("Stop") : @tr("Close");
+            kind: ButtonKind.secondary;
+            enabled: !(BackupPage.stage == 2 && BackupPage.stopping);
+            clicked => {
+                if BackupPage.stage <= 2 { BackupPage.cancel(); } else { BackupPage.stage = 0; }
+            }
+        }
+    }
+}

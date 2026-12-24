@@ -11,7 +11,7 @@ use input::{InputEvent, RemoteCommand};
 use lico_core::model::programs::windows_runner;
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
-    ArtworkRepository, EmulatorProfiles, FilterRepository, GameInstall, GameRepository,
+    ArtworkRepository, EmulatorProfiles, FilterRepository, GameBackup, GameInstall, GameRepository,
     LibraryScanner, NasControl, ProtonControl, Registry, SaveManager, SetupControl, SyncRepository,
 };
 use slint::ComponentHandle;
@@ -20,7 +20,8 @@ use crate::emulators::{EmulatorServices, Emulators, InstallCheck, OwnProgram};
 use crate::generated::{DesktopWindow, SettingsPage};
 use crate::labels::LabelSection;
 use crate::library::{
-    ArtPreview, InstallPanel, Library, LibraryChanged, Sheet, SheetArt, SheetProton,
+    ArtPreview, BackupPanel, InstallPanel, InstallServices, Library, LibraryChanged, Sheet,
+    SheetArt, SheetProton,
 };
 use crate::nas::{NasSection, NasServices};
 use crate::picker::FilePicker;
@@ -63,8 +64,10 @@ pub struct DesktopServices {
     pub setup: Arc<dyn SetupControl>,
     /// Proton builds of the Heroic games; `None` in demo or without Heroic.
     pub proton: Option<Arc<dyn ProtonControl>>,
-    /// Installer of GOG games; `None` in demo.
+    /// Installer of downloaded games; `None` in demo.
     pub installer: Option<Arc<dyn GameInstall>>,
+    /// Saves downloaded games on the NAS; `None` in demo.
+    pub backup: Option<Arc<dyn GameBackup>>,
 }
 
 /// Desktop start options.
@@ -131,11 +134,17 @@ fn connect(
     let library = Rc::new(RefCell::new(library));
     Library::connect(&library, ui);
     let installer = InstallPanel::new(
-        services.installer.clone(),
-        Arc::clone(&services.picker),
+        InstallServices {
+            installer: services.installer.clone(),
+            backup: services.backup.clone(),
+            picker: Arc::clone(&services.picker),
+            settings: Rc::clone(&services.settings),
+            games: Arc::clone(&services.games),
+        },
         Rc::clone(&library),
         &services.runners,
     );
+    BackupPanel::connect(ui, services.backup.clone());
     InstallPanel::connect(&Rc::new(RefCell::new(installer)), ui);
     let sheet = Sheet::new(
         Arc::clone(&services.games),

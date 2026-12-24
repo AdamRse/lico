@@ -11,7 +11,7 @@ mod sources;
 mod system;
 
 pub use control::{FakeGameControl, FakePower};
-pub use install::FakeInstall;
+pub use install::{FakeBackup, FakeInstall};
 pub use profiles::MemoryProfiles;
 pub use proton::FakeProton;
 pub use repos::MemoryRepos;

@@ -2,14 +2,17 @@
 //! see `sheet`), "Refresh" (rescan of the stores, also used by other sections) and the
 //! store-less game editor (fields <-> `NativeForm`, rules in `native_form`).
 
+mod backup;
 mod install;
 mod native_form;
+pub mod program;
 mod sheet;
 mod sheet_art;
 mod sheet_gamepad;
 mod sheet_proton;
 
 use std::cell::RefCell;
+use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -20,7 +23,8 @@ use slint::{ComponentHandle, SharedString};
 use crate::bind::{action, model, with_arg};
 use crate::generated::{DesktopWindow, GameRow, LibraryPage};
 use crate::picker::{FilePicker, pick_path, start_dir};
-pub use install::InstallPanel;
+pub use backup::BackupPanel;
+pub use install::{InstallPanel, InstallServices};
 use native_form::{FormError, NativeForm, RunnerChoice, runner_choices};
 pub use sheet::Sheet;
 pub use sheet_art::{ArtPreview, SheetArt};
@@ -141,6 +145,13 @@ impl Library {
     fn add(&mut self, ui: &DesktopWindow) {
         self.editing = Some(None);
         self.show_form(ui, &NativeForm::default());
+    }
+
+    /// Opens the editor to add the game started by `program`, already installed.
+    pub fn add_program(&mut self, ui: &DesktopWindow, program: &Path) {
+        self.editing = Some(None);
+        let form = NativeForm::for_program(program, &self.choices);
+        self.show_form(ui, &form);
     }
 
     /// Id of the game shown on row `index`.

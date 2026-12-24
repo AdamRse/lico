@@ -110,6 +110,15 @@ pub trait RemoteStorage: Send + Sync {
         options: TransferOptions,
         progress: &mut dyn FnMut(TransferProgress),
     ) -> RemoteResult<TransferReport>;
+    /// Copies the files `names` of folder `local` (not its sub-folders) into folder `remote`
+    /// (created if missing), except those the remote side has already or has newer.
+    fn push_files(
+        &self,
+        local: &Path,
+        names: &[String],
+        remote: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport>;
     /// Copies the content of folder `remote` into folder `local` (created if missing), only
     /// what changed. Files only on this PC, or newer here, are kept.
     fn pull(

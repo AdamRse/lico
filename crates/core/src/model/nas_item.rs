@@ -13,6 +13,8 @@ pub enum ItemKind {
     Game,
     /// A game in a zip, 7z or tar file: installed on this PC when fetched.
     Archive,
+    /// GOG's installers of a game: fetched, they still have to be run.
+    Installer,
     Roms,
     /// An emulator: an AppImage, or the folder of a portable one.
     App,
@@ -80,7 +82,11 @@ impl LibraryItem {
 
     /// Whether this PC's copy can be sent: files installed from the NAS are not its archive.
     pub fn can_send(&self) -> bool {
-        self.local.is_some() && !matches!(self.kind, ItemKind::Archive | ItemKind::App)
+        self.local.is_some()
+            && !matches!(
+                self.kind,
+                ItemKind::Archive | ItemKind::App | ItemKind::Installer
+            )
     }
 }
 

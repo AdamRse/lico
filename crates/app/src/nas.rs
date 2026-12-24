@@ -14,8 +14,8 @@ use storage::config::Nas;
 use storage::secrets::NAS_PASSWORD;
 use storage::{Database, Secrets};
 use sync::{
-    FolderRemote, IsInstalled, LibrarySync, NasSetup, NasWorker, RsyncRemote, SaveSync, SftpRemote,
-    SshSettings, SystemRunner, WindowsRunner,
+    BackupTarget, BackupWorker, FolderRemote, IsInstalled, LibrarySync, NasSetup, NasWorker,
+    RsyncRemote, SaveSync, SftpRemote, SshSettings, SystemRunner, WindowsRunner,
 };
 
 use crate::startup::Startup;
@@ -80,6 +80,33 @@ fn follow_target(database: &Database, cfg: &Nas, saves: &SaveSync) {
     if let Err(err) = database.set_setting(TARGET, &target) {
         tracing::warn!(%err, "cannot remember the NAS folder");
     }
+}
+
+/// Starts the thread saving downloaded games on the NAS (not in demo). It has its own connection.
+pub fn start_backup(startup: &Startup) -> Option<Arc<BackupWorker>> {
+    if startup.demo {
+        return None;
+    }
+    let file = startup.paths.config_file();
+    let home = startup.paths.home.clone();
+    let secrets = Secrets::new(startup.paths.secrets_dir());
+    let exe = std::env::current_exe().ok();
+    // Not the NAS thread's: both work at the same time.
+    let scratch = startup.paths.cache.join("nas-backup");
+    let build = move || {
+        let cfg = storage::config::load_or_init(&file).config.nas;
+        if !cfg.enabled {
+            return None;
+        }
+        Some(BackupTarget {
+            remote: remote(&cfg, home.as_deref(), &secrets, exe.as_deref(), &scratch)?,
+            root: PathBuf::from(cfg.folder()),
+        })
+    };
+    BackupWorker::start(Box::new(build))
+        .inspect_err(|err| tracing::warn!(%err, "cannot start the backup thread"))
+        .ok()
+        .map(Arc::new)
 }
 
 /// Starts the NAS thread (not in demo) and queues the saves still waiting to be sent.

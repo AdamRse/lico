@@ -2,8 +2,9 @@
 //! Wine/Proton path), form <-> `Game` conversion, validation and new game ids.
 //! Pure: the shell feeds it detected runners and existing ids.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use lico_core::model::programs::is_windows;
 use lico_core::model::{DetectedRunner, Game, GameId, NativeGame, RunnerKind, SourceId, text};
 
 /// One entry of the "Run with" choice.
@@ -64,6 +65,22 @@ pub enum FormError {
 }
 
 impl NativeForm {
+    /// Fields for a new game started by `program`: a Windows one runs with the first build found.
+    pub fn for_program(program: &Path, choices: &[RunnerChoice]) -> Self {
+        let windows = is_windows(program);
+        let runner = choices.iter().position(|c| match c {
+            RunnerChoice::Native => !windows,
+            _ => windows,
+        });
+        let name = program.file_stem().unwrap_or_default();
+        Self {
+            title: name.to_string_lossy().into_owned(),
+            command: program.to_string_lossy().into_owned(),
+            runner: runner.unwrap_or(0),
+            ..Self::default()
+        }
+    }
+
     /// Fields of an existing game; its runner is matched against `choices`.
     pub fn from_game(game: &Game, choices: &[RunnerChoice]) -> Self {
         let native = NativeGame::from_game(game);

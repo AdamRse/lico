@@ -174,6 +174,15 @@ impl RemoteStorage for Broken {
     ) -> RemoteResult<TransferReport> {
         Err(RemoteError::new(self.0, "boom"))
     }
+    fn push_files(
+        &self,
+        _: &Path,
+        _: &[String],
+        _: &Path,
+        _: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        Err(RemoteError::new(self.0, "boom"))
+    }
     fn pull(
         &self,
         _: &Path,

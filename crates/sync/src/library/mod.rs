@@ -1,12 +1,14 @@
 //! `LibrarySync`: what is copied to/from lico's folder on the NAS on demand — store-less games
 //! (`games/<id>/` + description in `games/.lico-info/`), archives of games (`games/*.7z`…, see
-//! `archives`), ROM folders (`roms/<console>/`), emulators (`emulators/apps/`, see `apps`),
+//! `archives`), GOG's installers (`installers/<game>/`, see `installers`), ROM folders (`roms/<console>/`), emulators (`emulators/apps/`, see `apps`),
 //! emulator profiles and BIOS folders. `items` (own file) lists them, here and on the NAS;
 //! `transfer` sends or fetches one (dry run for a preview).
 
 mod apps;
+mod archive_installer;
 mod archives;
 mod game_info;
+mod installers;
 mod items;
 mod programs;
 mod unpack;
@@ -25,9 +27,12 @@ use lico_core::services::{
 
 use crate::runner::CommandRunner;
 pub use apps::app_program;
+pub use archive_installer::ArchiveInstaller;
 pub use game_info::GameInfo;
 
-const GAMES: &str = "games";
+pub(crate) const GAMES: &str = "games";
+/// GOG's installers, one folder per game.
+pub(crate) const INSTALLERS: &str = "installers";
 const INFOS: &str = "games/.lico-info";
 const ROMS: &str = "roms";
 const EMULATORS: &str = "emulators";
@@ -69,9 +74,14 @@ fn local_err(path: &Path, err: impl std::fmt::Display) -> RemoteError {
 }
 
 /// Folder name of a key on the NAS (never empty, no `/`).
-fn folder_name(key: &str) -> String {
+pub(crate) fn folder_name(key: &str) -> String {
     let slug = text::slug(key);
     if slug.is_empty() { "item".into() } else { slug }
+}
+
+/// The title of a game from its archive's name; `None` = not an archive.
+pub(crate) fn archive_title(name: &str) -> Option<String> {
+    unpack::title(name)
 }
 
 /// Last part of a path, as text.
@@ -116,7 +126,7 @@ impl LibrarySync {
             let inside = names(&self.root.join(EMULATORS))?;
             found.extend(inside.iter().map(|n| format!("{EMULATORS}/{n}")));
         }
-        for dir in [GAMES, ROMS, APPS, BIOS] {
+        for dir in [GAMES, INSTALLERS, ROMS, APPS, BIOS] {
             if !found.iter().any(|n| n == dir) {
                 self.remote.check(&self.root.join(dir))?;
             }

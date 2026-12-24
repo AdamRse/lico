@@ -1,7 +1,7 @@
 //! `Settings`: a `SettingsStore` for the tests of the window. Fixed values; remembers what was
 //! saved, refuses the settings of console mode.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use lico_core::model::setup::ConsoleSetup;
 
@@ -10,6 +10,7 @@ use super::{ApiKeys, BackgroundSettings, EmergencyExit, NasSettings, SettingsSto
 #[derive(Default)]
 pub struct Settings {
     pub saved: RefCell<Vec<&'static str>>,
+    pub nas_on: Cell<bool>,
     pub nas_password: RefCell<Option<String>>,
 }
 
@@ -41,11 +42,19 @@ impl SettingsStore for Settings {
     fn nas(&self) -> NasSettings {
         NasSettings {
             backend: "sftp".into(),
+            enabled: self.nas_on.get(),
             ..NasSettings::default()
         }
     }
     fn set_nas(&self, _: &NasSettings) -> Result<(), String> {
         self.saved.borrow_mut().push("nas");
+        Ok(())
+    }
+    fn keep_installers(&self) -> bool {
+        true
+    }
+    fn set_keep_installers(&self, _: bool) -> Result<(), String> {
+        self.saved.borrow_mut().push("keep installers");
         Ok(())
     }
     fn has_nas_password(&self) -> bool {

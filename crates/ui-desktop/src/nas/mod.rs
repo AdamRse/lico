@@ -5,6 +5,7 @@
 
 mod copies;
 mod form;
+pub use form::problem_code;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;

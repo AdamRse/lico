@@ -11,7 +11,7 @@ use lico_core::services::{
     TransferProgress, TransferReport,
 };
 
-use crate::local::{local_err, skipped, stamps, to_copy};
+use crate::local::{PARTIAL_DIR, local_err, skipped, stamps, stamps_of, to_copy};
 
 /// A folder used as the remote side.
 #[derive(Debug, Clone)]
@@ -27,6 +27,17 @@ fn copy_tree(
     progress: &mut dyn FnMut(TransferProgress),
 ) -> RemoteResult<TransferReport> {
     let source = stamps(from).map_err(|e| local_err(from, &e))?;
+    copy_files(from, source, to, options, progress)
+}
+
+/// Copies the files `source` of `from` into `to`, unless they are there or newer there.
+fn copy_files(
+    from: &Path,
+    source: Vec<FileStamp>,
+    to: &Path,
+    options: TransferOptions,
+    progress: &mut dyn FnMut(TransferProgress),
+) -> RemoteResult<TransferReport> {
     let there = stamps(to).map_err(|e| local_err(to, &e))?;
     let todo = to_copy(source, &there);
     let total: u64 = todo.iter().map(|f| f.size).sum();
@@ -46,15 +57,25 @@ fn copy_tree(
     Ok(report)
 }
 
-/// Copies one file with its date, creating its folder.
+/// Copies one file with its date, creating its folder. Written apart, then renamed: what is in
+/// place is always whole.
 fn copy_file(from: &Path, to: &Path) -> RemoteResult<()> {
-    if let Some(parent) = to.parent() {
-        fs::create_dir_all(parent).map_err(|e| local_err(parent, &e))?;
-    }
-    fs::copy(from, to)
+    let apart = to.parent().unwrap_or(Path::new("/")).join(PARTIAL_DIR);
+    let partial = apart.join(to.file_name().unwrap_or_default());
+    let done = fs::create_dir_all(&apart)
+        .and_then(|()| fs::copy(from, &partial))
         .and_then(|_| fs::metadata(from)?.modified())
-        .and_then(|time| fs::File::options().write(true).open(to)?.set_modified(time))
-        .map_err(|e| local_err(to, &e))
+        .and_then(|time| {
+            let file = fs::File::options().write(true).open(&partial)?;
+            file.set_modified(time)
+        })
+        .and_then(|()| fs::rename(&partial, to));
+    if done.is_err() {
+        let _ = fs::remove_file(&partial);
+    }
+    // Fails while another copy uses it.
+    let _ = fs::remove_dir(&apart);
+    done.map_err(|e| local_err(to, &e))
 }
 
 impl FolderRemote {
@@ -113,6 +134,19 @@ impl RemoteStorage for FolderRemote {
             ));
         }
         copy_tree(local, &self.path(remote), options, progress)
+    }
+
+    fn push_files(
+        &self,
+        local: &Path,
+        names: &[String],
+        remote: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        self.mounted()?;
+        let files = stamps_of(local, names).map_err(|e| local_err(local, &e))?;
+        let options = TransferOptions::default();
+        copy_files(local, files, &self.path(remote), options, progress)
     }
 
     fn pull(

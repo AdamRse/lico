@@ -410,8 +410,39 @@ fn preparing_creates_the_folders_once() {
     let (a, nas) = world(tmp.path(), Vec::new());
     a.sync.prepare().unwrap();
     a.sync.prepare().unwrap();
-    for dir in ["games", "roms", "emulators/apps", "emulators/bios"] {
+    for dir in [
+        "games",
+        "installers",
+        "roms",
+        "emulators/apps",
+        "emulators/bios",
+    ] {
         assert_eq!(fs::read_dir(nas.join(dir)).unwrap().count(), 0, "{dir}");
     }
     assert!(a.sync.items().unwrap().is_empty());
+}
+
+#[test]
+fn saved_installers_are_listed_and_fetched() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (a, nas) = world(tmp.path(), Vec::new());
+    write(
+        &nas.join("installers/quest/setup_quest_dlc_2.0_(20).exe"),
+        "d",
+    );
+    write(&nas.join("installers/quest/setup_quest_2.0_(20).exe"), "g");
+    write(&nas.join("installers/other/readme.txt"), "x");
+    let item = a.item(ItemKind::Installer);
+    assert_eq!(
+        (item.name.as_str(), item.place()),
+        ("Quest 2.0", Place::OnlyNas)
+    );
+    a.fetch(ItemKind::Installer).unwrap();
+    let item = a.item(ItemKind::Installer);
+    let here = a.sync.games_dir.join("installers/quest");
+    assert_eq!(
+        (item.place(), item.local),
+        (Place::Both, Some(here.clone()))
+    );
+    assert!(here.join("setup_quest_2.0_(20).exe").is_file());
 }

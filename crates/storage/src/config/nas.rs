@@ -41,6 +41,8 @@ pub struct Nas {
     pub library_path: Option<String>,
     /// Folder of this PC where store-less games are put (from GOG's installers or the NAS).
     pub games_dir: String,
+    /// Whether a copy of the games installed from a file is proposed to be kept on the NAS.
+    pub keep_installers: bool,
     /// Seconds without any answer before a connection or transfer is given up.
     pub timeout_secs: u64,
     /// Save versions kept per game on the NAS (the oldest are deleted).
@@ -60,6 +62,7 @@ impl Default for Nas {
             saves_path: None,
             library_path: None,
             games_dir: "~/Games".into(),
+            keep_installers: true,
             timeout_secs: 15,
             keep_versions: 30,
         }

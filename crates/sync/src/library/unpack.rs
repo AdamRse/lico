@@ -95,22 +95,35 @@ fn commands(archive: &Path, dir: &Path) -> Vec<(&'static str, Vec<String>)> {
 pub fn unpack(runner: &dyn CommandRunner, archive: &Path, dir: &Path) -> RemoteResult<PathBuf> {
     let _ = fs::remove_dir_all(dir);
     fs::create_dir_all(dir).map_err(|e| local_err(dir, &e))?;
-    let done = run_first(runner, archive, dir).and_then(|()| {
-        check_links(dir, dir).map_err(|e| local_err(dir, &e))?;
-        content(dir).map_err(|e| local_err(dir, &e))
-    });
+    let done = run_first(runner, archive, dir).and_then(|()| checked_content(dir));
     if done.is_err() {
         let _ = fs::remove_dir_all(dir);
     }
     done
 }
 
+/// Checks the files unpacked in `dir`, and gives their folder.
+pub fn checked_content(dir: &Path) -> RemoteResult<PathBuf> {
+    check_links(dir, dir).map_err(|e| local_err(dir, &e))?;
+    content(dir).map_err(|e| local_err(dir, &e))
+}
+
+/// The command unpacking `archive` into `dir`, with the first program this PC has.
+pub fn command(
+    runner: &dyn CommandRunner,
+    archive: &Path,
+    dir: &Path,
+) -> RemoteResult<(String, Vec<String>)> {
+    commands(archive, dir)
+        .into_iter()
+        .find(|(program, _)| runner.run(program, &["--help".into()], &mut |_| {}).is_ok())
+        .map(|(program, args)| (program.to_owned(), args))
+        .ok_or_else(no_program)
+}
+
 /// Checks a program of this PC can unpack an archive of this name.
 pub fn check_program(runner: &dyn CommandRunner, name: &str) -> RemoteResult<()> {
-    let found = commands(Path::new(name), Path::new(""))
-        .into_iter()
-        .any(|(program, _)| runner.run(program, &["--help".into()], &mut |_| {}).is_ok());
-    if found { Ok(()) } else { Err(no_program()) }
+    command(runner, Path::new(name), Path::new("")).map(|_| ())
 }
 
 fn no_program() -> RemoteError {

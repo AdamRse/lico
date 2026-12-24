@@ -13,7 +13,9 @@ use lico_core::model::{
     Game, GameArt, GameId, Installed, RunnerKind, SaveLocation, SaveVersion, SnapshotKind, SourceId,
 };
 use lico_core::services::{NasEvent, NasJob, ProtonView, set_label};
-use lico_core::testing::{FakeInstall, FakeProton, MemoryProfiles, MemoryRepos, StaticScanner};
+use lico_core::testing::{
+    FakeBackup, FakeInstall, FakeProton, MemoryProfiles, MemoryRepos, StaticScanner,
+};
 use slint::Model;
 
 use super::*;
@@ -99,6 +101,7 @@ struct Desktop {
     nas: Arc<Nas>,
     proton: Arc<FakeProton>,
     installer: Arc<FakeInstall>,
+    backup: Arc<FakeBackup>,
     console: Arc<AtomicBool>,
     /// How many times the library was said to have changed.
     lookups: Arc<AtomicUsize>,
@@ -126,6 +129,7 @@ fn desktop() -> Desktop {
     let nas = Arc::new(Nas::default());
     let proton = Arc::new(FakeProton::recommending_11_19());
     let installer = Arc::new(FakeInstall::default());
+    let backup = Arc::new(FakeBackup::default());
     let lookups = Arc::new(AtomicUsize::new(0));
     let services = DesktopServices {
         games: repos.clone(),
@@ -161,6 +165,7 @@ fn desktop() -> Desktop {
         setup: Arc::new(NoScreens),
         proton: Some(proton.clone()),
         installer: Some(installer.clone()),
+        backup: Some(backup.clone()),
     };
     let dedicated = Rc::new(Cell::new(DedicatedState::Usable));
     let options = DesktopOptions {
@@ -180,6 +185,7 @@ fn desktop() -> Desktop {
         nas,
         proton,
         installer,
+        backup,
         console,
         lookups,
         dedicated,

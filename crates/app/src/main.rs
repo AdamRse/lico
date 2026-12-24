@@ -252,6 +252,7 @@ fn run_desktop(
         installer: installer
             .clone()
             .map(|g| g as Arc<dyn lico_core::services::GameInstall>),
+        backup: nas::start_backup(&startup).map(|b| b as Arc<dyn lico_core::services::GameBackup>),
     };
     let options = ui_desktop::DesktopOptions {
         language: startup.config.general.language.clone(),

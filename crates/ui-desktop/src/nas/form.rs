@@ -170,7 +170,8 @@ pub fn problem_code(problem: RemoteProblem) -> i32 {
     }
 }
 
-/// UI code of an item kind: 0 game, 1 ROMs, 2 emulator profiles, 3 BIOS, 4 archive, 5 emulator.
+/// UI code of an item kind: 0 game, 1 ROMs, 2 emulator profiles, 3 BIOS, 4 archive, 5 emulator,
+/// 6 installers.
 pub fn kind_code(kind: ItemKind) -> i32 {
     match kind {
         ItemKind::Game => 0,
@@ -179,6 +180,7 @@ pub fn kind_code(kind: ItemKind) -> i32 {
         ItemKind::Bios => 3,
         ItemKind::Archive => 4,
         ItemKind::App => 5,
+        ItemKind::Installer => 6,
     }
 }
 

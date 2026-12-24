@@ -8,7 +8,8 @@ export struct NasGameRow {
     detail: string,
 }
 
-// `kind` 0 store-less game, 1 ROMs, 2 emulator profiles, 3 BIOS, 4 game archive, 5 emulator;
+// `kind` 0 store-less game, 1 ROMs, 2 emulator profiles, 3 BIOS, 4 game archive, 5 emulator,
+// 6 GOG installers of a game;
 // `place` 0 same on both sides, 1 only here, 2 only on the NAS, 3 newer on the NAS, 4 newer here,
 // 5 more files on the NAS, 6 more here, 7 differences on both sides; `changes` = files concerned.
 export struct NasItemRow {
@@ -127,6 +128,7 @@ export global NasTexts {
         if code == 2 { return @tr("Emulator profiles"); }
         if code == 4 { return @tr("Game to install"); }
         if code == 5 { return @tr("Emulator"); }
+        if code == 6 { return @tr("Installers of a game"); }
         @tr("BIOS")
     }
 

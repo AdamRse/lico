@@ -1,14 +1,18 @@
 //! Shared by the tests: fake downloads, and `FakeSetup`, a process runner doing what GOG's
-//! installers do with their options.
+//! installers do with their options and what unpacks archives does (`FakeArchives`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use lico_core::CoreResult;
-use lico_core::model::LaunchSpec;
-use lico_core::services::{ProcessRunner, RunningProcess};
-use lico_core::testing::RecordingRunner;
+use lico_core::model::native::attr;
+use lico_core::model::{Game, InstalledGame, LaunchSpec, SourceId};
+use lico_core::services::{
+    ArchiveGame, ArchiveTools, GameRepository, ProcessRunner, RemoteError, RemoteProblem,
+    RemoteResult, RunningProcess,
+};
+use lico_core::testing::{MemoryRepos, RecordingRunner};
 
 /// A Windows program whose resources hold `title` (none if empty).
 pub fn program(title: &str) -> Vec<u8> {
@@ -73,6 +77,9 @@ fn write(dir: &Path, file: &str, text: &str) {
 impl ProcessRunner for FakeSetup {
     fn spawn(&self, spec: &LaunchSpec) -> CoreResult<Box<dyn RunningProcess>> {
         self.specs.lock().unwrap().push(spec.clone());
+        if spec.program == UNPACK {
+            return unpack(spec).spawn(spec);
+        }
         let exe = spec.args.iter().find(|a| a.ends_with(".exe")).unwrap();
         let rule = self.rules.iter().find(|(name, _)| exe.contains(name));
         let (dir, log) = (option(spec, "/DIR="), option(spec, "/LOG="));
@@ -106,5 +113,69 @@ impl ProcessRunner for FakeSetup {
             }
         };
         runner.spawn(spec)
+    }
+}
+
+const UNPACK: &str = "unpack";
+
+/// Archives by name: `broken`, `slow` (never ends), `gog` (holds an installer), else a game.
+fn unpack(spec: &LaunchSpec) -> RecordingRunner {
+    let dir = Path::new(&spec.args[1]);
+    if spec.args[0].contains("gog") {
+        fs::write(dir.join("setup_quest_1.0_(7).exe"), program("Quest")).unwrap();
+    } else {
+        write(dir, "game.exe", "MZ");
+    }
+    match &spec.args[0] {
+        name if name.contains("broken") => RecordingRunner::exiting(2),
+        name if name.contains("slow") => RecordingRunner::blocking(),
+        _ => RecordingRunner::exiting(0),
+    }
+}
+
+/// Opens `.zip` files; an archive named `empty` has nothing to start.
+#[derive(Default)]
+pub struct FakeArchives(pub Arc<MemoryRepos>);
+
+impl ArchiveTools for FakeArchives {
+    fn title(&self, name: &str) -> Option<String> {
+        name.strip_suffix(".zip").map(str::to_owned)
+    }
+
+    fn command(&self, archive: &Path, dir: &Path) -> RemoteResult<(String, Vec<String>)> {
+        let text = |p: &Path| p.to_string_lossy().into_owned();
+        Ok((UNPACK.into(), vec![text(archive), text(dir)]))
+    }
+
+    fn content(&self, dir: &Path) -> RemoteResult<PathBuf> {
+        Ok(dir.to_owned())
+    }
+
+    fn add(&self, new: &ArchiveGame) -> RemoteResult<InstalledGame> {
+        fs::create_dir_all(new.folder).unwrap();
+        let program = PathBuf::from("game.exe");
+        fs::rename(new.content.join(&program), new.folder.join(&program)).unwrap();
+        if new.title == "empty" {
+            let folder = new.folder.to_string_lossy();
+            return Err(RemoteError::new(RemoteProblem::NoProgram, folder));
+        }
+        let mut game = Game::new(SourceId::NATIVE, new.title, new.title);
+        game.installed = true;
+        for (key, value) in [
+            (attr::NAS_FOLDER, new.folder),
+            (
+                attr::NAS_ARCHIVE,
+                Path::new(new.archive.file_name().unwrap()),
+            ),
+        ] {
+            let value = value.to_string_lossy().into_owned();
+            game.attributes.insert(key.into(), value);
+        }
+        self.0.upsert_game(&game).unwrap();
+        Ok(InstalledGame {
+            game: game.id,
+            programs: vec![program],
+            chosen: 0,
+        })
     }
 }

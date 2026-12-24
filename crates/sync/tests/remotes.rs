@@ -47,7 +47,15 @@ fn fake_ssh(dir: &Path, home: &Path, command: &str) -> SshSettings {
          {command}\n",
         home.display()
     );
-    fs::write(&script, text).unwrap();
+    // Copied by another process: a test starting a program meanwhile would inherit the file open
+    // for writing, and Linux then refuses to run it ("Text file busy").
+    let source = dir.join("fake-ssh.txt");
+    fs::write(&source, text).unwrap();
+    let _ = fs::remove_file(&script);
+    let copied = std::process::Command::new("cp")
+        .args([&source, &script])
+        .status();
+    assert!(copied.unwrap().success());
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
     let mut settings = SshSettings::new("nas");
     settings.ssh = script.to_string_lossy().into_owned();

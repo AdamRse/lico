@@ -20,7 +20,7 @@ use crate::local::stamps;
 type Folders = BTreeMap<String, Vec<FileStamp>>;
 
 /// Splits the files of a folder by first sub-folder (files outside of any are left out).
-fn by_folder(files: Vec<FileStamp>) -> Folders {
+pub(super) fn by_folder(files: Vec<FileStamp>) -> Folders {
     let mut folders = Folders::new();
     for file in files {
         let mut parts = file.path.components();
@@ -47,6 +47,7 @@ impl LibrarySync {
     /// Everything that can be copied, here and on the NAS (sorted by kind, then name).
     pub fn items(&self) -> RemoteResult<Vec<LibraryItem>> {
         let mut items = self.game_items()?;
+        items.extend(self.installer_items()?);
         items.extend(self.app_items()?);
         items.extend(self.emulator_items()?);
         items.sort_by_key(|a| (a.kind, a.name.to_lowercase()));
@@ -54,7 +55,7 @@ impl LibrarySync {
     }
 
     /// An item whose copies are folders; `None` when neither side has any file.
-    fn folder_item(
+    pub(super) fn folder_item(
         &self,
         kind: ItemKind,
         (key, name): (&str, &str),

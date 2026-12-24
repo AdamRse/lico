@@ -1,5 +1,5 @@
 //! Games kept on the NAS as archives (`games/*.7z`, `.zip`, `.tar.*`): downloaded next to the
-//! games (resumed if interrupted), unpacked, and added to the library as store-less games. The
+//! games (resumed if interrupted), unpacked, and added to the library (`ArchiveInstaller`). The
 //! game remembers the size and date of its archive, which tells when the NAS has a newer one;
 //! updating then replaces its files, but not the ones changed since (saves, settings).
 
@@ -7,23 +7,17 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use lico_core::model::native::attr;
-use lico_core::model::programs::start_with;
-use lico_core::model::{
-    Age, Comparison, Game, InstalledGame, ItemKind, LibraryItem, NativeGame, SourceId, age, text,
-};
+use lico_core::model::{Age, Comparison, Game, InstalledGame, ItemKind, LibraryItem, age, text};
 use lico_core::services::{
-    RemoteEntry, RemoteError, RemoteProblem, RemoteResult, TransferOptions, TransferProgress,
+    ArchiveGame, ArchiveTools, RemoteEntry, RemoteError, RemoteProblem, RemoteResult,
+    TransferOptions, TransferProgress,
 };
 
-use super::{GAMES, LibrarySync, Transferred, folder_name, local_err, name_of, programs, unpack};
+use super::archive_installer::ArchiveInstaller;
+use super::{GAMES, LibrarySync, Transferred, folder_name, local_err, name_of, unpack};
 
 /// Folder (in the games folder, so on the same disk) of downloads and unpacked files.
 const WORK: &str = ".lico-download";
-
-fn secs(time: SystemTime) -> u64 {
-    time.duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
-}
 
 /// Size and date of the archive `game` was installed from.
 fn installed_stamp(game: &Game) -> Option<(u64, SystemTime)> {
@@ -90,7 +84,7 @@ impl LibrarySync {
         // The archive and its content are both on the disk for a while.
         self.check_space(known.bytes.saturating_mul(2))?;
         let report = self.fetch_one(item, &archive, options, progress)?;
-        let result = self.install_archive(item, &name, &archive);
+        let result = self.install_archive(item, &archive);
         // A broken download must not be kept for the next try.
         let _ = std::fs::remove_dir_all(&work);
         Ok(Transferred {
@@ -115,21 +109,7 @@ impl LibrarySync {
         Ok(())
     }
 
-    fn install_archive(
-        &self,
-        item: &LibraryItem,
-        name: &str,
-        archive: &Path,
-    ) -> RemoteResult<InstalledGame> {
-        let meta = std::fs::metadata(archive).map_err(|e| local_err(archive, e))?;
-        let date = meta.modified().map_err(|e| local_err(archive, e))?;
-        let games = self
-            .games
-            .games()
-            .map_err(|e| local_err(Path::new("library"), e))?;
-        let known = games
-            .iter()
-            .find(|g| g.attribute(attr::NAS_ARCHIVE) == Some(name));
+    fn install_archive(&self, item: &LibraryItem, archive: &Path) -> RemoteResult<InstalledGame> {
         let content = unpack::unpack(
             self.runner.as_ref(),
             archive,
@@ -139,55 +119,17 @@ impl LibrarySync {
             .local
             .clone()
             .unwrap_or_else(|| self.free_folder(&item.name));
-        unpack::merge(&content, &folder).map_err(|e| local_err(&folder, e))?;
-
-        let programs = programs::find(&folder, &item.name).map_err(|e| local_err(&folder, e))?;
-        let mut game = known.cloned().unwrap_or_else(|| {
-            let id = text::unique_id(&folder_name(&item.name), |id| {
-                !games
-                    .iter()
-                    .any(|g| g.source == SourceId::NATIVE && g.external_id == id)
-            });
-            Game::new(SourceId::NATIVE, &id, &item.name)
-        });
-        // An update keeps what the user chose, while it is still there.
-        let current = NativeGame::from_game(&game).command;
-        let kept = programs
-            .iter()
-            .position(|p| folder.join(p) == Path::new(&current));
-        let chosen = kept.unwrap_or(0);
-        let Some(program) = programs.get(chosen) else {
-            let detail = folder.display().to_string();
-            return Err(RemoteError::new(RemoteProblem::NoProgram, detail));
+        let runner = (self.windows_runner)();
+        let installer = ArchiveInstaller {
+            games: self.games.clone(),
+            runner: self.runner.clone(),
         };
-        let path = folder.join(program);
-        programs::allow_run(&path).map_err(|e| local_err(&path, e))?;
-        if kept.is_none() {
-            start_with(
-                &mut game,
-                &folder,
-                program,
-                (self.windows_runner)().as_ref(),
-            );
-        }
-        game.installed = true;
-        game.install_dir = Some(folder.clone());
-        for (key, value) in [
-            (attr::NAS_ARCHIVE, name.to_owned()),
-            (attr::NAS_SIZE, meta.len().to_string()),
-            (attr::NAS_DATE, secs(date).to_string()),
-            (attr::NAS_FOLDER, folder.to_string_lossy().into_owned()),
-        ] {
-            game.attributes.insert(key.to_owned(), value);
-        }
-        self.games
-            .upsert_game(&game)
-            .map_err(|e| local_err(&folder, e))?;
-        tracing::info!(game = %game.id, folder = %folder.display(), "game installed from the NAS");
-        Ok(InstalledGame {
-            game: game.id,
-            programs,
-            chosen,
+        installer.add(&ArchiveGame {
+            content: &content,
+            archive,
+            title: &item.name,
+            folder: &folder,
+            runner: runner.as_ref(),
         })
     }
 

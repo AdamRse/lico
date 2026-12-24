@@ -2,17 +2,14 @@
 //! item list, preview by dry run, confirmation, progress and result, and which program starts a
 //! game installed from an archive.
 
-use std::path::PathBuf;
-
-use lico_core::model::native::attr;
-use lico_core::model::programs::start_with;
-use lico_core::model::{Direction, InstalledGame, LibraryItem};
+use lico_core::model::{Direction, InstalledGame, ItemKind, LibraryItem};
 use lico_core::services::{NasJob, RemoteError, TransferReport};
 use slint::ComponentHandle;
 
 use super::{NasSection, form, text};
 use crate::bind::{count, model};
-use crate::generated::{DesktopWindow, NasItemRow, NasPage};
+use crate::generated::{DesktopWindow, InstallPage, NasItemRow, NasPage};
+use crate::library::program;
 
 impl NasSection {
     /// Asks for the list of items that can be copied.
@@ -135,6 +132,9 @@ impl NasSection {
                     // A fetched game or emulator profiles change the library.
                     self.library.borrow_mut().rescan(ui);
                 }
+                if item.kind == ItemKind::Installer {
+                    Self::install_fetched(ui, item);
+                }
                 // Keep the confirmation line on this item after the list is read again.
                 self.send(NasJob::Items);
             }
@@ -146,21 +146,26 @@ impl NasSection {
         }
     }
 
+    /// Goes on in the Library section with the installers just copied here.
+    fn install_fetched(ui: &DesktopWindow, item: &LibraryItem) {
+        let page = ui.global::<InstallPage>();
+        let Some(folder) = &item.target else { return };
+        // Another game is being installed: the user will choose this folder later.
+        if page.get_stage() == 1 {
+            return;
+        }
+        page.set_stage(0);
+        page.set_file(text(&folder.to_string_lossy()));
+        page.set_open(true);
+        page.invoke_look();
+        ui.set_section(0);
+    }
+
     /// The user says which program starts the game just installed.
     pub(super) fn choose_program(&mut self, ui: &DesktopWindow, index: usize) {
         let Some(new) = &self.new_game else { return };
-        let Some(program) = new.programs.get(index) else {
-            return;
-        };
-        let games = &self.services.games;
-        let changed = games.game(&new.game).and_then(|game| {
-            let Some(mut game) = game else { return Ok(()) };
-            let Some(folder) = game.attribute(attr::NAS_FOLDER).map(PathBuf::from) else {
-                return Ok(());
-            };
-            start_with(&mut game, &folder, program, self.services.runner.as_ref());
-            games.upsert_game(&game)
-        });
+        let runner = self.services.runner.as_ref();
+        let changed = program::choose(self.services.games.as_ref(), new, index, runner);
         match changed {
             Ok(()) => self.library.borrow_mut().reload(ui),
             Err(err) => tracing::error!(%err, "cannot change the program of the game"),

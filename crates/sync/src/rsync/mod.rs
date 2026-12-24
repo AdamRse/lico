@@ -279,6 +279,29 @@ impl RemoteStorage for RsyncRemote {
         }
     }
 
+    fn push_files(
+        &self,
+        local: &Path,
+        names: &[String],
+        remote: &Path,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        if names.is_empty() {
+            return Ok(TransferReport::default());
+        }
+        self.make_dirs(remote)?;
+        let mut args = Self::transfer_args(TransferOptions::default());
+        args.extend(names.iter().map(|n| format!("--include={}", exactly(n))));
+        args.push("--exclude=*".into());
+        let (from, to) = (local_spec(local), self.folder_spec(remote));
+        let out = self.transfer(args, from, to, progress)?;
+        if out.success() {
+            Ok(parse::stats(&out.stdout))
+        } else {
+            Err(Self::failure(&out))
+        }
+    }
+
     fn pull(
         &self,
         remote: &Path,

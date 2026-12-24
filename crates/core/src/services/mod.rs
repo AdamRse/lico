@@ -3,6 +3,7 @@
 //! `Registry` that plugs implementations by source id. Traits are object-safe, `Send + Sync`,
 //! blocking (callers use threads + channels).
 
+mod backup;
 mod clock;
 mod gamepad;
 mod games;
@@ -25,10 +26,14 @@ mod session;
 mod setup;
 mod sound;
 
+pub use backup::{BackupRequest, BackupResult, BackupState, DownloadKind, GameBackup};
 pub use clock::{Clock, SystemClock};
 pub use gamepad::{GamepadSource, edit_game};
 pub use games::{GameControl, GameEvent, GameHooks, HookChain};
-pub use install::{Addon, GameInstall, InstallProblem, InstallRequest, InstallState, Package};
+pub use install::{
+    Addon, ArchiveGame, ArchiveTools, Found, GameInstall, InstallProblem, InstallRequest,
+    InstallState, Package,
+};
 pub use labels::{delete_label, rename_label, set_label};
 pub use launcher::Launcher;
 pub use library::{SyncReport, refresh_library, sync_source};

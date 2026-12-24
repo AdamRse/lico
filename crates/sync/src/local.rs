@@ -48,6 +48,19 @@ pub fn stamps(dir: &Path) -> io::Result<Vec<FileStamp>> {
     }
 }
 
+/// Those of `names` that are files of `dir`.
+pub fn stamps_of(dir: &Path, names: &[String]) -> io::Result<Vec<FileStamp>> {
+    let stamp = |name: &String| {
+        let meta = fs::metadata(dir.join(name))?;
+        Ok(FileStamp {
+            path: name.into(),
+            size: meta.len(),
+            modified: meta.modified()?,
+        })
+    };
+    names.iter().map(stamp).collect()
+}
+
 fn walk(dir: &Path, prefix: &Path, found: &mut Vec<FileStamp>) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;

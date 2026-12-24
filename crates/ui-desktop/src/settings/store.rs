@@ -65,6 +65,10 @@ pub trait SettingsStore {
     fn nas(&self) -> NasSettings;
     /// Saves the NAS settings; the error is shown to the user.
     fn set_nas(&self, settings: &NasSettings) -> Result<(), String>;
+    /// Whether installed games are also saved on the NAS (when there is one).
+    fn keep_installers(&self) -> bool;
+    /// Saves it; the error is shown to the user.
+    fn set_keep_installers(&self, on: bool) -> Result<(), String>;
     /// Whether a NAS password is stored (never given back to the UI).
     fn has_nas_password(&self) -> bool;
     /// Stores the NAS password encrypted, or forgets it; the error is shown to the user.

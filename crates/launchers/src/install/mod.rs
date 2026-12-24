@@ -1,9 +1,12 @@
-//! Games bought on gog.com, installed from their offline installers without Heroic:
-//! `GameInstaller` (implements `GameInstall`) runs one installation at a time on a thread. `files`
-//! reads the folder of downloads, `job` runs the installers, `watch` follows them, `info` finds
-//! what starts the game. The result is a store-less game, launched by `native`.
+//! Downloaded games installed without a store: `GameInstaller` (implements `GameInstall`) runs one
+//! installation at a time on a thread. `files` finds what to install from the chosen file, `job`
+//! runs GOG's offline installers, `archive` unpacks archives, `follow` and `watch` follow the
+//! programs run, `info` finds what starts a GOG game. The result is a store-less game, launched
+//! by `native`.
 
+mod archive;
 mod files;
+mod follow;
 mod info;
 mod job;
 mod watch;
@@ -16,17 +19,20 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
+use lico_core::model::native::attr;
 use lico_core::services::{
-    GameInstall, GameRepository, InstallProblem, InstallRequest, InstallState, Package,
-    ProcessRunner,
+    ArchiveTools, DownloadKind, Found, GameInstall, GameRepository, InstallProblem, InstallRequest,
+    InstallState, ProcessRunner,
 };
 
-use job::{Job, Signal, Stop};
+use follow::{Signal, Stop};
+use job::Job;
 
 /// What the installer works with.
 pub struct InstallerParts {
     pub runner: Arc<dyn ProcessRunner>,
     pub games: Arc<dyn GameRepository>,
+    pub archives: Arc<dyn ArchiveTools>,
     /// Folder of the default prefixes, the same as `NativeLauncher`'s.
     pub prefixes: PathBuf,
     pub steam_root: Option<PathBuf>,
@@ -36,7 +42,7 @@ pub struct InstallerParts {
     pub games_dir: Box<dyn Fn() -> PathBuf + Send + Sync>,
 }
 
-/// Installs GOG games. Dropping it stops the installation under way.
+/// Installs downloaded games. Dropping it stops the installation under way.
 pub struct GameInstaller {
     shared: Arc<Shared>,
     running: Mutex<Option<Running>>,
@@ -101,8 +107,22 @@ impl Drop for GameInstaller {
 }
 
 impl GameInstall for GameInstaller {
-    fn find(&self, folder: &Path) -> Result<Vec<Package>, InstallProblem> {
-        files::find(folder, &(self.shared.parts.games_dir)())
+    fn find(&self, chosen: &Path) -> Result<Found, InstallProblem> {
+        let parts = &self.shared.parts;
+        let mut found = files::find(chosen, &(parts.games_dir)(), parts.archives.as_ref())?;
+        // The game made from an earlier version of this archive is updated where it is.
+        let games = parts.games.games().unwrap_or_default();
+        for package in &mut found.packages {
+            let name = package.installer.file_name().and_then(|n| n.to_str());
+            let known = games
+                .iter()
+                .find(|g| g.installed && g.attribute(attr::NAS_ARCHIVE) == name && name.is_some())
+                .and_then(|g| g.attribute(attr::NAS_FOLDER));
+            if let Some(folder) = known {
+                package.dir = folder.into();
+            }
+        }
+        Ok(found)
     }
 
     fn start(&self, request: InstallRequest) {
@@ -116,6 +136,7 @@ impl GameInstall for GameInstaller {
             step: 1,
             steps: 1 + request.addons.len(),
             percent: 0,
+            unpacking: request.kind == DownloadKind::Archive,
         });
         let (signals, received) = mpsc::channel();
         let (shared, sender) = (Arc::clone(&self.shared), signals.clone());
@@ -125,14 +146,14 @@ impl GameInstall for GameInstaller {
                 let job = Job {
                     parts: &shared.parts,
                     request: &request,
-                    signals: (sender, received),
+                    signals: &(sender, received),
                     report: &|state| shared.set(state),
                 };
                 let state = match job.run() {
                     Ok(done) => done,
                     Err(Stop::Cancelled) => InstallState::Cancelled,
                     Err(Stop::Problem(problem)) => {
-                        tracing::warn!(?problem, title = request.title, "GOG game not installed");
+                        tracing::warn!(?problem, title = request.title, "game not installed");
                         InstallState::Failed(problem)
                     }
                 };

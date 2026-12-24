@@ -4,6 +4,7 @@
 
 import { FormRow, ListLine } from "common.slint";
 import { InstallPage, InstallPanel } from "install.slint";
+import { BackupPage, BackupPanel } from "backup.slint";
 import { GameSheet, GameSheetPanel } from "game-sheet.slint";
 import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
     ButtonKind, FocusRing } from "@lico-ui";
@@ -168,8 +169,11 @@ export component LibrarySection inherits VerticalLayout {
         spacing: Theme.space-4;
         alignment: start;
         if InstallPage.available && !InstallPage.open: ActionButton {
-            text: @tr("Install a GOG game");
-            clicked => { InstallPage.open = true; }
+            text: @tr("Install a game");
+            clicked => {
+                InstallPage.open = true;
+                InstallPage.look();
+            }
         }
         ActionButton {
             text: @tr("Add a store-less game");
@@ -184,6 +188,8 @@ export component LibrarySection inherits VerticalLayout {
     }
 
     if InstallPage.open && !LibraryPage.editing: InstallPanel { }
+
+    if BackupPage.stage != 0: BackupPanel { }
 
     if LibraryPage.editing: Editor { }
 

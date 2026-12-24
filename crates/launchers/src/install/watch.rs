@@ -12,6 +12,9 @@ use crate::builds::tree;
 /// then to the game's (measured: 1.87 with REANIMAL). Only used for the estimate.
 const WRITTEN_PER_BYTE: f64 = 1.9;
 
+/// Bytes unpacked per byte of archive. A guess, only used for the estimate.
+const UNPACKED_PER_BYTE: f64 = 1.4;
+
 /// Progress of one installer.
 pub struct Meter {
     /// Folder of the game, and the one holding the temporary files.
@@ -33,6 +36,13 @@ impl Meter {
             most: start,
             expected: (bytes as f64 * WRITTEN_PER_BYTE).max(1.0),
         }
+    }
+
+    /// For an archive of `bytes`, about to be unpacked in `folder`.
+    pub fn unpacking(folder: PathBuf, bytes: u64) -> Self {
+        let mut meter = Self::new(folder, PathBuf::new(), 0);
+        meter.expected = (bytes as f64 * UNPACKED_PER_BYTE).max(1.0);
+        meter
     }
 
     /// Part done, 0 to 1. Never goes back.

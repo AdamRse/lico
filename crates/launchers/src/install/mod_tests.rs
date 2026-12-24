@@ -4,7 +4,7 @@
 use std::fs;
 use std::time::{Duration, Instant};
 
-use super::testing::{Behaviour, FakeSetup, Rule, program};
+use super::testing::{Behaviour, FakeArchives, FakeSetup, Rule, program};
 use super::*;
 use lico_core::model::native::attr;
 use lico_core::model::{DetectedRunner, Game, GameId, RunnerKind, SourceId};
@@ -38,6 +38,7 @@ fn bench(rules: Vec<Rule>) -> Bench {
     let installer = GameInstaller::new(InstallerParts {
         runner: setup.clone(),
         games: games.clone(),
+        archives: Arc::new(FakeArchives(games.clone())),
         prefixes: root.join("prefixes"),
         steam_root: None,
         logs: root.join("logs"),
@@ -57,8 +58,9 @@ impl Bench {
             .installer
             .find(&self.tmp.path().join("downloads"))
             .unwrap();
-        let package = found.into_iter().next().unwrap();
+        let package = found.packages.into_iter().next().unwrap();
         InstallRequest {
+            kind: package.kind,
             title: package.title,
             installer: package.installer,
             addons: package.addons,
@@ -110,6 +112,7 @@ fn installs_the_game_with_its_addons() {
     let done = InstallState::Done {
         title: "Quest".into(),
         failed: Vec::new(),
+        programs: None,
     };
     assert_eq!(state, done);
     assert!(*heard.lock().unwrap() >= 4, "each step, then the end");
@@ -145,6 +148,7 @@ fn a_failed_addon_does_not_lose_the_game() {
     let done = InstallState::Done {
         title: "Quest".into(),
         failed: vec!["Quest: One".into()],
+        programs: None,
     };
     assert_eq!(state, done);
     assert_eq!(b.setup.count(), 3);
@@ -258,9 +262,89 @@ fn installing_again_updates_the_game_and_keeps_its_settings() {
     let done = InstallState::Done {
         title: "My quest".into(),
         failed: Vec::new(),
+        programs: None,
     };
     assert_eq!(b.install(request), done);
     assert_eq!(b.games.games().unwrap().len(), 1);
     let game = b.game("quest").unwrap();
     assert_eq!(game.attribute(attr::ARGS), Some("-mine"));
+}
+
+impl Bench {
+    /// A request for the archive `name`.
+    fn archive(&self, name: &str) -> InstallRequest {
+        let file = self.tmp.path().join("downloads").join(name);
+        fs::write(&file, "zip").unwrap();
+        let package = self.installer.find(&file).unwrap().packages.remove(0);
+        InstallRequest {
+            kind: package.kind,
+            title: package.title,
+            installer: package.installer,
+            addons: Vec::new(),
+            dir: package.dir,
+            ..self.request()
+        }
+    }
+
+    /// Names in the folder of games.
+    fn installed(&self) -> Vec<String> {
+        let entries = fs::read_dir(self.tmp.path().join("games")).unwrap();
+        let names = entries.flatten().map(|e| e.file_name().into_string());
+        names.map(Result::unwrap).collect()
+    }
+}
+
+#[test]
+fn installs_an_archive_then_updates_it_in_place() {
+    let b = bench(Vec::new());
+    let InstallState::Done {
+        title, programs, ..
+    } = b.install(b.archive("alba.zip"))
+    else {
+        panic!("{:?}", b.installer.state());
+    };
+    assert_eq!((title.as_str(), programs.unwrap().chosen), ("alba", 0));
+    assert_eq!(b.installed(), ["alba"], "nothing else is left");
+    assert!(b.game("alba").is_some());
+    let again = b.archive("alba.zip");
+    assert!(matches!(b.install(again), InstallState::Done { .. }));
+    // Something of the user's.
+    let mut other = b.archive("other.zip");
+    other.dir = b.tmp.path().join("downloads");
+    assert_eq!(
+        b.install(other),
+        InstallState::Failed(InstallProblem::FolderInUse)
+    );
+}
+
+#[test]
+fn an_archive_holding_an_installer_runs_it() {
+    let b = bench(Vec::new());
+    let state = b.install(b.archive("gog.zip"));
+    assert!(matches!(state, InstallState::Done { programs: None, .. }));
+    assert_eq!(b.installed(), ["gog"]);
+    let dir = b.tmp.path().join("games/gog");
+    assert!(dir.join("bin/game.exe").is_file());
+    assert_eq!(b.game("gog").unwrap().attribute(attr::GOG_ID), Some("9"));
+}
+
+#[test]
+fn a_bad_or_cancelled_archive_leaves_nothing() {
+    let b = bench(Vec::new());
+    let state = b.install(b.archive("broken.zip"));
+    let problem = InstallProblem::BadArchive("unpack (code 2)".into());
+    assert_eq!(state, InstallState::Failed(problem));
+    assert!(b.installed().is_empty());
+    b.installer.start(b.archive("slow.zip"));
+    b.wait(|_| b.setup.count() == 2);
+    b.installer.cancel();
+    b.wait(|s| *s == InstallState::Cancelled);
+    assert!(b.installed().is_empty());
+
+    let state = b.install(b.archive("empty.zip"));
+    let kept = b.tmp.path().join("games/empty");
+    let problem = InstallProblem::NoExecutable(kept);
+    assert_eq!(state, InstallState::Failed(problem));
+    assert_eq!(b.installed(), ["empty"]);
+    assert!(b.games.games().unwrap().is_empty());
 }

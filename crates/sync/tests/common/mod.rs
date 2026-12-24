@@ -90,6 +90,17 @@ pub fn contract(remote: &dyn RemoteStorage, root: &Path) {
     assert_eq!(mode.mode() & 0o100, 0o100, "still executable");
     assert!(!back.join(PARTIAL_DIR).exists());
 
+    // Some files of a folder only.
+    let some = root.join("deep/some");
+    let names = ["a b.txt".to_owned(), "big.bin".to_owned()];
+    let send_some = || remote.push_files(&pc, &names, &some, &mut |_| {}).unwrap();
+    assert_eq!((send_some().files, send_some().files), (2, 0));
+    let mut sent: Vec<_> = remote.tree(&some).unwrap();
+    sent.sort_by(|a, b| a.path.cmp(&b.path));
+    let sent: Vec<_> = sent.iter().map(|f| f.path.to_str().unwrap()).collect();
+    assert_eq!(sent, names);
+    remote.delete(&names.map(|n| some.join(n))).unwrap();
+
     // The newer file wins, whichever way the copy goes.
     write(&back.join("a b.txt"), "newer here", 1000);
     assert_eq!(Comparison::of(&stamps(&back), &nas).pc_newer, 1);

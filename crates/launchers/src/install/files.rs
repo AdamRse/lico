@@ -1,94 +1,119 @@
-//! What a folder of gog.com downloads holds: installers (`setup_<name>_<version>_(<build>).exe`)
-//! grouped into games and their add-ons by name (`find`), and the check that every file of an
-//! installer is there and whole (`check_parts`). Read-only; must not run anything.
+//! What the file chosen by the user leads to (`find`): the game's installer
+//! (`setup_<name>_<version>_(<build>).exe`) with its add-ons, whichever file of the download was
+//! chosen, or an archive; and the check that every file of an installer is there and whole
+//! (`check_parts`). Read-only; must not run anything.
 
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use lico_core::services::{Addon, InstallProblem, Package};
+use lico_core::model::release::{ReleaseName, installer_stem};
+use lico_core::services::{Addon, ArchiveTools, DownloadKind, Found, InstallProblem, Package};
 
 /// Start of the `.bin` files; the size of the file follows (4 bytes).
 const SLICE_MAGIC: &[u8] = b"idska32\x1a";
 /// The title is in the program's resources, near its start.
 const TITLE_SEARCH: u64 = 2 * 1024 * 1024;
 
-/// What the name of an installer says.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Name {
-    words: Vec<String>,
-    /// GOG's build number, 0 if absent.
-    build: u64,
-    bits64: bool,
+/// The file name of `path`, empty if there is none.
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
-impl Name {
-    /// Reads `setup_<words>_<version>_(<notes>)...`; `None` if it is not an installer's name.
-    fn parse(stem: &str) -> Option<Self> {
-        let stem = stem.to_lowercase();
-        let mut name = Self {
-            words: Vec::new(),
-            build: 0,
-            bits64: false,
-        };
-        let mut version = false;
-        for token in stem.strip_prefix("setup_")?.split(['_', ' ']) {
-            if let Some(note) = token.strip_prefix('(').and_then(|t| t.strip_suffix(')')) {
-                name.bits64 |= note == "64bit";
-                name.build = note.parse().unwrap_or(name.build);
-                version = true;
-            } else if !name.words.is_empty() && is_version(token) {
-                version = true;
-            } else if !version && !matches!(token, "" | "-") {
-                name.words.push(token.to_owned());
-            }
-        }
-        (!name.words.is_empty()).then_some(name)
+fn is_program(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|x| x.eq_ignore_ascii_case("exe"))
+}
+
+/// What to install from `chosen`, a folder or any file of a download. `games_dir`: where games
+/// are installed.
+pub fn find(
+    chosen: &Path,
+    games_dir: &Path,
+    archives: &dyn ArchiveTools,
+) -> Result<Found, InstallProblem> {
+    let whole = |package: &Package| check_parts(&package.installer).map(|_| ());
+    if chosen.is_dir() {
+        let packages = packages(chosen, games_dir)?.into_iter().map(|(_, p)| p);
+        return Ok(Found {
+            packages: packages.collect(),
+            selected: 0,
+            redirected: false,
+        });
     }
-
-    /// Whether this is an add-on of `game`: `reanimal red flags` of `reanimal`, but not
-    /// `game 2` of `game`.
-    fn is_addon_of(&self, game: &Self) -> bool {
-        self.words
-            .strip_prefix(game.words.as_slice())
-            .and_then(<[String]>::first)
-            .is_some_and(|next| !is_number(next))
+    let name = file_name(chosen);
+    fs::metadata(chosen).map_err(|e| InstallProblem::Unreadable(format!("{name}: {e}")))?;
+    let release = ReleaseName::of_installer(&name);
+    if release.is_none()
+        && let Some(title) = archives.title(&name)
+    {
+        return Ok(archive(chosen, title, games_dir));
     }
+    // Something else than an installer may be next to one: an extra, a program of the game.
+    let folder = chosen.parent().unwrap_or(Path::new("/"));
+    let found = match packages(folder, games_dir) {
+        Err(InstallProblem::NoInstaller) => Vec::new(),
+        found => found?,
+    };
+    let selected = match &release {
+        // The game itself, else the one it is an add-on of.
+        Some(release) => found
+            .iter()
+            .enumerate()
+            .filter(|(_, (game, _))| game.words == release.words || release.is_addon_of(game))
+            .max_by_key(|(_, (game, _))| game.words.len())
+            .map(|(i, _)| i),
+        None => (!found.is_empty()).then_some(0),
+    };
+    let Some(selected) = selected else {
+        return Err(match (&release, installer_stem(&name)) {
+            // A `.bin` file without its program.
+            (Some(_), Some(stem)) => InstallProblem::MissingPart(format!("{stem}.exe")),
+            _ if is_program(chosen) => InstallProblem::NotInstaller(chosen.to_owned()),
+            _ => InstallProblem::UnknownFile(name),
+        });
+    };
+    let packages: Vec<Package> = found.into_iter().map(|(_, p)| p).collect();
+    whole(&packages[selected])?;
+    Ok(Found {
+        redirected: packages[selected].installer != chosen,
+        selected,
+        packages,
+    })
+}
 
-    /// `foxhead masks` → `Foxhead Masks`.
-    fn title(&self) -> String {
-        let capital = |word: &String| {
-            let mut chars = word.chars();
-            chars
-                .next()
-                .map(|c| c.to_uppercase().chain(chars).collect::<String>())
-                .unwrap_or_default()
-        };
-        self.words.iter().map(capital).collect::<Vec<_>>().join(" ")
+/// The game of an archive.
+fn archive(file: &Path, title: String, games_dir: &Path) -> Found {
+    let version = ReleaseName::of_title(&title).map_or_else(|| "?".into(), |n| n.version_text());
+    let package = Package {
+        kind: DownloadKind::Archive,
+        version,
+        installer: file.to_owned(),
+        addons: Vec::new(),
+        dir: games_dir.join(folder_name(&title)),
+        files: vec![file.to_owned()],
+        title,
+    };
+    Found {
+        packages: vec![package],
+        selected: 0,
+        redirected: false,
     }
 }
 
-/// `2.0.1b`, `v1.4`, `gog-3`.
-fn is_version(token: &str) -> bool {
-    let digits = |t: &str| t.starts_with(|c: char| c.is_ascii_digit());
-    let number = token.strip_prefix('v').unwrap_or(token);
-    (digits(number) && (number.contains('.') || number != token))
-        || token.strip_prefix("gog-").is_some_and(digits)
-}
-
-/// Number of a sequel: `2`, `iii`.
-fn is_number(word: &str) -> bool {
-    word.bytes().all(|b| b.is_ascii_digit()) || word.bytes().all(|b| b"ivx".contains(&b))
-}
-
-/// The games of `folder`, by title, each with its add-ons; `games_dir`: where games are installed.
-pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<Package>, InstallProblem> {
+/// The games whose installers are in `folder`, by title, each with its add-ons.
+pub fn packages(
+    folder: &Path,
+    games_dir: &Path,
+) -> Result<Vec<(ReleaseName, Package)>, InstallProblem> {
     let entries = fs::read_dir(folder).map_err(|e| InstallProblem::Unreadable(e.to_string()))?;
-    let mut found: Vec<(Name, PathBuf)> = entries
+    let mut found: Vec<(ReleaseName, PathBuf)> = entries
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) && p.is_file())
-        .filter_map(|p| Some((Name::parse(p.file_stem()?.to_str()?)?, p)))
+        .filter(|p| is_program(p) && p.is_file())
+        .filter_map(|p| Some((ReleaseName::of_installer(p.file_name()?.to_str()?)?, p)))
         .collect();
     // Short names first: a game comes before its add-ons. Of the same game twice, the 64-bit
     // then the newest one is kept.
@@ -99,21 +124,30 @@ pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<Package>, InstallProb
     });
     found.dedup_by(|next, kept| next.0.words == kept.0.words);
 
-    let mut games: Vec<(Name, Package)> = Vec::new();
+    let mut games: Vec<(ReleaseName, Package)> = Vec::new();
     for (name, installer) in found {
         let title = product_name(&installer).unwrap_or_else(|| name.title());
+        // A file cut short is not worth saving.
+        let files = match check_parts(&installer) {
+            Ok(_) => parts(&installer),
+            Err(_) => Vec::new(),
+        };
         let game = games
             .iter_mut()
             .filter(|(game, _)| name.is_addon_of(game))
             .max_by_key(|(game, _)| game.words.len());
         if let Some((_, game)) = game {
             game.addons.push(Addon { title, installer });
+            game.files.extend(files);
         } else {
             let package = Package {
+                kind: DownloadKind::Installers,
+                version: name.version_text(),
                 dir: games_dir.join(folder_name(&title)),
                 title,
                 installer,
                 addons: Vec::new(),
+                files,
             };
             games.push((name, package));
         }
@@ -121,9 +155,28 @@ pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<Package>, InstallProb
     if games.is_empty() {
         return Err(InstallProblem::NoInstaller);
     }
-    let mut games: Vec<Package> = games.into_iter().map(|(_, g)| g).collect();
-    games.sort_by_key(|g| g.title.to_lowercase());
+    games.sort_by_key(|(_, g)| g.title.to_lowercase());
     Ok(games)
+}
+
+/// An installer and the `.bin` files next to it.
+fn parts(installer: &Path) -> Vec<PathBuf> {
+    let name = file_name(installer);
+    let folder = installer.parent().unwrap_or(Path::new("/"));
+    let mut found: Vec<PathBuf> = fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| {
+            let other = e.file_name();
+            other
+                .to_str()
+                .is_some_and(|other| installer_stem(other) == installer_stem(&name))
+        })
+        .map(|e| e.path())
+        .collect();
+    found.sort();
+    found
 }
 
 /// The title written in the resources of a Windows program (`ProductName`).
@@ -165,23 +218,19 @@ fn folder_name(title: &str) -> String {
     let words: Vec<&str> = kept.split_whitespace().collect();
     let name = words.join(" ");
     let name = name.trim_matches(['.', ' ']);
-    if name.is_empty() { "GOG" } else { name }.to_owned()
+    if name.is_empty() { "game" } else { name }.to_owned()
 }
 
 /// Checks the `<installer>-1.bin`, `-2.bin`... files and returns the bytes to install, program
 /// included. The number of files is not known: a missing last one is only seen by the installer.
 pub fn check_parts(installer: &Path) -> Result<u64, InstallProblem> {
-    let name = |p: &Path| {
-        p.file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default()
-    };
     let size = |p: &Path| fs::metadata(p).map(|m| m.len()).ok();
-    let mut total = size(installer).ok_or_else(|| InstallProblem::MissingPart(name(installer)))?;
+    let mut total =
+        size(installer).ok_or_else(|| InstallProblem::MissingPart(file_name(installer)))?;
     let mut magic = [0; 2];
     let program = File::open(installer).and_then(|mut f| f.read_exact(&mut magic));
     if program.is_err() || &magic != b"MZ" {
-        return Err(InstallProblem::BrokenPart(name(installer)));
+        return Err(InstallProblem::BrokenPart(file_name(installer)));
     }
     let start = format!(
         "{}-",
@@ -200,14 +249,14 @@ pub fn check_parts(installer: &Path) -> Result<u64, InstallProblem> {
         .unwrap_or(0);
     for n in 1..=last {
         let part = folder.join(format!("{start}{n}.bin"));
-        let bytes = size(&part).ok_or_else(|| InstallProblem::MissingPart(name(&part)))?;
+        let bytes = size(&part).ok_or_else(|| InstallProblem::MissingPart(file_name(&part)))?;
         let mut head = [0; 12];
         let read = File::open(&part).and_then(|mut f| f.read_exact(&mut head));
         let (magic, declared) = head.split_at(SLICE_MAGIC.len());
         let declared = declared.iter().rev().fold(0, |n, b| n << 8 | u64::from(*b));
         // Another start = another format of GOG's, whose size is not known.
         if read.is_err() || (magic == SLICE_MAGIC && declared != bytes) {
-            return Err(InstallProblem::BrokenPart(name(&part)));
+            return Err(InstallProblem::BrokenPart(file_name(&part)));
         }
         total += bytes;
     }
