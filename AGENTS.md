@@ -22,7 +22,7 @@ A simple question: start from `code-map.md`, read what is needed to answer corre
 | `workflow.md` | Mandatory task protocol | Every task |
 | `conventions.md` | Code, tests, git, i18n rules | Every task |
 | `code-map.md` | Feature → files, how the UIs work, recipes ("add a setting", "add a source"…) | Any task that touches or explores the code |
-| `decisions/` | Why choices were made, one file per area (`README.md` = areas and rules) | Before changing an existing design choice: only the area's file; append yours |
+| `decisions/` | Why choices were made, one file per area (`README.md` = areas and rules) | Before changing an existing design choice: titles of the area's file, then only the decisions concerned; append yours |
 | `stack.md` | Technical decisions and architecture | The task touches architecture, a dependency, or how crates/backends fit together |
 | `design.md` | Graphic charter "Nocturne" | Any UI work |
 | `vision.md` | Goals and features | New feature, or doubt about the scope |

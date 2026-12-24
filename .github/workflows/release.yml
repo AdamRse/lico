@@ -1,7 +1,7 @@
 name: Release
 
 # Runs when a PR from `release/vX.Y.Z` (created by scripts/release.sh) is merged into the default
-# branch (`main` locally, `master` on GitHub):
+# branch (`master`):
 # quality gate, then tag vX.Y.Z + GitHub release with the .deb and .tar.gz built by scripts/package.sh.
 on:
   pull_request:

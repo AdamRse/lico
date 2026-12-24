@@ -2,11 +2,11 @@
 
 The task is the user's instruction in the discussion, or a `backlog.md` entry. Scale the protocol to it: a small, clear fix needs no form and only a one-line plan; checks, commits and docs always apply.
 
-Work on `main` directly (release branches are created only by `scripts/release.sh`). You have no access to past conversations: everything you need is in the repo, everything the next agent needs must be in the repo.
+Work on `master` directly (release branches are created only by `scripts/release.sh`). You have no access to past conversations: everything you need is in the repo, everything the next agent needs must be in the repo.
 
 ## 1. Analyse
 - Locate the files with `code-map.md` and `scripts/map.sh <crate>`; read headers first, full files only if needed. Other docs: map in `AGENTS.md`.
-- Check the area's file in `decisions/`. `roadmap.md` is history: open it only if that is not enough.
+- Decisions of the area: list the titles (`grep "^## " docs/ai/decisions/<area>.md`), then read only those your change touches. `roadmap.md` is history: open it only if that is not enough.
 
 ## 2. Questions (form)
 - Ask all open questions at once, as a form (use the `AskUserQuestion` tool if available), **in French**.

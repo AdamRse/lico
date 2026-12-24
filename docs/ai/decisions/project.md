@@ -32,3 +32,8 @@ User goal: agents find what to change without reading much. `code-map.md` gives 
 
 ## D057 — README for newcomers, developer part in `DEVELOPMENT.md` (2026-12-22, docs)
 User choice: the README addresses non-technical users (purpose, install, features with screenshots); build, CLI options and release go to `DEVELOPMENT.md` at the root. Both in French. The developer part is there for forks: don't invite contributions, and don't write that they are refused either (user choice). Screenshots (`docs/images/*.webp`, 1600 px at most) show an invented library with generated covers: no private data, no copyrighted artwork. Taken in a nested `kwin_wayland --virtual` with a temporary `HOME`, so the user's desktop is untouched. The packages ship the README without the images (alt text shown): not worth the size.
+
+## D080 — Audit of the whole repo: only the friction removed (2026-12-24, user request)
+- `scripts/check.sh` runs its checks at the same time (tests in three `cargo test` runs, same tests as one) and `check-structure.sh` no longer starts processes per file: 10 s instead of 20–23 s when nothing has to be rebuilt.
+- Decisions are read by title first: the files of `session` and `launching` are near 20 KB.
+- Left as is, on purpose: crates, file layout and running code. Measured (release, 1080p virtual screen, 3 Steam games): first image 0.21–0.35 s after the start, idle CPU 0.1–0.2 %, a cover or wide image shown again ~1 µs (Slint's cache). No optimisation there is worth more code.

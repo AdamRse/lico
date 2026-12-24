@@ -9,11 +9,14 @@ MAX_LINES=450
 errors=0
 fail() { echo "$1"; errors=1; }
 
-while read -r file; do
-    [[ "$(head -c2 "$file")" == "//" ]] || fail "$file: no header comment (purpose, main types)"
-    lines="$(wc -l <"$file")"
-    ((lines <= MAX_LINES)) || fail "$file: $lines lines, split it (max $MAX_LINES)"
-done < <(find crates \( -name '*.rs' -o -name '*.slint' \) | sort)
+# One awk for all files: a process per file would take seconds.
+sources="$(
+    find crates \( -name '*.rs' -o -name '*.slint' \) -empty -printf '%p: empty file\n'
+    find crates \( -name '*.rs' -o -name '*.slint' \) -print0 | sort -z | xargs -0 awk -v max="$MAX_LINES" '
+        FNR == 1 && !/^\/\// { print FILENAME ": no header comment (purpose, main types)" }
+        FNR == max + 1 { print FILENAME ": more than " max " lines, split it" }'
+)"
+[[ -z "$sources" ]] || fail "$sources"
 
 # Paths written as `like/this.rs` in the living docs (roadmap.md and decisions are history).
 docs=(AGENTS.md docs/ai/{backlog,code-map,conventions,design,release,stack,workflow}.md)
@@ -21,8 +24,9 @@ while IFS=: read -r doc path; do
     compgen -G "$path" >/dev/null || fail "$doc: \`$path\` does not exist"
 done < <(grep -oHE '`(crates|scripts|docs|packaging|i18n)/[A-Za-z0-9_./*-]+`' "${docs[@]}" | tr -d '`' | sort -u)
 
+known=" $(grep -rhoE '^## D[0-9]{3} ' docs/ai/decisions | tr -d '#\n') "
 while IFS=: read -r file id; do
-    grep -qr "^## $id " docs/ai/decisions || fail "$file: decision $id does not exist"
+    [[ "$known" == *" $id "* ]] || fail "$file: decision $id does not exist"
 done < <(grep -rowHE 'D[0-9]{3}' crates scripts packaging docs/ai Cargo.toml \
     --include='*.rs' --include='*.slint' --include='*.toml' --include='*.md' --include='*.sh' \
     --include='lico-session*' | sort -u)
