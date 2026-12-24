@@ -30,7 +30,7 @@ pub use emulator::{
 };
 pub use input::{Bindings, Input};
 pub use load::{load_or_init, parse, save};
-pub use nas::{DEFAULT_SAVES_PATH, Nas};
+pub use nas::{DEFAULT_NAS_PATH, Nas};
 pub use proton::{Proton, RELEASES_URL};
 pub use saves::{MANIFEST_URL, Saves};
 pub use sections::{

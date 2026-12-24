@@ -1,15 +1,14 @@
 //! `[nas]` section of `config.toml`: the NAS reached over SSH (host, optional port/user/key so
-//! `~/.ssh/config` aliases work as is), where saves go (under the SSH user's home by default)
-//! and the shared folder for store-less games, ROMs and emulators (plus the local folder for
-//! games fetched from it), time limit, versions kept.
+//! `~/.ssh/config` aliases work as is), lico's one folder there (saves, games, ROMs, emulators;
+//! D072), the local folder for games fetched from it, time limit, versions kept.
 //! Must not do I/O.
 
 use serde::{Deserialize, Serialize};
 
 use super::Section;
 
-/// Saves folder on the NAS when none is set (relative = inside the SSH user's home).
-pub const DEFAULT_SAVES_PATH: &str = "lico/saves";
+/// lico's folder on the NAS when none is set (relative = where the NAS user lands).
+pub const DEFAULT_NAS_PATH: &str = "lico";
 
 /// `[nas]`: remote backup target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,12 +27,15 @@ pub struct Nas {
     /// Private key file; absent = SSH's default keys or `~/.ssh/config`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ssh_key: Option<String>,
-    /// Folder of save versions on the NAS (relative = inside the SSH user's home; empty =
-    /// `DEFAULT_SAVES_PATH`). `remote_path` is its former name.
-    #[serde(alias = "remote_path")]
-    pub saves_path: String,
-    /// Shared folder for store-less games, ROMs and emulators (empty = those features are off).
-    pub library_path: String,
+    /// lico's folder on the NAS (relative = where the NAS user lands; empty =
+    /// `DEFAULT_NAS_PATH`).
+    pub path: String,
+    /// Former saves folder (0.9), read by `folder` until the settings are saved again.
+    #[serde(alias = "remote_path", skip_serializing)]
+    pub saves_path: Option<String>,
+    /// Former folder of games, ROMs and emulators (0.9), same.
+    #[serde(skip_serializing)]
+    pub library_path: Option<String>,
     /// Folder of this PC where store-less games are put (from GOG's installers or the NAS).
     pub games_dir: String,
     /// Seconds without any answer before a connection or transfer is given up.
@@ -51,8 +53,9 @@ impl Default for Nas {
             port: None,
             user: None,
             ssh_key: None,
-            saves_path: DEFAULT_SAVES_PATH.into(),
-            library_path: String::new(),
+            path: DEFAULT_NAS_PATH.into(),
+            saves_path: None,
+            library_path: None,
             games_dir: "~/Games".into(),
             timeout_secs: 15,
             keep_versions: 30,
@@ -61,17 +64,24 @@ impl Default for Nas {
 }
 
 impl Nas {
-    /// Saves folder to use (the default when left empty).
-    pub fn saves_dir(&self) -> &str {
-        match self.saves_path.trim() {
-            "" => DEFAULT_SAVES_PATH,
-            path => path,
+    /// lico's folder on the NAS. A config of 0.9 had two: the one of games and ROMs is kept
+    /// (saves can be sent again, those may exist only there), else the parent of `saves`.
+    pub fn folder(&self) -> &str {
+        let path = self.path.trim();
+        if !path.is_empty() && path != DEFAULT_NAS_PATH {
+            return path;
         }
-    }
-
-    /// Shared library folder, `None` when not set.
-    pub fn library_dir(&self) -> Option<&str> {
-        Some(self.library_path.trim()).filter(|p| !p.is_empty())
+        if let Some(library) = Self::text(&self.library_path) {
+            return library;
+        }
+        match Self::text(&self.saves_path) {
+            Some(saves) => match saves.trim_end_matches('/').strip_suffix("/saves") {
+                Some("") => "/",
+                Some(parent) => parent,
+                None => saves,
+            },
+            None => DEFAULT_NAS_PATH,
+        }
     }
 
     /// An optional text setting, `None` when absent or blank.
@@ -126,22 +136,23 @@ mod tests {
     }
 
     #[test]
-    fn empty_folders_fall_back() {
-        let mut nas = Nas {
-            saves_path: " ".into(),
-            ..Nas::default()
-        };
-        assert_eq!(nas.saves_dir(), DEFAULT_SAVES_PATH);
-        assert_eq!(nas.library_dir(), None);
-        nas.library_path = "/volume1/jeux".into();
-        assert_eq!(nas.library_dir(), Some("/volume1/jeux"));
+    fn folder_falls_back_and_reads_the_former_settings() {
+        let folder = |text: &str| toml::from_str::<Nas>(text).unwrap().folder().to_owned();
+        assert_eq!(folder(""), "lico");
+        assert_eq!(folder("path = \" \""), "lico");
+        assert_eq!(folder("path = \"/lico\""), "/lico");
+        assert_eq!(
+            folder("saves_path = \"lico/saves\"\nlibrary_path = \"\""),
+            "lico"
+        );
+        assert_eq!(folder("saves_path = \"/volume1/x/saves/\""), "/volume1/x");
+        assert_eq!(folder("saves_path = \"/saves\""), "/");
+        assert_eq!(folder("remote_path = \"backup\""), "backup");
+        assert_eq!(
+            folder("saves_path = \"lico/saves\"\nlibrary_path = \"/volume1/games\""),
+            "/volume1/games"
+        );
+        assert_eq!(folder("path = \"/a\"\nsaves_path = \"/b/saves\""), "/a");
         assert_eq!(Nas::text(&Some("  ".into())), None);
-    }
-
-    #[test]
-    fn former_remote_path_name_is_read() {
-        let nas: Nas = toml::from_str("remote_path = \"backup\"\nport = 22\n").unwrap();
-        assert_eq!(nas.saves_path, "backup");
-        assert_eq!(nas.port, Some(22));
     }
 }

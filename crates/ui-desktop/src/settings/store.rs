@@ -29,8 +29,8 @@ pub struct NasSettings {
     pub port: Option<u16>,
     pub user: Option<String>,
     pub ssh_key: Option<String>,
-    pub saves_path: String,
-    pub library_path: String,
+    /// lico's folder on the NAS.
+    pub path: String,
     pub games_dir: String,
 }
 

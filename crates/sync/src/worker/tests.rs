@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use lico_core::model::{Game, SaveLocation, SaveOrigin, SourceId, SyncState};
 use lico_core::services::GameRepository;
-use lico_core::testing::{FixedClock, MemoryRepos, StaticSaveLocator};
+use lico_core::testing::{FixedClock, MemoryProfiles, MemoryRepos, StaticSaveLocator};
 use saves::{SaveService, Versioner};
 
 use super::*;
@@ -45,7 +45,18 @@ fn setup(tmp: &Path, repos: &Arc<MemoryRepos>) -> NasSetup {
             root: "saves".into(),
             keep: 5,
         },
-        library: None,
+        library: LibrarySync {
+            remote: Arc::new(FolderRemote {
+                base: tmp.join("nas"),
+            }),
+            root: "".into(),
+            games: repos.clone(),
+            profiles: Arc::new(MemoryProfiles::default()),
+            profiles_dir: tmp.join("profiles"),
+            games_dir: tmp.join("games"),
+            scratch: tmp.join("cache"),
+            home: None,
+        },
     }
 }
 
@@ -108,10 +119,15 @@ fn a_finished_game_is_sent_and_reported() {
     }));
     worker.request(NasJob::Items);
     let events = until_idle(&rx);
-    assert!(matches!(
-        &events[1],
-        NasEvent::Items(Err(e)) if e.problem == RemoteProblem::NotConfigured
-    ));
+    assert!(matches!(&events[1], NasEvent::Items(Ok(_))));
+
+    // Another folder on the NAS: everything is sent again.
+    setup(tmp.path(), &repos).saves.resend_all();
+    worker.request(NasJob::SyncWaiting);
+    assert!(until_idle(&rx).contains(&NasEvent::Synced {
+        sent: 1,
+        waiting: 0
+    }));
 }
 
 #[test]

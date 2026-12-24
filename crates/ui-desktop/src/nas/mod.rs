@@ -71,7 +71,9 @@ impl NasSection {
         let weak = ui.as_weak();
         page.on_shown(action(this, ui, Self::shown));
         page.on_save(action(this, ui, |s, ui| {
-            s.save(ui);
+            if s.save(ui) {
+                s.start_using(ui);
+            }
         }));
         page.on_test(action(this, ui, Self::test));
         page.on_forget_password(action(this, ui, Self::forget_password));
@@ -123,13 +125,12 @@ impl NasSection {
         page.set_ssh_key(text(&form.ssh_key));
         page.set_password(text(""));
         page.set_has_password(self.services.settings.has_nas_password());
-        page.set_saves_path(text(&form.saves_path));
-        page.set_library_path(text(&form.library_path));
+        page.set_path(text(&form.path));
         page.set_games_dir(text(&form.games_dir));
         page.set_form_status(0);
-        page.set_has_library(!form.library_path.trim().is_empty());
         self.show_states(ui);
-        if form.enabled && page.get_has_library() && page.get_items_status() == 0 {
+        page.set_ready(form.enabled);
+        if form.enabled && page.get_items_status() == 0 {
             self.refresh_items(ui);
         }
     }
@@ -142,8 +143,7 @@ impl NasSection {
             port: page.get_port().into(),
             user: page.get_user().into(),
             ssh_key: page.get_ssh_key().into(),
-            saves_path: page.get_saves_path().into(),
-            library_path: page.get_library_path().into(),
+            path: page.get_path().into(),
             games_dir: page.get_games_dir().into(),
         }
     }
@@ -177,13 +177,9 @@ impl NasSection {
                 page.set_has_password(store.has_nas_password());
                 tracing::info!(enabled = settings.enabled, "NAS settings saved");
                 page.set_form_status(1);
-                let library = !settings.library_path.is_empty();
-                page.set_has_library(library);
+                page.set_ready(settings.enabled);
                 page.set_items_status(0);
                 self.items.clear();
-                if settings.enabled && library {
-                    self.refresh_items(ui);
-                }
                 true
             }
             Err(err) => {
@@ -191,6 +187,15 @@ impl NasSection {
                 page.set_form_status(4);
                 false
             }
+        }
+    }
+
+    /// After a change of settings: sends the saves waiting (all of them in a new folder) and
+    /// reads what the NAS holds.
+    fn start_using(&mut self, ui: &DesktopWindow) {
+        if ui.global::<NasPage>().get_ready() {
+            self.request(ui, NasJob::SyncWaiting, 1);
+            self.refresh_items(ui);
         }
     }
 
@@ -304,7 +309,10 @@ impl NasSection {
         match event {
             NasEvent::Busy(busy) => page.set_busy(busy),
             NasEvent::State(_) => self.show_states(ui),
-            NasEvent::Checked(Ok(())) => page.set_test_status(2),
+            NasEvent::Checked(Ok(())) => {
+                page.set_test_status(2);
+                self.start_using(ui);
+            }
             NasEvent::Checked(Err(err)) => {
                 let (code, detail) = fail(&err);
                 page.set_test_problem(code);

@@ -8,9 +8,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use lico_core::services::{NasControl, NasJob, RemoteStorage, SaveManager, SystemClock};
-use storage::Secrets;
 use storage::config::Nas;
 use storage::secrets::NAS_PASSWORD;
+use storage::{Database, Secrets};
 use sync::{
     FolderRemote, LibrarySync, NasSetup, NasWorker, RsyncRemote, RsyncSettings, SaveSync,
     SystemRunner,
@@ -18,6 +18,9 @@ use sync::{
 
 use crate::askpass;
 use crate::startup::Startup;
+
+/// Internal setting: the NAS and folder the save states are about.
+const TARGET: &str = "nas_target";
 
 /// The remote storage of `[nas]`, with the stored password if any; `None` for an unknown backend.
 /// `exe`: the lico program, asked by ssh for the password.
@@ -59,6 +62,19 @@ fn remote(
     }
 }
 
+/// Has every save sent again when lico's folder is not the one of last time (other folder or NAS).
+fn follow_target(database: &Database, cfg: &Nas, saves: &SaveSync) {
+    let target = format!("{}:{}", cfg.host.trim(), cfg.folder());
+    match database.setting(TARGET) {
+        Ok(Some(known)) if known == target => return,
+        Ok(_) => saves.resend_all(),
+        Err(err) => tracing::warn!(%err, "cannot read the last NAS folder"),
+    }
+    if let Err(err) = database.set_setting(TARGET, &target) {
+        tracing::warn!(%err, "cannot remember the NAS folder");
+    }
+}
+
 /// Starts the NAS thread (not in demo) and queues the saves still waiting to be sent.
 pub fn start(startup: &Startup, saves: Arc<dyn SaveManager>) -> Option<Arc<NasWorker>> {
     if startup.demo {
@@ -82,28 +98,28 @@ pub fn start(startup: &Startup, saves: Arc<dyn SaveManager>) -> Option<Arc<NasWo
         }
         let remote = remote(&cfg, home.as_deref(), &secrets, exe.as_deref())?;
         let expand = |p: &str| lico_core::model::text::expand_home(p, home.as_deref());
-        let library = cfg.library_dir().map(|root| LibrarySync {
+        let root = PathBuf::from(cfg.folder());
+        let library = LibrarySync {
             remote: remote.clone(),
-            root: PathBuf::from(root),
+            root: root.clone(),
             games: database.clone(),
             profiles: profiles.clone(),
             profiles_dir: profiles_dir.clone(),
             games_dir: expand(&cfg.games_dir),
             scratch: scratch.clone(),
             home: home.clone(),
-        });
-        Some(NasSetup {
-            saves: SaveSync {
-                remote,
-                saves: saves.clone(),
-                games: database.clone(),
-                states: database.clone(),
-                clock: Arc::new(SystemClock),
-                root: PathBuf::from(cfg.saves_dir()),
-                keep: usize::try_from(cfg.keep_versions).unwrap_or(30),
-            },
-            library,
-        })
+        };
+        let saves = SaveSync {
+            remote,
+            saves: saves.clone(),
+            games: database.clone(),
+            states: database.clone(),
+            clock: Arc::new(SystemClock),
+            root: root.join("saves"),
+            keep: usize::try_from(cfg.keep_versions).unwrap_or(30),
+        };
+        follow_target(&database, &cfg, &saves);
+        Some(NasSetup { saves, library })
     };
     match NasWorker::start(Box::new(build)) {
         Ok(worker) => {

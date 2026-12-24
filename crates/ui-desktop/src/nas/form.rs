@@ -15,8 +15,7 @@ pub struct NasForm {
     pub port: String,
     pub user: String,
     pub ssh_key: String,
-    pub saves_path: String,
-    pub library_path: String,
+    pub path: String,
     pub games_dir: String,
 }
 
@@ -39,8 +38,7 @@ impl NasForm {
             port: s.port.map(|p| p.to_string()).unwrap_or_default(),
             user: s.user.clone().unwrap_or_default(),
             ssh_key: s.ssh_key.clone().unwrap_or_default(),
-            saves_path: s.saves_path.clone(),
-            library_path: s.library_path.clone(),
+            path: s.path.clone(),
             games_dir: s.games_dir.clone(),
         }
     }
@@ -65,8 +63,7 @@ impl NasForm {
             port,
             user: optional(&self.user),
             ssh_key: optional(&self.ssh_key),
-            saves_path: self.saves_path.trim().to_owned(),
-            library_path: self.library_path.trim().to_owned(),
+            path: self.path.trim().to_owned(),
             games_dir: self.games_dir.trim().to_owned(),
         })
     }
@@ -161,8 +158,7 @@ mod tests {
             port: Some(6032),
             user: Some("adam".into()),
             ssh_key: None,
-            saves_path: "lico/saves".into(),
-            library_path: "/volume1/jeux".into(),
+            path: "/lico".into(),
             games_dir: "~/Games".into(),
         };
         let mut form = NasForm::from_settings(&settings);

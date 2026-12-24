@@ -73,6 +73,15 @@ impl SaveSync {
         state
     }
 
+    /// Everything is to be sent again: lico's folder on the NAS is another one.
+    pub fn resend_all(&self) {
+        for mut state in self.states.sync_states().unwrap_or_default() {
+            state.state = SyncState::Pending;
+            state.detail.clear();
+            self.store(&state);
+        }
+    }
+
     /// Sends the game's versions and updates its state (NAS off = pending, error = failed).
     pub fn sync_game(&self, game: &Game) -> GameSync {
         let mut state = self.state(&game.id);

@@ -19,3 +19,8 @@ User choices: one PC (the NAS is a backup and a store, no multi-PC merge), saves
 - One password try, and usual keys not offered first: NAS block an address after a few refusals. A key chosen in the form is tried before the password.
 - rsync's `Permission denied (13)` (a folder's rights) is no longer reported as a refused login.
 - Form: each folder label says "on the NAS" or "on this PC", with a help text always visible (placeholders are hidden once a field is filled).
+
+## D072 — One lico folder on the NAS (2026-12-24, user request)
+- `[nas] path` (default `lico`) replaces `saves_path` and `library_path` of 0.9: a dedicated NAS account can be limited to that folder, and there is one thing to set. Layout: `saves/`, `games/`, `roms/<console>/`, `emulators/{apps,bios,profiles}/`.
+- Former settings are still read (`Nas::folder`): the library folder wins over the parent of `saves`, because saves can be sent again from the PC and games may exist only on the NAS.
+- Changing the folder or the NAS (internal setting `nas_target`) marks every save as waiting, so all are sent to the new place. Nothing is moved nor deleted in the old one: it may be on another NAS, and lico never removes what it did not replace.

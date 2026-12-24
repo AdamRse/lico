@@ -94,8 +94,7 @@ impl SettingsStore for ConfigSettings {
             port: nas.port,
             user: config::Nas::text(&nas.user).map(str::to_owned),
             ssh_key: config::Nas::text(&nas.ssh_key).map(str::to_owned),
-            saves_path: nas.saves_dir().to_owned(),
-            library_path: nas.library_path.clone(),
+            path: nas.folder().to_owned(),
             games_dir: nas.games_dir.clone(),
         }
     }
@@ -114,10 +113,11 @@ impl SettingsStore for ConfigSettings {
                 ("port", port),
                 ("user", text(&s.user)),
                 ("ssh_key", text(&s.ssh_key)),
-                // Former name of `saves_path`: both at once would be refused.
+                ("path", EditValue::Str(s.path.clone())),
+                // Former settings, now read as `path`.
                 ("remote_path", EditValue::Unset),
-                ("saves_path", EditValue::Str(s.saves_path.clone())),
-                ("library_path", EditValue::Str(s.library_path.clone())),
+                ("saves_path", EditValue::Unset),
+                ("library_path", EditValue::Unset),
                 ("games_dir", EditValue::Str(s.games_dir.clone())),
             ],
         )
@@ -281,15 +281,14 @@ mod tests {
             "[nas]\nenabled = false\nport = 22\nremote_path = \"\"\n",
         )
         .unwrap();
-        assert_eq!(store.nas().saves_path, "lico/saves");
+        assert_eq!(store.nas().path, "lico");
         let wanted = NasSettings {
             enabled: true,
             host: "nas_famille".into(),
             port: None,
             user: None,
             ssh_key: Some("~/.ssh/key".into()),
-            saves_path: "backup/lico".into(),
-            library_path: "/volume1/jeux".into(),
+            path: "backup/lico".into(),
             games_dir: "~/Games".into(),
         };
         store.set_nas(&wanted).unwrap();

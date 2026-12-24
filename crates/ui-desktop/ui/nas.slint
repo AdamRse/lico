@@ -34,8 +34,7 @@ export global NasPage {
     in-out property <string> password;
     in property <bool> has-password;
     in-out property <string> ssh-key;
-    in-out property <string> saves-path;
-    in-out property <string> library-path;
+    in-out property <string> path;
     in-out property <string> games-dir;
     // 0 nothing, 1 saved, 2 host missing, 3 bad port, 4 save failed (detail), 5 no file dialog.
     in property <int> form-status;
@@ -58,8 +57,8 @@ export global NasPage {
     in property <int> saves-waiting;
     in property <int> saves-problem;
     in property <string> saves-detail;
-    // Shared folder.
-    in property <bool> has-library;
+    // Games, ROMs and emulators; `ready`: the NAS is in use.
+    in property <bool> ready;
     in property <[NasItemRow]> items;
     // 0 not loaded, 1 loading, 2 loaded, 3 failed (`items-problem`, detail).
     in property <int> items-status;
@@ -172,14 +171,9 @@ component ConnectionPanel inherits Panel {
         ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.browse-key(); } }
     }
     HintedRow {
-        label: @tr("Saves folder on the NAS");
-        hint: @tr("lico copies your saves there. Without / at the start, it is inside the personal folder of the NAS user.");
-        TextField { text <=> NasPage.saves-path; placeholder: "lico/saves"; }
-    }
-    HintedRow {
-        label: @tr("Games folder on the NAS");
-        hint: @tr("For the store-less games, ROMs and emulators you choose to copy. Empty: not used.");
-        TextField { text <=> NasPage.library-path; placeholder: @tr("E.g. /volume1/games"); }
+        label: @tr("lico's folder on the NAS");
+        hint: @tr("Saves, games, ROMs and emulators all go there. If you change it, the saves are sent again to the new folder; nothing is moved nor deleted in the old one.");
+        TextField { text <=> NasPage.path; placeholder: "lico"; }
     }
     HintedRow {
         label: @tr("Games folder on this PC");
@@ -335,11 +329,11 @@ component LibraryPanel inherits Panel {
         wrap: word-wrap;
         text: @tr("Copied only when you ask. Nothing is ever deleted on the other side: a copy adds new files and replaces changed ones.");
     }
-    if !NasPage.has-library: BodyText {
+    if !NasPage.ready: BodyText {
         wrap: word-wrap;
-        text: @tr("Fill in the games folder on the NAS above (and save) to use this.");
+        text: @tr("Fill in the connection above (and save) to use this.");
     }
-    if NasPage.has-library: HorizontalLayout {
+    if NasPage.ready: HorizontalLayout {
         alignment: start;
         ActionButton {
             text: @tr("Refresh the list");
@@ -348,12 +342,12 @@ component LibraryPanel inherits Panel {
             clicked => { NasPage.refresh-items(); }
         }
     }
-    if NasPage.has-library && NasPage.items-status == 1: Status { text: @tr("Reading the NAS…"); }
-    if NasPage.has-library && NasPage.items-status == 3: Status {
+    if NasPage.ready && NasPage.items-status == 1: Status { text: @tr("Reading the NAS…"); }
+    if NasPage.ready && NasPage.items-status == 3: Status {
         bad: true;
         text: NasTexts.problem(NasPage.items-problem, NasPage.items-detail);
     }
-    if NasPage.has-library && NasPage.items-status == 2: VerticalLayout {
+    if NasPage.ready && NasPage.items-status == 2: VerticalLayout {
         spacing: Theme.space-3;
         for item[i] in NasPage.items: VerticalLayout {
             spacing: Theme.space-1;

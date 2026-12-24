@@ -17,8 +17,7 @@ use crate::{LibrarySync, SaveSync};
 /// NAS services for one job.
 pub struct NasSetup {
     pub saves: SaveSync,
-    /// `None` when no shared folder is set.
-    pub library: Option<LibrarySync>,
+    pub library: LibrarySync,
 }
 
 /// Builds the NAS services from the current settings; `None` = NAS off.
@@ -131,28 +130,21 @@ fn do_job(setup: &NasSetup, job: NasJob, send: &dyn Fn(NasEvent)) {
             game(saves, &id).and_then(|g| saves.fetch(&g)),
         )),
         NasJob::FetchAll => send(NasEvent::Fetched(saves.fetch_all())),
-        NasJob::Items => send(NasEvent::Items(match &setup.library {
-            Some(library) => library.items(),
-            None => Err(not_configured("no shared folder")),
-        })),
+        NasJob::Items => send(NasEvent::Items(setup.library.items())),
         NasJob::Transfer {
             item,
             direction,
             dry_run,
         } => {
-            let result = match &setup.library {
-                Some(library) => {
-                    let mut last = None;
-                    library.transfer(&item, direction, TransferOptions { dry_run }, &mut |p| {
-                        // One event per percent is plenty for a progress bar.
-                        if last != Some(p.percent) {
-                            last = Some(p.percent);
-                            send(NasEvent::Progress(p));
-                        }
-                    })
+            let mut last = None;
+            let options = TransferOptions { dry_run };
+            let result = setup.library.transfer(&item, direction, options, &mut |p| {
+                // One event per percent is plenty for a progress bar.
+                if last != Some(p.percent) {
+                    last = Some(p.percent);
+                    send(NasEvent::Progress(p));
                 }
-                None => Err(not_configured("no shared folder")),
-            };
+            });
             send(NasEvent::Transferred {
                 item,
                 direction,
