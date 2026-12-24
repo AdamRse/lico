@@ -13,7 +13,7 @@ use lico_core::model::{
     Game, GameArt, GameId, Installed, RunnerKind, SaveLocation, SaveVersion, SnapshotKind, SourceId,
 };
 use lico_core::services::{NasEvent, NasJob, ProtonView, set_label};
-use lico_core::testing::{FakeGog, FakeProton, MemoryProfiles, MemoryRepos, StaticScanner};
+use lico_core::testing::{FakeInstall, FakeProton, MemoryProfiles, MemoryRepos, StaticScanner};
 use slint::Model;
 
 use super::*;
@@ -23,8 +23,8 @@ use crate::generated::{
 };
 use crate::settings::fake::Settings;
 
-#[path = "shell_gog_tests.rs"]
-mod gog;
+#[path = "shell_install_tests.rs"]
+mod install;
 
 struct NoDialog;
 
@@ -98,7 +98,7 @@ struct Desktop {
     settings: Rc<Settings>,
     nas: Arc<Nas>,
     proton: Arc<FakeProton>,
-    gog: Arc<FakeGog>,
+    installer: Arc<FakeInstall>,
     console: Arc<AtomicBool>,
     /// How many times the library was said to have changed.
     lookups: Arc<AtomicUsize>,
@@ -125,7 +125,7 @@ fn desktop() -> Desktop {
     let settings = Rc::new(Settings::default());
     let nas = Arc::new(Nas::default());
     let proton = Arc::new(FakeProton::recommending_11_19());
-    let gog = Arc::new(FakeGog::default());
+    let installer = Arc::new(FakeInstall::default());
     let lookups = Arc::new(AtomicUsize::new(0));
     let services = DesktopServices {
         games: repos.clone(),
@@ -160,7 +160,7 @@ fn desktop() -> Desktop {
         nas_states: repos.clone(),
         setup: Arc::new(NoScreens),
         proton: Some(proton.clone()),
-        gog: Some(gog.clone()),
+        installer: Some(installer.clone()),
     };
     let dedicated = Rc::new(Cell::new(DedicatedState::Usable));
     let options = DesktopOptions {
@@ -179,7 +179,7 @@ fn desktop() -> Desktop {
         settings,
         nas,
         proton,
-        gog,
+        installer,
         console,
         lookups,
         dedicated,

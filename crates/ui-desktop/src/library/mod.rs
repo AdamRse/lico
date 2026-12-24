@@ -2,7 +2,7 @@
 //! see `sheet`), "Refresh" (rescan of the stores, also used by other sections) and the
 //! store-less game editor (fields <-> `NativeForm`, rules in `native_form`).
 
-mod gog;
+mod install;
 mod native_form;
 mod sheet;
 mod sheet_art;
@@ -20,7 +20,7 @@ use slint::{ComponentHandle, SharedString};
 use crate::bind::{action, model, with_arg};
 use crate::generated::{DesktopWindow, GameRow, LibraryPage};
 use crate::picker::{FilePicker, pick_path, start_dir};
-pub use gog::GogPanel;
+pub use install::InstallPanel;
 use native_form::{FormError, NativeForm, RunnerChoice, runner_choices};
 pub use sheet::Sheet;
 pub use sheet_art::{ArtPreview, SheetArt};

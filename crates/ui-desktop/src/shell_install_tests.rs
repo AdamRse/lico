@@ -1,14 +1,14 @@
 //! Wiring test of the "Install a GOG game" panel, in the window built by `shell_tests`.
 
-use lico_core::services::GogState;
+use lico_core::services::InstallState;
 
 use super::*;
-use crate::generated::GogPage;
+use crate::generated::InstallPage;
 
 #[test]
 fn installs_a_gog_game_and_shows_it() {
     let d = desktop();
-    let page = d.ui.global::<GogPage>();
+    let page = d.ui.global::<InstallPage>();
     page.set_folder("/elsewhere".into());
     page.invoke_look();
     assert_eq!(
@@ -25,18 +25,18 @@ fn installs_a_gog_game_and_shows_it() {
     page.invoke_install();
     assert_eq!(page.get_stage(), 1);
     {
-        let requests = d.gog.requests.lock().unwrap();
+        let requests = d.installer.requests.lock().unwrap();
         assert_eq!(requests[0].title, "My quest");
         assert!(requests[0].addons.is_empty(), "unticked");
         assert_eq!(requests[0].runner.name, "Proton");
     }
     page.invoke_cancel();
-    assert!(*d.gog.cancelled.lock().unwrap());
+    assert!(*d.installer.cancelled.lock().unwrap());
 
     d.repos
         .upsert_game(&Game::new(SourceId::NATIVE, "quest", "My quest"))
         .unwrap();
-    *d.gog.state.lock().unwrap() = GogState::Done {
+    *d.installer.state.lock().unwrap() = InstallState::Done {
         title: "My quest".into(),
         failed: vec!["Quest: One".into()],
     };

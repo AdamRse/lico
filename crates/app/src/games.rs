@@ -10,12 +10,13 @@ use std::time::Duration;
 
 use anyhow::Result;
 use launchers::builds::BuildChoice;
-use launchers::gog::GogParts;
 use launchers::heroic::{self, Store};
+use launchers::install::InstallerParts;
 use launchers::steam::{self, ProcFs};
 use launchers::{
-    EmulatorLauncher, EmulatorScanner, GameSupervisor, GogInstaller, HeroicLauncher, HeroicScanner,
-    NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, proton, runners,
+    EmulatorLauncher, EmulatorScanner, GameInstaller, GameSupervisor, HeroicLauncher,
+    HeroicScanner, NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, proton,
+    runners,
 };
 use lico_core::model::{DetectedRunner, SourceId};
 use lico_core::services::{
@@ -103,7 +104,7 @@ fn prefixes_dir(startup: &Startup) -> PathBuf {
 }
 
 /// The installer of GOG games; `None` in demo.
-pub fn gog_installer(startup: &Startup) -> Option<Arc<GogInstaller>> {
+pub fn game_installer(startup: &Startup) -> Option<Arc<GameInstaller>> {
     if startup.demo {
         return None;
     }
@@ -112,7 +113,7 @@ pub fn gog_installer(startup: &Startup) -> Option<Arc<GogInstaller>> {
         let config = storage::config::load_or_init(&paths.config_file()).config;
         paths.expand(&config.nas.games_dir)
     };
-    Some(Arc::new(GogInstaller::new(GogParts {
+    Some(Arc::new(GameInstaller::new(InstallerParts {
         runner: Arc::new(SystemRunner {
             output: Some(startup.paths.cache.join("last-install.log")),
             scopes: detect_scopes(),

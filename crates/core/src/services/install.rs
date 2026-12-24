@@ -1,6 +1,6 @@
-//! `GogInstall`: installs Windows games from the offline installers downloaded on gog.com,
-//! without Heroic: what a folder holds (`GogPackage`), what the user wants (`GogRequest`) and how
-//! the installation goes (`GogState`). Implemented in `launchers::gog`.
+//! `GameInstall`: installs Windows games from the offline installers downloaded on gog.com,
+//! without Heroic: what a folder holds (`Package`), what the user wants (`InstallRequest`) and how
+//! the installation goes (`InstallState`). Implemented in `launchers::install`.
 
 use std::path::{Path, PathBuf};
 
@@ -8,28 +8,28 @@ use crate::model::DetectedRunner;
 
 /// An add-on (DLC) found next to its game.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GogAddon {
+pub struct Addon {
     pub title: String,
     pub installer: PathBuf,
 }
 
 /// A game found in a folder of downloads.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GogPackage {
+pub struct Package {
     pub title: String,
     pub installer: PathBuf,
-    pub addons: Vec<GogAddon>,
+    pub addons: Vec<Addon>,
     /// Where lico would install it.
     pub dir: PathBuf,
 }
 
 /// An installation asked by the user.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GogRequest {
+pub struct InstallRequest {
     pub title: String,
     pub installer: PathBuf,
     /// Add-ons to install after the game, in order.
-    pub addons: Vec<GogAddon>,
+    pub addons: Vec<Addon>,
     pub dir: PathBuf,
     /// Wine or Proton build running the installer, then the game. A game already installed in
     /// `dir` keeps its own.
@@ -38,7 +38,7 @@ pub struct GogRequest {
 
 /// Why a game cannot be installed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GogProblem {
+pub enum InstallProblem {
     /// The folder of downloads cannot be read.
     Unreadable(String),
     /// No GOG installer in the folder.
@@ -63,7 +63,7 @@ pub enum GogProblem {
 
 /// Where the installation is.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum GogState {
+pub enum InstallState {
     #[default]
     Idle,
     Running {
@@ -79,19 +79,19 @@ pub enum GogState {
         title: String,
         failed: Vec<String>,
     },
-    Failed(GogProblem),
+    Failed(InstallProblem),
     Cancelled,
 }
 
 /// Installs GOG games, one at a time.
-pub trait GogInstall: Send + Sync {
+pub trait GameInstall: Send + Sync {
     /// Games whose installer is in `folder`. Reads a few small parts of files only.
-    fn find(&self, folder: &Path) -> Result<Vec<GogPackage>, GogProblem>;
+    fn find(&self, folder: &Path) -> Result<Vec<Package>, InstallProblem>;
     /// Starts an installation in the background; ignored while another one runs.
-    fn start(&self, request: GogRequest);
+    fn start(&self, request: InstallRequest);
     /// Stops the installation and removes what it wrote (a game being updated is kept).
     fn cancel(&self);
-    fn state(&self) -> GogState;
+    fn state(&self) -> InstallState;
     /// Calls `listener` (from any thread) when `state` changed.
     fn listen(&self, listener: Box<dyn Fn() + Send + Sync>);
 }

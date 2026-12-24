@@ -12,9 +12,9 @@ use std::time::Duration;
 use lico_core::CoreError;
 use lico_core::model::native::{attr, join_args};
 use lico_core::model::{Game, GameId, NativeGame, RunnerKind, SourceId, text};
-use lico_core::services::{ExitStatus, GogAddon, GogProblem, GogRequest, GogState};
+use lico_core::services::{Addon, ExitStatus, InstallProblem, InstallRequest, InstallState};
 
-use super::GogParts;
+use super::InstallerParts;
 use super::files::{FORBIDDEN, check_parts};
 use super::info::{self, Installed};
 use super::watch::{LogReader, Meter};
@@ -48,11 +48,11 @@ pub enum Signal {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Stop {
     Cancelled,
-    Problem(GogProblem),
+    Problem(InstallProblem),
 }
 
-impl From<GogProblem> for Stop {
-    fn from(problem: GogProblem) -> Self {
+impl From<InstallProblem> for Stop {
+    fn from(problem: InstallProblem) -> Self {
         Self::Problem(problem)
     }
 }
@@ -60,16 +60,16 @@ impl From<GogProblem> for Stop {
 impl From<CoreError> for Stop {
     fn from(err: CoreError) -> Self {
         let cause = std::error::Error::source(&err).map(|s| format!(" ({s})"));
-        GogProblem::Failed(format!("{err}{}", cause.unwrap_or_default())).into()
+        InstallProblem::Failed(format!("{err}{}", cause.unwrap_or_default())).into()
     }
 }
 
 /// An installation to do.
 pub struct Job<'a> {
-    pub parts: &'a GogParts,
-    pub request: &'a GogRequest,
+    pub parts: &'a InstallerParts,
+    pub request: &'a InstallRequest,
     pub signals: (Sender<Signal>, Receiver<Signal>),
-    pub report: &'a dyn Fn(GogState),
+    pub report: &'a dyn Fn(InstallState),
 }
 
 /// Something to run, and its size.
@@ -80,8 +80,8 @@ struct Step<'a> {
 }
 
 impl Job<'_> {
-    /// Installs everything; `Ok` is `GogState::Done`.
-    pub fn run(&self) -> Result<GogState, Stop> {
+    /// Installs everything; `Ok` is `InstallState::Done`.
+    pub fn run(&self) -> Result<InstallState, Stop> {
         let dir = &self.request.dir;
         check_folder(dir)?;
         let steps = self.steps()?;
@@ -91,7 +91,7 @@ impl Job<'_> {
             .find(|g| g.installed && g.source == SourceId::NATIVE && is_in(g, dir))
             .cloned();
         if old.is_none() && !is_free(dir) {
-            return Err(GogProblem::FolderInUse.into());
+            return Err(InstallProblem::FolderInUse.into());
         }
         // The game as the launcher sees it: same runner and same prefix for the installers.
         let game = old
@@ -109,14 +109,14 @@ impl Job<'_> {
             let cleared = tree::remove(dir).and_then(|()| fs::create_dir_all(dir));
             cleared
                 .and_then(|()| fs::write(dir.join(MARKER), ""))
-                .map_err(|e| GogProblem::BadFolder(e.to_string()))?;
+                .map_err(|e| InstallProblem::BadFolder(e.to_string()))?;
         }
         tracing::info!(game = %game.id, dir = %dir.display(), update = old.is_some(), "installing");
         let result = self.install(&steps, &game, &prefix);
         let keep = old.is_some()
             || matches!(
                 result,
-                Ok(_) | Err(Stop::Problem(GogProblem::NoExecutable(_)))
+                Ok(_) | Err(Stop::Problem(InstallProblem::NoExecutable(_)))
             );
         let remove = |path: &Path| {
             if let Err(err) = tree::remove(path) {
@@ -134,11 +134,11 @@ impl Job<'_> {
         result
     }
 
-    fn steps(&self) -> Result<Vec<Step<'_>>, GogProblem> {
+    fn steps(&self) -> Result<Vec<Step<'_>>, InstallProblem> {
         let game = (self.request.title.as_str(), &self.request.installer);
         let addons = self.request.addons.iter();
         std::iter::once(game)
-            .chain(addons.map(|GogAddon { title, installer }| (title.as_str(), installer)))
+            .chain(addons.map(|Addon { title, installer }| (title.as_str(), installer)))
             .map(|(title, installer)| {
                 Ok(Step {
                     title,
@@ -167,7 +167,7 @@ impl Job<'_> {
         game
     }
 
-    fn check_room(&self, prefix: &Path, bytes: u64) -> Result<(), GogProblem> {
+    fn check_room(&self, prefix: &Path, bytes: u64) -> Result<(), InstallProblem> {
         let dir = &self.request.dir;
         let (installed, temporary) = (bytes / 10 * ROOM.0, bytes / 10 * ROOM.1);
         let needs = if disk(dir) == disk(prefix) {
@@ -177,7 +177,7 @@ impl Job<'_> {
         };
         for (path, need) in needs {
             match tree::free_space(path) {
-                Ok(free) if free < need => return Err(GogProblem::NoSpace(need, free)),
+                Ok(free) if free < need => return Err(InstallProblem::NoSpace(need, free)),
                 Ok(_) => {}
                 Err(err) => tracing::warn!(%err, "free space unknown"),
             }
@@ -185,7 +185,7 @@ impl Job<'_> {
         Ok(())
     }
 
-    fn install(&self, steps: &[Step], game: &Game, prefix: &Path) -> Result<GogState, Stop> {
+    fn install(&self, steps: &[Step], game: &Game, prefix: &Path) -> Result<InstallState, Stop> {
         let total: u64 = steps.iter().map(|s| s.bytes).sum();
         let mut before = 0;
         let mut failed = Vec::new();
@@ -193,7 +193,7 @@ impl Job<'_> {
         for (i, step) in steps.iter().enumerate() {
             let progress = |fraction: f64| {
                 let done = before as f64 + step.bytes as f64 * fraction;
-                (self.report)(GogState::Running {
+                (self.report)(InstallState::Running {
                     title: step.title.to_owned(),
                     step: i + 1,
                     steps: steps.len(),
@@ -213,7 +213,7 @@ impl Job<'_> {
             if i == 0 {
                 found = info::installed(&self.request.dir);
                 if found == Installed::AddonOnly {
-                    return Err(GogProblem::AddonOnly.into());
+                    return Err(InstallProblem::AddonOnly.into());
                 }
             }
         }
@@ -227,7 +227,7 @@ impl Job<'_> {
             return Err(Stop::Cancelled);
         }
         let title = self.add_to_library(game, found)?;
-        Ok(GogState::Done { title, failed })
+        Ok(InstallState::Done { title, failed })
     }
 
     /// Runs one installer to its end.
@@ -240,7 +240,7 @@ impl Job<'_> {
         progress: &dyn Fn(f64),
     ) -> Result<(), Stop> {
         let dir = &self.request.dir;
-        let log = self.parts.logs.join(format!("gog-install-{number}.log"));
+        let log = self.parts.logs.join(format!("install-{number}.log"));
         for folder in [prefix, &self.parts.logs] {
             fs::create_dir_all(folder).map_err(|e| {
                 CoreError::backend(format!("cannot create {}", folder.display()), e)
@@ -277,7 +277,7 @@ impl Job<'_> {
         let control = process.control();
         let ended = self.signals.0.clone();
         std::thread::Builder::new()
-            .name("lico-gog-wait".into())
+            .name("lico-install-wait".into())
             .spawn(move || {
                 let _ = ended.send(Signal::Ended(process.wait()));
             })
@@ -292,7 +292,7 @@ impl Job<'_> {
                     progress(meter.fraction());
                     messages.update();
                     if let Some(file) = messages.wanted.take() {
-                        stop.get_or_insert(GogProblem::MissingPart(file).into());
+                        stop.get_or_insert(InstallProblem::MissingPart(file).into());
                     }
                 }
             }
@@ -310,12 +310,12 @@ impl Job<'_> {
         if !status.success() {
             messages.update();
             if messages.refused && number == 1 {
-                return Err(GogProblem::AddonOnly.into());
+                return Err(InstallProblem::AddonOnly.into());
             }
             let code = status.code.map_or("-".to_owned(), |c| c.to_string());
             let message = messages.message.unwrap_or_default();
             return Err(
-                GogProblem::Failed(format!("{message} (code {code})").trim().into()).into(),
+                InstallProblem::Failed(format!("{message} (code {code})").trim().into()).into(),
             );
         }
         Ok(())
@@ -328,11 +328,11 @@ impl Job<'_> {
         let mut game = self.parts.games.game(&game.id)?.unwrap_or(game.clone());
         let mut native = NativeGame::from_game(&game);
         let Installed::Game { id, start } = found else {
-            return Err(GogProblem::NoExecutable(dir.clone()).into());
+            return Err(InstallProblem::NoExecutable(dir.clone()).into());
         };
         // An updated game keeps the user's settings as long as they work.
         if !Path::new(&native.command).is_file() {
-            let start = start.ok_or_else(|| GogProblem::NoExecutable(dir.clone()))?;
+            let start = start.ok_or_else(|| InstallProblem::NoExecutable(dir.clone()))?;
             native.command = start.program.to_string_lossy().into_owned();
             native.args = start.args;
             native.working_dir = start.working_dir.map(|d| d.to_string_lossy().into_owned());
@@ -361,13 +361,15 @@ fn is_free(dir: &Path) -> bool {
 }
 
 /// Refuses folders the installer could not write to by their Windows name.
-fn check_folder(dir: &Path) -> Result<(), GogProblem> {
+fn check_folder(dir: &Path) -> Result<(), InstallProblem> {
     let plain = dir
         .components()
         .all(|c| matches!(c, Component::RootDir | Component::Normal(_)));
     let text = dir.to_str().unwrap_or("?");
     if !dir.is_absolute() || !plain || dir.parent().is_none() || text.contains(FORBIDDEN) {
-        return Err(GogProblem::BadFolder(dir.to_string_lossy().into_owned()));
+        return Err(InstallProblem::BadFolder(
+            dir.to_string_lossy().into_owned(),
+        ));
     }
     Ok(())
 }

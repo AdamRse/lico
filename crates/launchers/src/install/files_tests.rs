@@ -1,7 +1,7 @@
 //! Tests of the reading of a folder of downloads, with the names of real installers.
 
 use super::*;
-use crate::gog::testing::{program, slice};
+use crate::install::testing::{program, slice};
 
 const REANIMAL: [&str; 4] = [
     "setup_reanimal_2.0.1b_(96037)",
@@ -18,7 +18,7 @@ fn folder(names: &[&str]) -> tempfile::TempDir {
     dir
 }
 
-fn titles(games: &[GogPackage]) -> Vec<(&str, Vec<&str>)> {
+fn titles(games: &[Package]) -> Vec<(&str, Vec<&str>)> {
     games
         .iter()
         .map(|g| {
@@ -110,9 +110,9 @@ fn prefers_the_title_written_in_the_program() {
 fn says_when_there_is_nothing() {
     let dir = folder(&["reanimal"]);
     let games = Path::new("/g");
-    assert_eq!(find(dir.path(), games), Err(GogProblem::NoInstaller));
+    assert_eq!(find(dir.path(), games), Err(InstallProblem::NoInstaller));
     let missing = find(&dir.path().join("no"), games);
-    assert!(matches!(missing, Err(GogProblem::Unreadable(_))));
+    assert!(matches!(missing, Err(InstallProblem::Unreadable(_))));
 }
 
 #[test]
@@ -126,13 +126,13 @@ fn checks_that_the_download_is_whole() {
     fs::write(part(1), slice(100)).unwrap();
     fs::write(part(3), slice(50)).unwrap();
     let file = |n: u32| format!("setup_a_1.0_(1)-{n}.bin");
-    assert_eq!(check_parts(&exe), Err(GogProblem::MissingPart(file(2))));
+    assert_eq!(check_parts(&exe), Err(InstallProblem::MissingPart(file(2))));
     fs::write(part(2), &slice(100)[..60]).unwrap();
-    assert_eq!(check_parts(&exe), Err(GogProblem::BrokenPart(file(2))));
+    assert_eq!(check_parts(&exe), Err(InstallProblem::BrokenPart(file(2))));
     fs::write(part(2), slice(100)).unwrap();
     assert_eq!(check_parts(&exe), Ok(exe_size + 250));
 
     fs::write(&exe, "<html>").unwrap();
     let exe_name = "setup_a_1.0_(1).exe".to_owned();
-    assert_eq!(check_parts(&exe), Err(GogProblem::BrokenPart(exe_name)));
+    assert_eq!(check_parts(&exe), Err(InstallProblem::BrokenPart(exe_name)));
 }

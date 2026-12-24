@@ -14,7 +14,7 @@ struct Bench {
     tmp: tempfile::TempDir,
     setup: Arc<FakeSetup>,
     games: Arc<MemoryRepos>,
-    gog: GogInstaller,
+    installer: GameInstaller,
 }
 
 fn bench(rules: Vec<Rule>) -> Bench {
@@ -35,7 +35,7 @@ fn bench(rules: Vec<Rule>) -> Bench {
     });
     let games = Arc::new(MemoryRepos::default());
     let games_dir = root.join("games");
-    let gog = GogInstaller::new(GogParts {
+    let installer = GameInstaller::new(InstallerParts {
         runner: setup.clone(),
         games: games.clone(),
         prefixes: root.join("prefixes"),
@@ -47,15 +47,18 @@ fn bench(rules: Vec<Rule>) -> Bench {
         tmp,
         setup,
         games,
-        gog,
+        installer,
     }
 }
 
 impl Bench {
-    fn request(&self) -> GogRequest {
-        let found = self.gog.find(&self.tmp.path().join("downloads")).unwrap();
+    fn request(&self) -> InstallRequest {
+        let found = self
+            .installer
+            .find(&self.tmp.path().join("downloads"))
+            .unwrap();
         let package = found.into_iter().next().unwrap();
-        GogRequest {
+        InstallRequest {
             title: package.title,
             installer: package.installer,
             addons: package.addons,
@@ -69,18 +72,18 @@ impl Bench {
     }
 
     /// Runs `request` to its end.
-    fn install(&self, request: GogRequest) -> GogState {
-        self.gog.start(request);
-        self.wait(|s| !matches!(s, GogState::Running { .. }))
+    fn install(&self, request: InstallRequest) -> InstallState {
+        self.installer.start(request);
+        self.wait(|s| !matches!(s, InstallState::Running { .. }))
     }
 
-    fn wait(&self, wanted: impl Fn(&GogState) -> bool) -> GogState {
+    fn wait(&self, wanted: impl Fn(&InstallState) -> bool) -> InstallState {
         let end = Instant::now() + Duration::from_secs(20);
-        while !wanted(&self.gog.state()) {
-            assert!(Instant::now() < end, "stuck: {:?}", self.gog.state());
+        while !wanted(&self.installer.state()) {
+            assert!(Instant::now() < end, "stuck: {:?}", self.installer.state());
             std::thread::sleep(Duration::from_millis(5));
         }
-        self.gog.state()
+        self.installer.state()
     }
 
     fn game(&self, id: &str) -> Option<Game> {
@@ -101,9 +104,10 @@ fn installs_the_game_with_its_addons() {
     let b = bench(Vec::new());
     let heard = Arc::new(Mutex::new(0));
     let count = heard.clone();
-    b.gog.listen(Box::new(move || *count.lock().unwrap() += 1));
+    b.installer
+        .listen(Box::new(move || *count.lock().unwrap() += 1));
     let state = b.install(b.request());
-    let done = GogState::Done {
+    let done = InstallState::Done {
         title: "Quest".into(),
         failed: Vec::new(),
     };
@@ -138,7 +142,7 @@ fn installs_the_game_with_its_addons() {
 fn a_failed_addon_does_not_lose_the_game() {
     let b = bench(vec![("dlc_one", Behaviour::Fails(2))]);
     let state = b.install(b.request());
-    let done = GogState::Done {
+    let done = InstallState::Done {
         title: "Quest".into(),
         failed: vec!["Quest: One".into()],
     };
@@ -150,37 +154,37 @@ fn a_failed_addon_does_not_lose_the_game() {
 #[test]
 fn a_failure_leaves_nothing() {
     let b = bench(vec![("quest_1.0", Behaviour::Fails(4))]);
-    let problem = GogProblem::Failed("Disk error. (code 4)".into());
-    assert_eq!(b.install(b.request()), GogState::Failed(problem));
+    let problem = InstallProblem::Failed("Disk error. (code 4)".into());
+    assert_eq!(b.install(b.request()), InstallState::Failed(problem));
     b.assert_clean();
 }
 
 #[test]
 fn an_installer_waiting_for_a_file_is_stopped() {
     let b = bench(vec![("quest_1.0", Behaviour::Asks("setup_quest-4.bin"))]);
-    let problem = GogProblem::MissingPart("setup_quest-4.bin".into());
-    assert_eq!(b.install(b.request()), GogState::Failed(problem));
+    let problem = InstallProblem::MissingPart("setup_quest-4.bin".into());
+    assert_eq!(b.install(b.request()), InstallState::Failed(problem));
     b.assert_clean();
 }
 
 #[test]
 fn cancelling_or_closing_lico_removes_the_files() {
     let b = bench(vec![("dlc_two", Behaviour::Hangs)]);
-    b.gog.start(b.request());
-    b.wait(|s| matches!(s, GogState::Running { step: 3, .. }));
+    b.installer.start(b.request());
+    b.wait(|s| matches!(s, InstallState::Running { step: 3, .. }));
     // Another one is refused meanwhile.
-    b.gog.start(b.request());
-    b.gog.cancel();
+    b.installer.start(b.request());
+    b.installer.cancel();
     assert_eq!(
-        b.wait(|s| !matches!(s, GogState::Running { .. })),
-        GogState::Cancelled
+        b.wait(|s| !matches!(s, InstallState::Running { .. })),
+        InstallState::Cancelled
     );
     b.assert_clean();
 
-    b.gog.start(b.request());
-    b.wait(|s| matches!(s, GogState::Running { step: 3, .. }));
-    b.gog.stop();
-    assert_eq!(b.gog.state(), GogState::Cancelled);
+    b.installer.start(b.request());
+    b.wait(|s| matches!(s, InstallState::Running { step: 3, .. }));
+    b.installer.stop();
+    assert_eq!(b.installer.state(), InstallState::Cancelled);
     b.assert_clean();
 }
 
@@ -190,7 +194,7 @@ fn an_addon_alone_is_refused() {
     let mut request = b.request();
     request.installer = request.addons.remove(0).installer;
     let state = b.install(request);
-    assert_eq!(state, GogState::Failed(GogProblem::AddonOnly));
+    assert_eq!(state, InstallState::Failed(InstallProblem::AddonOnly));
     b.assert_clean();
 }
 
@@ -199,8 +203,8 @@ fn files_without_information_are_kept() {
     let b = bench(vec![("quest", Behaviour::NoInfo)]);
     let dir = b.request().dir;
     let state = b.install(b.request());
-    let problem = GogProblem::NoExecutable(dir.clone());
-    assert_eq!(state, GogState::Failed(problem));
+    let problem = InstallProblem::NoExecutable(dir.clone());
+    assert_eq!(state, InstallState::Failed(problem));
     assert!(dir.join("data.pak").exists());
     assert!(!dir.join(".lico-installing").exists());
 }
@@ -211,13 +215,13 @@ fn never_writes_in_a_folder_holding_something_else() {
     let dir = b.request().dir;
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("photo.jpg"), "mine").unwrap();
-    let in_use = GogState::Failed(GogProblem::FolderInUse);
+    let in_use = InstallState::Failed(InstallProblem::FolderInUse);
     assert_eq!(b.install(b.request()), in_use);
     assert!(dir.join("photo.jpg").exists());
     assert_eq!(b.setup.count(), 0);
     // Left by a crash of lico: used again.
     fs::write(dir.join(".lico-installing"), "").unwrap();
-    assert!(matches!(b.install(b.request()), GogState::Done { .. }));
+    assert!(matches!(b.install(b.request()), InstallState::Done { .. }));
     assert!(!dir.join("photo.jpg").exists());
 
     for bad in ["relative", "/", "/games/../etc", "/games/a:b"] {
@@ -225,7 +229,7 @@ fn never_writes_in_a_folder_holding_something_else() {
         request.dir = bad.into();
         let state = b.install(request);
         assert!(
-            matches!(state, GogState::Failed(GogProblem::BadFolder(_))),
+            matches!(state, InstallState::Failed(InstallProblem::BadFolder(_))),
             "{bad}"
         );
     }
@@ -244,14 +248,14 @@ fn installing_again_updates_the_game_and_keeps_its_settings() {
 
     // Cancelled: the game stays.
     request.addons = addons;
-    b.gog.start(request.clone());
-    b.wait(|s| matches!(s, GogState::Running { step: 3, .. }));
-    b.gog.cancel();
-    b.wait(|s| *s == GogState::Cancelled);
+    b.installer.start(request.clone());
+    b.wait(|s| matches!(s, InstallState::Running { step: 3, .. }));
+    b.installer.cancel();
+    b.wait(|s| *s == InstallState::Cancelled);
     assert!(request.dir.join("bin/game.exe").exists());
 
     request.addons.pop();
-    let done = GogState::Done {
+    let done = InstallState::Done {
         title: "My quest".into(),
         failed: Vec::new(),
     };

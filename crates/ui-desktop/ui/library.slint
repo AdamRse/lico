@@ -3,7 +3,7 @@
 // validation come from Rust (`src/library/`) through the `LibraryPage` global.
 
 import { FormRow, ListLine } from "common.slint";
-import { GogPage, GogPanel } from "gog.slint";
+import { InstallPage, InstallPanel } from "install.slint";
 import { GameSheet, GameSheetPanel } from "game-sheet.slint";
 import { Sources, Theme, TitleText, BodyText, MutedText, Panel, TextField, Choice, ActionButton,
     ButtonKind, FocusRing } from "@lico-ui";
@@ -167,9 +167,9 @@ export component LibrarySection inherits VerticalLayout {
     if !LibraryPage.editing: HorizontalLayout {
         spacing: Theme.space-4;
         alignment: start;
-        if GogPage.available && !GogPage.open: ActionButton {
+        if InstallPage.available && !InstallPage.open: ActionButton {
             text: @tr("Install a GOG game");
-            clicked => { GogPage.open = true; }
+            clicked => { InstallPage.open = true; }
         }
         ActionButton {
             text: @tr("Add a store-less game");
@@ -183,7 +183,7 @@ export component LibrarySection inherits VerticalLayout {
         wrap: word-wrap;
     }
 
-    if GogPage.open && !LibraryPage.editing: GogPanel { }
+    if InstallPage.open && !LibraryPage.editing: InstallPanel { }
 
     if LibraryPage.editing: Editor { }
 

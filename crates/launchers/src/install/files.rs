@@ -6,7 +6,7 @@ use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use lico_core::services::{GogAddon, GogPackage, GogProblem};
+use lico_core::services::{Addon, InstallProblem, Package};
 
 /// Start of the `.bin` files; the size of the file follows (4 bytes).
 const SLICE_MAGIC: &[u8] = b"idska32\x1a";
@@ -82,8 +82,8 @@ fn is_number(word: &str) -> bool {
 }
 
 /// The games of `folder`, by title, each with its add-ons; `games_dir`: where games are installed.
-pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<GogPackage>, GogProblem> {
-    let entries = fs::read_dir(folder).map_err(|e| GogProblem::Unreadable(e.to_string()))?;
+pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<Package>, InstallProblem> {
+    let entries = fs::read_dir(folder).map_err(|e| InstallProblem::Unreadable(e.to_string()))?;
     let mut found: Vec<(Name, PathBuf)> = entries
         .flatten()
         .map(|e| e.path())
@@ -99,7 +99,7 @@ pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<GogPackage>, GogProbl
     });
     found.dedup_by(|next, kept| next.0.words == kept.0.words);
 
-    let mut games: Vec<(Name, GogPackage)> = Vec::new();
+    let mut games: Vec<(Name, Package)> = Vec::new();
     for (name, installer) in found {
         let title = product_name(&installer).unwrap_or_else(|| name.title());
         let game = games
@@ -107,9 +107,9 @@ pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<GogPackage>, GogProbl
             .filter(|(game, _)| name.is_addon_of(game))
             .max_by_key(|(game, _)| game.words.len());
         if let Some((_, game)) = game {
-            game.addons.push(GogAddon { title, installer });
+            game.addons.push(Addon { title, installer });
         } else {
-            let package = GogPackage {
+            let package = Package {
                 dir: games_dir.join(folder_name(&title)),
                 title,
                 installer,
@@ -119,9 +119,9 @@ pub fn find(folder: &Path, games_dir: &Path) -> Result<Vec<GogPackage>, GogProbl
         }
     }
     if games.is_empty() {
-        return Err(GogProblem::NoInstaller);
+        return Err(InstallProblem::NoInstaller);
     }
-    let mut games: Vec<GogPackage> = games.into_iter().map(|(_, g)| g).collect();
+    let mut games: Vec<Package> = games.into_iter().map(|(_, g)| g).collect();
     games.sort_by_key(|g| g.title.to_lowercase());
     Ok(games)
 }
@@ -170,18 +170,18 @@ fn folder_name(title: &str) -> String {
 
 /// Checks the `<installer>-1.bin`, `-2.bin`... files and returns the bytes to install, program
 /// included. The number of files is not known: a missing last one is only seen by the installer.
-pub fn check_parts(installer: &Path) -> Result<u64, GogProblem> {
+pub fn check_parts(installer: &Path) -> Result<u64, InstallProblem> {
     let name = |p: &Path| {
         p.file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default()
     };
     let size = |p: &Path| fs::metadata(p).map(|m| m.len()).ok();
-    let mut total = size(installer).ok_or_else(|| GogProblem::MissingPart(name(installer)))?;
+    let mut total = size(installer).ok_or_else(|| InstallProblem::MissingPart(name(installer)))?;
     let mut magic = [0; 2];
     let program = File::open(installer).and_then(|mut f| f.read_exact(&mut magic));
     if program.is_err() || &magic != b"MZ" {
-        return Err(GogProblem::BrokenPart(name(installer)));
+        return Err(InstallProblem::BrokenPart(name(installer)));
     }
     let start = format!(
         "{}-",
@@ -189,7 +189,7 @@ pub fn check_parts(installer: &Path) -> Result<u64, GogProblem> {
     );
     let folder = installer.parent().unwrap_or(Path::new("/"));
     let last = fs::read_dir(folder)
-        .map_err(|e| GogProblem::Unreadable(e.to_string()))?
+        .map_err(|e| InstallProblem::Unreadable(e.to_string()))?
         .flatten()
         .filter_map(|e| {
             let file = e.file_name().into_string().ok()?;
@@ -200,14 +200,14 @@ pub fn check_parts(installer: &Path) -> Result<u64, GogProblem> {
         .unwrap_or(0);
     for n in 1..=last {
         let part = folder.join(format!("{start}{n}.bin"));
-        let bytes = size(&part).ok_or_else(|| GogProblem::MissingPart(name(&part)))?;
+        let bytes = size(&part).ok_or_else(|| InstallProblem::MissingPart(name(&part)))?;
         let mut head = [0; 12];
         let read = File::open(&part).and_then(|mut f| f.read_exact(&mut head));
         let (magic, declared) = head.split_at(SLICE_MAGIC.len());
         let declared = declared.iter().rev().fold(0, |n, b| n << 8 | u64::from(*b));
         // Another start = another format of GOG's, whose size is not known.
         if read.is_err() || (magic == SLICE_MAGIC && declared != bytes) {
-            return Err(GogProblem::BrokenPart(name(&part)));
+            return Err(InstallProblem::BrokenPart(name(&part)));
         }
         total += bytes;
     }

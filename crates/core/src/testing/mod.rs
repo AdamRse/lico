@@ -3,7 +3,7 @@
 //! Mocks record calls behind a `Mutex` so tests can assert on them.
 
 mod control;
-mod gog;
+mod install;
 mod profiles;
 mod proton;
 mod repos;
@@ -11,7 +11,7 @@ mod sources;
 mod system;
 
 pub use control::{FakeGameControl, FakePower};
-pub use gog::FakeGog;
+pub use install::FakeInstall;
 pub use profiles::MemoryProfiles;
 pub use proton::FakeProton;
 pub use repos::MemoryRepos;

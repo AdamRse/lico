@@ -4,25 +4,25 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::lock;
-use crate::services::{GogAddon, GogInstall, GogPackage, GogProblem, GogRequest, GogState};
+use crate::services::{Addon, GameInstall, InstallProblem, InstallRequest, InstallState, Package};
 
 /// Finds `Quest` (one add-on) in the folder `/downloads`, nothing elsewhere.
 #[derive(Default)]
-pub struct FakeGog {
-    pub requests: Mutex<Vec<GogRequest>>,
-    pub state: Mutex<GogState>,
+pub struct FakeInstall {
+    pub requests: Mutex<Vec<InstallRequest>>,
+    pub state: Mutex<InstallState>,
     pub cancelled: Mutex<bool>,
 }
 
-impl GogInstall for FakeGog {
-    fn find(&self, folder: &Path) -> Result<Vec<GogPackage>, GogProblem> {
+impl GameInstall for FakeInstall {
+    fn find(&self, folder: &Path) -> Result<Vec<Package>, InstallProblem> {
         if folder != Path::new("/downloads") {
-            return Err(GogProblem::NoInstaller);
+            return Err(InstallProblem::NoInstaller);
         }
-        Ok(vec![GogPackage {
+        Ok(vec![Package {
             title: "Quest".into(),
             installer: folder.join("setup_quest.exe"),
-            addons: vec![GogAddon {
+            addons: vec![Addon {
                 title: "Quest: One".into(),
                 installer: folder.join("setup_quest_one.exe"),
             }],
@@ -30,8 +30,8 @@ impl GogInstall for FakeGog {
         }])
     }
 
-    fn start(&self, request: GogRequest) {
-        *lock(&self.state) = GogState::Running {
+    fn start(&self, request: InstallRequest) {
+        *lock(&self.state) = InstallState::Running {
             title: request.title.clone(),
             step: 1,
             steps: 1 + request.addons.len(),
@@ -44,7 +44,7 @@ impl GogInstall for FakeGog {
         *lock(&self.cancelled) = true;
     }
 
-    fn state(&self) -> GogState {
+    fn state(&self) -> InstallState {
         lock(&self.state).clone()
     }
 

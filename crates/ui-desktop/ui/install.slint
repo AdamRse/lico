@@ -1,17 +1,17 @@
 // "Install a GOG game" panel of the Library section: folder of the downloads, form filled with
-// what lico found there, then progress and result. State lives in the `GogPage` global, filled by
-// Rust (`src/library/gog.rs`).
+// what lico found there, then progress and result. State lives in the `InstallPage` global, filled by
+// Rust (`src/library/install.rs`).
 
 import { FormRow, HintedRow } from "common.slint";
 import { Theme, BodyText, MutedText, Panel, TextField, Choice, CheckBox, ActionButton,
     ButtonKind } from "@lico-ui";
 
-export struct GogAddonRow {
+export struct AddonRow {
     title: string,
     ticked: bool,
 }
 
-export global GogPage {
+export global InstallPage {
     // An installer exists here (not in demo).
     in property <bool> available;
     in-out property <bool> open;
@@ -22,10 +22,10 @@ export global GogPage {
     in-out property <int> game-index;
     in-out property <string> title-text;
     in-out property <string> dir;
-    in property <[GogAddonRow]> addons;
+    in property <[AddonRow]> addons;
     in property <[string]> runner-options;
     in-out property <int> runner-index;
-    // See `GogTexts.problem`; 0 none.
+    // See `InstallTexts.problem`; 0 none.
     in-out property <int> problem;
     in property <string> problem-detail;
     in property <string> problem-free;
@@ -40,14 +40,14 @@ export global GogPage {
     callback look();
     callback game-changed(int);
     callback browse(int /* 0 downloads, 1 where to install */);
-    callback tick(int, bool, [GogAddonRow]);
+    callback tick(int, bool, [AddonRow]);
     callback install();
     callback cancel();
     // The installation went on (called by Rust).
     callback refresh();
 }
 
-global GogTexts {
+global InstallTexts {
     pure public function problem(code: int, detail: string, free: string) -> string {
         code == 1 ? @tr("No Proton or Wine found: install a “Proton” version from Steam (Library, Tools), then start lico again.")
         : code == 2 ? @tr("No file dialog found (kdialog or zenity): type the path.")
@@ -72,60 +72,60 @@ component ChoicesForm inherits VerticalLayout {
         label: @tr("Downloaded files");
         hint: @tr("The folder with the game's files from gog.com, add-ons included.");
         TextField {
-            text <=> GogPage.folder;
+            text <=> InstallPage.folder;
             placeholder: @tr("/path/to/the/downloads");
-            edited => { GogPage.look(); }
+            edited => { InstallPage.look(); }
         }
-        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { GogPage.browse(0); } }
+        ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { InstallPage.browse(0); } }
     }
-    if GogPage.game-options.length > 1: FormRow {
+    if InstallPage.game-options.length > 1: FormRow {
         label: @tr("Game");
         Choice {
-            options: GogPage.game-options;
-            index <=> GogPage.game-index;
-            changed(i) => { GogPage.game-changed(i); }
+            options: InstallPage.game-options;
+            index <=> InstallPage.game-index;
+            changed(i) => { InstallPage.game-changed(i); }
         }
     }
-    if GogPage.game-options.length > 0: VerticalLayout {
+    if InstallPage.game-options.length > 0: VerticalLayout {
         spacing: Theme.space-4;
         FormRow {
             label: @tr("Name");
-            TextField { text <=> GogPage.title-text; placeholder: @tr("Name shown in the library"); }
+            TextField { text <=> InstallPage.title-text; placeholder: @tr("Name shown in the library"); }
         }
-        if GogPage.addons.length > 0: FormRow {
+        if InstallPage.addons.length > 0: FormRow {
             label: @tr("Add-ons");
             VerticalLayout {
-                for addon[i] in GogPage.addons: CheckBox {
+                for addon[i] in InstallPage.addons: CheckBox {
                     text: addon.title;
                     checked: addon.ticked;
-                    toggled(on) => { GogPage.tick(i, on, GogPage.addons); }
+                    toggled(on) => { InstallPage.tick(i, on, InstallPage.addons); }
                 }
             }
         }
         FormRow {
             label: @tr("Install in");
-            TextField { text <=> GogPage.dir; }
-            ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { GogPage.browse(1); } }
+            TextField { text <=> InstallPage.dir; }
+            ActionButton { text: @tr("Browse…"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { InstallPage.browse(1); } }
         }
-        if GogPage.runner-options.length > 0: FormRow {
+        if InstallPage.runner-options.length > 0: FormRow {
             label: @tr("Run with");
-            Choice { options: GogPage.runner-options; index <=> GogPage.runner-index; }
+            Choice { options: InstallPage.runner-options; index <=> InstallPage.runner-index; }
         }
     }
-    if GogPage.problem != 0: Text {
-        color: GogPage.problem == 3 ? Theme.text-muted : Theme.danger;
+    if InstallPage.problem != 0: Text {
+        color: InstallPage.problem == 3 ? Theme.text-muted : Theme.danger;
         font-size: Theme.size-body;
         wrap: word-wrap;
-        text: GogTexts.problem(GogPage.problem, GogPage.problem-detail, GogPage.problem-free);
+        text: InstallTexts.problem(InstallPage.problem, InstallPage.problem-detail, InstallPage.problem-free);
     }
     HorizontalLayout {
         spacing: Theme.space-3;
         alignment: start;
-        if GogPage.game-options.length > 0 && GogPage.runner-options.length > 0: ActionButton {
+        if InstallPage.game-options.length > 0 && InstallPage.runner-options.length > 0: ActionButton {
             text: @tr("Install");
-            clicked => { GogPage.install(); }
+            clicked => { InstallPage.install(); }
         }
-        ActionButton { text: @tr("Close"); kind: ButtonKind.secondary; clicked => { GogPage.open = false; } }
+        ActionButton { text: @tr("Close"); kind: ButtonKind.secondary; clicked => { InstallPage.open = false; } }
     }
 }
 
@@ -133,9 +133,9 @@ component Progress inherits VerticalLayout {
     spacing: Theme.space-4;
 
     BodyText {
-        text: GogPage.steps > 1
-            ? @tr("Installing {} ({} of {})… {}%", GogPage.step-title, GogPage.step, GogPage.steps, GogPage.percent)
-            : @tr("Installing {}… {}%", GogPage.step-title, GogPage.percent);
+        text: InstallPage.steps > 1
+            ? @tr("Installing {} ({} of {})… {}%", InstallPage.step-title, InstallPage.step, InstallPage.steps, InstallPage.percent)
+            : @tr("Installing {}… {}%", InstallPage.step-title, InstallPage.percent);
         wrap: word-wrap;
     }
     Rectangle {
@@ -144,7 +144,7 @@ component Progress inherits VerticalLayout {
         background: Theme.surface-2;
         Rectangle {
             x: 0;
-            width: parent.width * clamp(GogPage.percent / 100, 0, 1);
+            width: parent.width * clamp(InstallPage.percent / 100, 0, 1);
             border-radius: parent.border-radius;
             background: Theme.accent-gradient;
         }
@@ -155,7 +155,7 @@ component Progress inherits VerticalLayout {
     }
     HorizontalLayout {
         alignment: start;
-        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { GogPage.cancel(); } }
+        ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; clicked => { InstallPage.cancel(); } }
     }
 }
 
@@ -163,32 +163,32 @@ component Result inherits VerticalLayout {
     spacing: Theme.space-4;
 
     BodyText {
-        text: @tr("{} is installed and in your library. You can delete the downloaded files.", GogPage.step-title);
+        text: @tr("{} is installed and in your library. You can delete the downloaded files.", InstallPage.step-title);
         wrap: word-wrap;
     }
-    if GogPage.failed-addons != "": Text {
+    if InstallPage.failed-addons != "": Text {
         color: Theme.danger;
         font-size: Theme.size-body;
         wrap: word-wrap;
-        text: @tr("Add-ons not installed: {}", GogPage.failed-addons);
+        text: @tr("Add-ons not installed: {}", InstallPage.failed-addons);
     }
     HorizontalLayout {
         alignment: start;
         ActionButton {
             text: @tr("Close");
             clicked => {
-                GogPage.open = false;
-                GogPage.stage = 0;
-                GogPage.folder = "";
-                GogPage.look();
+                InstallPage.open = false;
+                InstallPage.stage = 0;
+                InstallPage.folder = "";
+                InstallPage.look();
             }
         }
     }
 }
 
-export component GogPanel inherits Panel {
+export component InstallPanel inherits Panel {
     title: @tr("Install a GOG game");
-    if GogPage.stage == 0: ChoicesForm { }
-    if GogPage.stage == 1: Progress { }
-    if GogPage.stage == 2: Result { }
+    if InstallPage.stage == 0: ChoicesForm { }
+    if InstallPage.stage == 1: Progress { }
+    if InstallPage.stage == 2: Result { }
 }
