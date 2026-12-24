@@ -18,6 +18,7 @@ User choices: one PC (the NAS is a backup and a store, no multi-PC merge), saves
 - **Giving it to ssh**: `SSH_ASKPASS` = the lico binary itself (`app/src/askpass.rs`), which decrypts and prints it; never in arguments nor environment. Needs OpenSSH 8.4+ (`SSH_ASKPASS_REQUIRE=force`). Rejected: `sshpass` (one more package to install).
 - One password try, and usual keys not offered first: NAS block an address after a few refusals. A key chosen in the form is tried before the password.
 - rsync's `Permission denied (13)` (a folder's rights) is no longer reported as a refused login.
+- Form: a saved password shows as dots (a placeholder, never the real one nor its length), with « saved » under the field: an empty field looked like a lost password.
 - Form: each folder label says "on the NAS" or "on this PC", with a help text always visible (placeholders are hidden once a field is filled).
 
 ## D072 — One lico folder on the NAS (2026-12-24, user request)
@@ -31,6 +32,7 @@ User choices: one PC (the NAS is a backup and a store, no multi-PC merge), saves
 - Files are written in `.lico-partial/<hash of name, size, date>`, dated, then renamed: what is in place is whole, an interrupted file goes on (2 MB before its end), leftovers of other versions are removed.
 - **rsync** only ever runs `rsync --server` on the NAS: folders are made by sending empty ones, files deleted with `--delete` limited to the names included.
 - **No copy replaces a newer file by an older one**, whatever the backend (`--update`; `local::to_copy`). Dates less than 2 s apart are equal, then the size decides.
+- Checked on the user's Synology with a non-administrator account: SFTP works, rsync and shell commands are refused after the login with `Permission denied, please try again.` (reported as `NoTool`, whose text advises SFTP). OpenSSH's post-quantum warning is harmless.
 - The connection test writes and removes a file in lico's folder: a login that works but may not write is the usual mistake with a limited account (`RemoteProblem::Denied`).
 - Same contract test for every backend (`sync/tests/common`), also run by hand on real servers (`real_nas.rs`).
 

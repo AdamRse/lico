@@ -971,8 +971,8 @@ msgstr "Version supprimée."
 msgid "The action failed: {}"
 msgstr "L'action a échoué : {}"
 
-#: crates/ui-desktop/ui/nas-connection.slint:121
-#: crates/ui-desktop/ui/nas-connection.slint:121
+#: crates/ui-desktop/ui/nas-connection.slint:124
+#: crates/ui-desktop/ui/nas-connection.slint:124
 msgid "No file dialog available: {}"
 msgstr "Aucune fenêtre de choix de fichier disponible : {}"
 
@@ -1208,7 +1208,7 @@ msgstr "Vide : le même que sur ce PC ou celui de ~/.ssh/config"
 msgid "SSH key"
 msgstr "Clé SSH"
 
-#: crates/ui-desktop/ui/nas-connection.slint:84
+#: crates/ui-desktop/ui/nas-connection.slint:87
 msgid "Empty: your usual SSH keys"
 msgstr "Vide : tes clés SSH habituelles"
 
@@ -1232,23 +1232,23 @@ msgstr "Jeux récupérés dans"
 msgid "Folder of this PC for store-less games fetched from the NAS"
 msgstr "Dossier de ce PC pour les jeux sans boutique récupérés du NAS"
 
-#: crates/ui-desktop/ui/nas-connection.slint:108
+#: crates/ui-desktop/ui/nas-connection.slint:111
 msgid "Save and test the connection"
 msgstr "Enregistrer et tester la connexion"
 
-#: crates/ui-desktop/ui/nas-connection.slint:118
+#: crates/ui-desktop/ui/nas-connection.slint:121
 msgid "Fill in the NAS address."
 msgstr "Indique l'adresse du NAS."
 
-#: crates/ui-desktop/ui/nas-connection.slint:119
+#: crates/ui-desktop/ui/nas-connection.slint:122
 msgid "The port is a number between 1 and 65535 (or empty)."
 msgstr "Le port est un nombre entre 1 et 65535 (ou vide)."
 
-#: crates/ui-desktop/ui/nas-connection.slint:127
+#: crates/ui-desktop/ui/nas-connection.slint:130
 msgid "Connecting…"
 msgstr "Connexion…"
 
-#: crates/ui-desktop/ui/nas-connection.slint:128
+#: crates/ui-desktop/ui/nas-connection.slint:131
 msgid "Connection works."
 msgstr "La connexion fonctionne."
 
@@ -1771,18 +1771,14 @@ msgstr ""
 msgid "Password"
 msgstr "Mot de passe"
 
-#: crates/ui-desktop/ui/nas-connection.slint:73
+#: crates/ui-desktop/ui/nas-connection.slint:75
 msgid "Kept encrypted on this PC."
 msgstr "Gardé chiffré sur ce PC."
-
-#: crates/ui-desktop/ui/nas-connection.slint:77
-msgid "Saved. Type a new one to replace it"
-msgstr "Enregistré. Tape un nouveau pour le remplacer"
 
 msgid "Empty: log in with an SSH key"
 msgstr "Vide : connexion avec une clé SSH"
 
-#: crates/ui-desktop/ui/nas-connection.slint:79
+#: crates/ui-desktop/ui/nas-connection.slint:82
 msgid "Forget"
 msgstr "Oublier"
 
@@ -1812,11 +1808,11 @@ msgstr ""
 msgid "E.g. /volume1/games"
 msgstr "Ex. /volume1/jeux"
 
-#: crates/ui-desktop/ui/nas-connection.slint:96
+#: crates/ui-desktop/ui/nas-connection.slint:99
 msgid "Games folder on this PC"
 msgstr "Jeux sur ce PC"
 
-#: crates/ui-desktop/ui/nas-connection.slint:97
+#: crates/ui-desktop/ui/nas-connection.slint:100
 msgid "Store-less games you get back from the NAS are put there."
 msgstr "Dossier où vont les jeux sans boutique récupérés du NAS."
 
@@ -1959,11 +1955,11 @@ msgstr "DLC non installés : {}"
 msgid "Install a GOG game"
 msgstr "Installer un jeu GOG"
 
-#: crates/ui-desktop/ui/nas-connection.slint:88
+#: crates/ui-desktop/ui/nas-connection.slint:91
 msgid "lico's folder on the NAS"
 msgstr "Dossier de lico sur le NAS"
 
-#: crates/ui-desktop/ui/nas-connection.slint:89
+#: crates/ui-desktop/ui/nas-connection.slint:92
 msgid ""
 "Saves, games, ROMs and emulators all go there. If you change it, the saves "
 "are sent again to the new folder; nothing is moved nor deleted in the old "
@@ -2050,24 +2046,25 @@ msgstr "Autre (config.toml)"
 msgid "Login"
 msgstr "Identification"
 
-#: crates/ui-desktop/ui/nas-connection.slint:77
+#. Dots, as any saved password: an empty field looks like a lost one.
+#: crates/ui-desktop/ui/nas-connection.slint:80
 msgid "Password of this user"
 msgstr "Mot de passe de cet utilisateur"
 
-#: crates/ui-desktop/ui/nas-connection.slint:83
+#: crates/ui-desktop/ui/nas-connection.slint:86
 msgid "The NAS must know the public key (the .pub file) for this user."
 msgstr ""
 "Le NAS doit connaître la clé publique (le fichier .pub) de cet utilisateur."
 
-#: crates/ui-desktop/ui/nas-connection.slint:91
+#: crates/ui-desktop/ui/nas-connection.slint:94
 msgid "Synology: /volume1/lico for a shared folder named lico."
 msgstr "Synology : /volume1/lico pour un dossier partagé nommé lico."
 
-#: crates/ui-desktop/ui/nas-connection.slint:92
+#: crates/ui-desktop/ui/nas-connection.slint:95
 msgid "Synology: /lico for a shared folder named lico."
 msgstr "Synology : /lico pour un dossier partagé nommé lico."
 
-#: crates/ui-desktop/ui/nas-connection.slint:120
+#: crates/ui-desktop/ui/nas-connection.slint:123
 msgid "Type the password of the NAS user (or choose the SSH key login)."
 msgstr ""
 "Tape le mot de passe de l'utilisateur du NAS (ou choisis l'identification "
@@ -2081,14 +2078,6 @@ msgstr ""
 "Le NAS a refusé la connexion. Vérifie l'utilisateur et le mot de passe (ou "
 "la clé SSH), et que cet utilisateur a le droit d'utiliser SFTP ou rsync "
 "(Synology : utilisateur → Applications)."
-
-#: crates/ui-desktop/ui/nas-page.slint:108
-msgid ""
-"This protocol is turned off on the NAS (Synology: Control Panel → File "
-"Services → SFTP in the FTP tab, or rsync)."
-msgstr ""
-"Ce protocole est désactivé sur le NAS (Synology : Panneau de configuration "
-"→ Services de fichiers → SFTP dans l'onglet FTP, ou rsync)."
 
 #: crates/ui-desktop/ui/nas-page.slint:112
 msgid ""
@@ -2202,3 +2191,17 @@ msgstr[1] "{n} fichiers de plus sur ce PC"
 #: crates/ui-desktop/ui/nas-page.slint:141
 msgid "New files on both sides"
 msgstr "Des nouveautés des deux côtés"
+
+#: crates/ui-desktop/ui/nas-connection.slint:74
+msgid "Saved, encrypted on this PC. Type a new one to replace it."
+msgstr "Enregistré, chiffré sur ce PC. Tape-en un nouveau pour le remplacer."
+
+#: crates/ui-desktop/ui/nas-page.slint:108
+msgid ""
+"The NAS does not allow this protocol, or not to this user. Try SFTP, and "
+"check that it is turned on (Synology: Control Panel → File Services → FTP "
+"→ SFTP) and allowed for this user (Applications)."
+msgstr ""
+"Le NAS n'autorise pas ce protocole, ou pas pour cet utilisateur. Essaie SFTP, "
+"et vérifie qu'il est activé (Synology : Panneau de configuration → Services de "
+"fichiers → FTP → SFTP) et autorisé pour cet utilisateur (Applications)."

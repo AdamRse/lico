@@ -105,7 +105,7 @@ export global NasTexts {
         if code == 1 { return @tr("The NAS does not answer: is it on and on the network? Check the address."); }
         if code == 2 { return @tr("The NAS refused the login. Check the user and the password (or the SSH key), and that this user may use SFTP or rsync (Synology: user → Applications)."); }
         if code == 3 { return @tr("The NAS identity changed since the last connection. If you did not reinstall it, someone may be impersonating it. Otherwise remove its line from ~/.ssh/known_hosts."); }
-        if code == 4 { return @tr("This protocol is turned off on the NAS (Synology: Control Panel → File Services → SFTP in the FTP tab, or rsync)."); }
+        if code == 4 { return @tr("The NAS does not allow this protocol, or not to this user. Try SFTP, and check that it is turned on (Synology: Control Panel → File Services → FTP → SFTP) and allowed for this user (Applications)."); }
         if code == 5 { return @tr("Not enough space (on the NAS or on this PC)."); }
         if code == 6 { return @tr("A file of this PC could not be read or written: {}", detail); }
         if code == 8 { return @tr("The NAS is not set up: fill in and save the connection first."); }

@@ -70,11 +70,14 @@ export component ConnectionPanel inherits Panel {
     }
     if NasPage.login == 0: HintedRow {
         label: @tr("Password");
-        hint: @tr("Kept encrypted on this PC.");
+        hint: NasPage.has-password
+            ? @tr("Saved, encrypted on this PC. Type a new one to replace it.")
+            : @tr("Kept encrypted on this PC.");
         TextField {
             secret: true;
             text <=> NasPage.password;
-            placeholder: NasPage.has-password ? @tr("Saved. Type a new one to replace it") : @tr("Password of this user");
+            // Dots, as any saved password: an empty field looks like a lost one.
+            placeholder: NasPage.has-password ? "••••••••••" : @tr("Password of this user");
         }
         if NasPage.has-password: ActionButton { text: @tr("Forget"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.forget-password(); } }
     }

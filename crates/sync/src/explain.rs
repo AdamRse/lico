@@ -24,6 +24,9 @@ pub fn problem(code: Option<i32>, stderr: &str) -> RemoteProblem {
         || has("rsync: not found")
         || has("rsync service is not enabled")
         || has("subsystem request failed")
+        // A Synology's answer to an account without a shell, once logged in: a refused login
+        // also says `Permission denied (<methods>)`, handled above.
+        || has("Permission denied, please try again")
         || code == Some(127)
     {
         RemoteProblem::NoTool
@@ -104,6 +107,18 @@ mod tests {
         assert_eq!(
             p(255, "subsystem request failed on channel 0"),
             RemoteProblem::NoTool
+        );
+        // Synology, account that is not an administrator (the first lines are only a warning).
+        let refused = "** WARNING: connection is not using a post-quantum key exchange algorithm.\n\
+             Permission denied, please try again.\n\
+             rsync: connection unexpectedly closed (0 bytes received so far) [Receiver]";
+        assert_eq!(p(12, refused), RemoteProblem::NoTool);
+        assert_eq!(
+            p(
+                255,
+                "Permission denied, please try again.\nlico@nas: Permission denied (password)."
+            ),
+            RemoteProblem::Login
         );
         assert_eq!(p(23, "rsync: some files vanished"), RemoteProblem::Failed);
         assert_eq!(detail("a\n\nb\nc\nd\n"), "b / c / d");
