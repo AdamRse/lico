@@ -8,13 +8,17 @@ export struct NasGameRow {
     detail: string,
 }
 
-// `kind` 0 store-less game, 1 ROMs, 2 emulator profiles, 3 BIOS; `place` 0 here and on the NAS,
-// 1 only here, 2 only on the NAS.
+// `kind` 0 store-less game, 1 ROMs, 2 emulator profiles, 3 BIOS, 4 game archive, 5 emulator;
+// `place` 0 same on both sides, 1 only here, 2 only on the NAS, 3 newer on the NAS, 4 newer here,
+// 5 more files on the NAS, 6 more here, 7 differences on both sides; `changes` = files concerned.
 export struct NasItemRow {
     kind: int,
     name: string,
     place: int,
+    changes: int,
     local: string,
+    can-send: bool,
+    no-emulator: bool,
 }
 
 export global NasPage {
@@ -74,6 +78,9 @@ export global NasPage {
     in property <float> copy-progress;
     in property <int> copy-problem;
     in property <string> copy-detail;
+    // Game just installed: programs found, and the one starting it.
+    in property <[string]> programs;
+    in-out property <int> program;
     out property <string> pick-key: @tr("Choose the SSH private key");
     callback shown();
     callback save();
@@ -87,6 +94,7 @@ export global NasPage {
     callback refresh-items();
     callback copy(int /* item */, int /* 0 send, 1 fetch */);
     callback confirm-copy();
+    callback choose-program(int);
     callback cancel-copy();
     // Events of the NAS thread are queued: Rust processes them.
     callback pump();
@@ -102,6 +110,8 @@ export global NasTexts {
         if code == 6 { return @tr("A file of this PC could not be read or written: {}", detail); }
         if code == 8 { return @tr("The NAS is not set up: fill in and save the connection first."); }
         if code == 9 { return @tr("The NAS user may not write in this folder: check the folder's name and give this user the right to read and write. ({})", detail); }
+        if code == 10 { return @tr("A program is missing on this PC to unpack this archive: install {}.", detail); }
+        if code == 11 { return @tr("Copied to {}, but lico found nothing to start in it. If it is a game, add it by hand in Library.", detail); }
         @tr("It failed: {}", detail)
     }
 
@@ -115,13 +125,20 @@ export global NasTexts {
         if code == 0 { return @tr("Store-less game"); }
         if code == 1 { return @tr("ROMs"); }
         if code == 2 { return @tr("Emulator profiles"); }
+        if code == 4 { return @tr("Game to install"); }
+        if code == 5 { return @tr("Emulator"); }
         @tr("BIOS")
     }
 
-    public pure function place(code: int) -> string {
-        if code == 0 { return @tr("On this PC and on the NAS"); }
+    public pure function place(code: int, n: int) -> string {
+        if code == 0 { return @tr("The same on this PC and on the NAS"); }
         if code == 1 { return @tr("Only on this PC"); }
-        @tr("Only on the NAS")
+        if code == 2 { return @tr("Only on the NAS"); }
+        if code == 3 { return @tr("Newer on the NAS ({n} file)" | "Newer on the NAS ({n} files)" % n); }
+        if code == 4 { return @tr("Newer on this PC ({n} file)" | "Newer on this PC ({n} files)" % n); }
+        if code == 5 { return @tr("{n} more file on the NAS" | "{n} more files on the NAS" % n); }
+        if code == 6 { return @tr("{n} more file on this PC" | "{n} more files on this PC" % n); }
+        @tr("New files on both sides")
     }
 }
 

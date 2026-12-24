@@ -5,6 +5,7 @@
 mod form;
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -20,6 +21,9 @@ use form::{EmulatorForm, FormError};
 
 /// Tells how a profile's emulator is installed on this PC.
 pub type InstallCheck = Arc<dyn Fn(&EmulatorProfile) -> Installed + Send + Sync>;
+
+/// Finds the program of a profile's emulator among those lico fetched from the NAS.
+pub type OwnProgram = Arc<dyn Fn(&EmulatorProfile) -> Option<PathBuf> + Send + Sync>;
 
 /// What the editor is working on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +44,7 @@ pub struct EmulatorServices {
     pub installed: InstallCheck,
     /// Ready-made profiles (with both a program and a Flatpak id).
     pub templates: Vec<EmulatorProfile>,
+    pub own_program: OwnProgram,
 }
 
 /// Section state kept on the UI thread.
@@ -73,6 +78,8 @@ impl Emulators {
         this.borrow_mut().reload(ui);
         let page = ui.global::<EmulatorPage>();
         page.on_add(action(this, ui, Self::add));
+        // The NAS section may have added profiles or emulators.
+        page.on_shown(action(this, ui, Self::reload));
         page.on_refresh(action(this, ui, Self::rescan));
         page.on_save(action(this, ui, Self::save));
         page.on_cancel(action(this, ui, Self::cancel));
@@ -153,10 +160,16 @@ impl Emulators {
             .ok()
             .and_then(|i| self.templates.get(i));
         let (form, base_id) = match chosen {
-            Some((t, installed)) => (
-                EmulatorForm::from_profile(&t.clone().for_install(*installed)),
-                Some(t.id.clone()),
-            ),
+            Some((t, installed)) => {
+                let mut profile = t.clone().for_install(*installed);
+                if *installed == Installed::Missing
+                    && let Some(program) = (self.services.own_program)(t)
+                {
+                    profile.command.program = program.to_string_lossy().into_owned();
+                    profile.command.flatpak = None;
+                }
+                (EmulatorForm::from_profile(&profile), Some(t.id.clone()))
+            }
             None => (
                 EmulatorForm {
                     enabled: true,

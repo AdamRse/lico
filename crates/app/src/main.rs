@@ -237,6 +237,7 @@ fn run_desktop(
         runners: games::detect_runners(&startup),
         profiles: startup.profiles.clone(),
         templates: storage::config::templates(),
+        own_program: games::own_program(&startup),
         installed: games::install_check(&startup),
         artwork: startup.database.clone(),
         art_preview: art::preview(&startup),

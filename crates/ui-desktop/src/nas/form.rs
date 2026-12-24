@@ -2,7 +2,7 @@
 //! 1–65535 or empty), the save states summary (counts, conflicts, errors), and the codes the
 //! Slint side uses for problems and item states. Pure (no Slint, no I/O).
 
-use lico_core::model::{GameId, GameSync, ItemKind, LibraryItem, SyncState};
+use lico_core::model::{GameId, GameSync, ItemKind, LibraryItem, Place, SyncState};
 use lico_core::services::RemoteProblem;
 
 use crate::settings::NasSettings;
@@ -152,7 +152,8 @@ pub fn summary(states: &[GameSync], title: impl Fn(&GameId) -> Option<String>) -
 }
 
 /// UI code of a problem: 1 unreachable, 2 login, 3 host key, 4 no rsync, 5 no space,
-/// 6 local file, 7 other (detail), 8 not set up, 9 writing refused.
+/// 6 local file, 7 other (detail), 8 not set up, 9 writing refused,
+/// 10 no program to unpack (detail: which), 11 nothing to start (detail: where).
 pub fn problem_code(problem: RemoteProblem) -> i32 {
     match problem {
         RemoteProblem::Unreachable => 1,
@@ -164,31 +165,44 @@ pub fn problem_code(problem: RemoteProblem) -> i32 {
         RemoteProblem::Failed => 7,
         RemoteProblem::NotConfigured => 8,
         RemoteProblem::Denied => 9,
+        RemoteProblem::NoUnpacker => 10,
+        RemoteProblem::NoProgram => 11,
     }
 }
 
-/// UI code of an item kind: 0 game, 1 ROMs, 2 emulator profiles, 3 BIOS.
+/// UI code of an item kind: 0 game, 1 ROMs, 2 emulator profiles, 3 BIOS, 4 archive, 5 emulator.
 pub fn kind_code(kind: ItemKind) -> i32 {
     match kind {
         ItemKind::Game => 0,
         ItemKind::Roms => 1,
         ItemKind::Profiles => 2,
         ItemKind::Bios => 3,
+        ItemKind::Archive => 4,
+        ItemKind::App => 5,
     }
 }
 
-/// UI code of where an item is: 0 both, 1 this PC only, 2 NAS only.
-pub fn place_code(item: &LibraryItem) -> i32 {
-    match (item.local.is_some(), item.on_nas) {
-        (true, true) => 0,
-        (true, false) => 1,
-        (false, _) => 2,
+/// UI code of where the newest files of an item are, and how many files differ: 0 same on both
+/// sides, 1 this PC only, 2 NAS only, 3 newer on the NAS, 4 newer on this PC, 5 more files on
+/// the NAS, 6 more on this PC, 7 differences on both sides.
+pub fn place_code(item: &LibraryItem) -> (i32, usize) {
+    let c = &item.changes;
+    match item.place() {
+        Place::Both => (0, 0),
+        Place::OnlyPc => (1, 0),
+        Place::OnlyNas => (2, 0),
+        Place::NasNewer => (3, c.nas_newer),
+        Place::PcNewer => (4, c.pc_newer),
+        Place::NasMore => (5, c.nas_only),
+        Place::PcMore => (6, c.pc_only),
+        Place::Mixed => (7, 0),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lico_core::model::Comparison;
 
     #[test]
     fn form_round_trips_and_checks_host_and_port() {
@@ -268,14 +282,20 @@ mod tests {
             key: "snes".into(),
             name: "Snes9x".into(),
             local: Some("/b".into()),
+            target: None,
             remote: "/n/b".into(),
             on_nas: false,
+            changes: Comparison::default(),
+            no_emulator: false,
         };
-        assert_eq!((kind_code(item.kind), place_code(&item)), (3, 1));
+        assert_eq!((kind_code(item.kind), place_code(&item)), (3, (1, 0)));
         item.on_nas = true;
-        assert_eq!(place_code(&item), 0);
+        assert_eq!(place_code(&item), (0, 0));
+        item.changes.nas_newer = 2;
+        item.changes.nas_only = 5;
+        assert_eq!(place_code(&item), (3, 2));
         item.local = None;
-        assert_eq!(place_code(&item), 2);
+        assert_eq!(place_code(&item), (2, 0));
         assert_eq!(problem_code(RemoteProblem::NotConfigured), 8);
     }
 }

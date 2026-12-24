@@ -11,7 +11,7 @@ use lico_core::testing::{FixedClock, MemoryProfiles, MemoryRepos, StaticSaveLoca
 use saves::{SaveService, Versioner};
 
 use super::*;
-use crate::FolderRemote;
+use crate::{FolderRemote, SystemRunner};
 
 fn setup(tmp: &Path, repos: &Arc<MemoryRepos>) -> NasSetup {
     let save = tmp.join("save.dat");
@@ -53,7 +53,12 @@ fn setup(tmp: &Path, repos: &Arc<MemoryRepos>) -> NasSetup {
             games: repos.clone(),
             profiles: Arc::new(MemoryProfiles::default()),
             profiles_dir: tmp.join("profiles"),
+            templates: Vec::new(),
+            apps_dir: tmp.join("apps"),
+            installed: Arc::new(|_| true),
             games_dir: tmp.join("games"),
+            windows_runner: Arc::new(|| None),
+            runner: Arc::new(SystemRunner::default()),
             scratch: tmp.join("cache"),
             home: None,
         },

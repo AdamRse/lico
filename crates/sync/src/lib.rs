@@ -15,7 +15,7 @@ mod ssh;
 mod worker;
 
 pub use folder::FolderRemote;
-pub use library::{GameInfo, LibrarySync};
+pub use library::{GameInfo, IsInstalled, LibrarySync, Transferred, WindowsRunner, app_program};
 pub use local::{PARTIAL_DIR, stamps};
 pub use rsync::RsyncRemote;
 pub use runner::{CommandOutput, CommandRunner, SystemRunner};

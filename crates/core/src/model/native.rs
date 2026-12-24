@@ -18,6 +18,13 @@ pub mod attr {
     pub const PREFIX: &str = "prefix";
     /// gog.com product id, for the games lico installed from GOG's offline installers.
     pub const GOG_ID: &str = "gog_id";
+    /// Archive of the NAS the game was installed from (file name), its size and date (seconds
+    /// since 1970): tells when the NAS has a newer one.
+    pub const NAS_ARCHIVE: &str = "nas_archive";
+    pub const NAS_SIZE: &str = "nas_size";
+    pub const NAS_DATE: &str = "nas_date";
+    /// Folder an archive was unpacked in (its program may be deeper).
+    pub const NAS_FOLDER: &str = "nas_folder";
 }
 
 /// What runs the game's executable.

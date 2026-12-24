@@ -140,6 +140,7 @@ fn desktop() -> Desktop {
         }],
         profiles: Arc::new(MemoryProfiles::default()),
         templates: Vec::new(),
+        own_program: Arc::new(|_| None),
         installed: Arc::new(|_| Installed::Missing),
         artwork: repos.clone(),
         art_preview: Arc::new(|game| GameArt {

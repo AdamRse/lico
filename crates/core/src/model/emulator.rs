@@ -7,6 +7,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use super::programs::letters;
 use super::{CommandTemplate, LaunchSpec, TemplateVars, text};
 use crate::error::TemplateError;
 
@@ -111,6 +112,40 @@ impl EmulatorProfile {
         file_name.rsplit_once('.').is_some_and(|(stem, ext)| {
             !stem.is_empty() && self.extensions.iter().any(|e| e.eq_ignore_ascii_case(ext))
         })
+    }
+
+    /// Whether a file or folder of this name is this emulator (`pcsx2-v2.4-x64.AppImage`):
+    /// it contains the profile's program, its Flatpak name, or the name in parentheses.
+    pub fn is_app(&self, file_name: &str) -> bool {
+        let file = letters(file_name);
+        let program = Path::new(&self.command.program)
+            .file_stem()
+            .map(|s| s.to_string_lossy());
+        let flatpak = self.flatpak().and_then(|id| id.rsplit('.').next());
+        let named = self
+            .name
+            .rsplit_once('(')
+            .map(|(_, name)| name.trim_end_matches(')'));
+        [program.as_deref(), flatpak, named]
+            .into_iter()
+            .flatten()
+            .map(letters)
+            // A short name could be part of any other.
+            .any(|name| name.len() >= 5 && file.contains(&name))
+    }
+
+    /// Whether a folder of this name holds the ROMs of this console: its name (`Super
+    /// Nintendo`), or the name of the profile's own ROM folder (`snes`).
+    pub fn is_roms_folder(&self, folder: &str) -> bool {
+        let own = self
+            .roms_dir
+            .as_deref()
+            .and_then(|dir| Path::new(dir).file_name())
+            .map(|name| name.to_string_lossy());
+        let folder = letters(folder);
+        !folder.is_empty()
+            && (folder == letters(self.platform_name())
+                || own.is_some_and(|name| folder == letters(&name)))
     }
 
     /// The Flatpak app id, if the emulator runs through Flatpak.
@@ -233,6 +268,18 @@ mod tests {
             save_paths: Vec::new(),
             bios_dir: None,
         }
+    }
+
+    #[test]
+    fn recognises_its_app_and_its_roms_folder() {
+        let mut p = profile();
+        assert!(p.is_app("RetroArch-Linux-x86_64"));
+        assert!(!p.is_app("pcsx2-v2.4.AppImage"));
+        p.name = "GameCube (Dolphin)".into();
+        p.command.program = "dolphin-emu".into();
+        assert!(p.is_app("Dolphin_Emulator-2412-x86_64.AppImage"));
+        assert!(p.is_roms_folder("Super Nintendo") && p.is_roms_folder("SNES"));
+        assert!(!p.is_roms_folder("nes") && !p.is_roms_folder("--"));
     }
 
     #[test]

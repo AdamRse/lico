@@ -147,9 +147,25 @@ Le bouton **Guide** ouvre le menu, même pendant un jeu : quitter le jeu, reveni
 
 ### Des sauvegardes protégées
 
-lico garde une version de tes sauvegardes avant et après chaque partie, quand il sait où le jeu les range (tu peux lui indiquer le dossier). Une erreur ? Sur la page du jeu, Ⓧ permet de revenir en arrière. Si tu as un **NAS**, lico peut aussi les y copier : section *NAS* de la fenêtre du bureau, avec l'utilisateur et le mot de passe d'un compte du NAS (gardé chiffré sur ton PC) ou une clé SSH.
+lico garde une version de tes sauvegardes avant et après chaque partie, quand il sait où le jeu les range (tu peux lui indiquer le dossier). Une erreur ? Sur la page du jeu, Ⓧ permet de revenir en arrière. Si tu as un **NAS**, lico peut aussi les y copier (voir ci-dessous).
 
 <img src="docs/images/console-sauvegardes.webp" width="750" alt="La liste des versions des sauvegardes d'un jeu">
+
+### Ton NAS, pour sauvegarder et installer
+
+Dans la section *NAS* de la fenêtre du bureau, lico se connecte à ton NAS en SFTP (ou rsync), avec un mot de passe (gardé chiffré sur ton PC) ou une clé SSH. Le mieux est de créer sur le NAS un utilisateur `lico`, non administrateur, qui n'a accès qu'à un dossier partagé `lico` : le bouton *Comment préparer le NAS* t'explique tout.
+
+lico y range tout dans un seul dossier, que tu peux changer :
+
+| Dossier | Contenu |
+|---|---|
+| `saves/` | les sauvegardes, envoyées après chaque partie |
+| `games/` | tes jeux en `.zip`, `.7z` ou `.tar`, à installer d'un clic |
+| `roms/<console>/` | tes ROMs, par exemple dans `roms/snes/` |
+| `emulators/apps/` | tes émulateurs : un fichier AppImage, ou un dossier complet |
+| `emulators/bios/`, `emulators/profiles/` | les BIOS et les réglages de tes émulateurs |
+
+lico te signale ce qui est plus récent sur le NAS ou sur ton PC. Rien n'est remplacé sans ton accord, et jamais par un fichier plus ancien.
 
 ### Proton toujours à jour
 

@@ -15,7 +15,7 @@ mod screens;
 mod settings;
 mod shell;
 
-pub use emulators::InstallCheck;
+pub use emulators::{InstallCheck, OwnProgram};
 pub use library::{ArtPreview, LibraryChanged};
 pub use picker::FilePicker;
 pub use settings::{

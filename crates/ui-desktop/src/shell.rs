@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 
 use input::{InputEvent, RemoteCommand};
+use lico_core::model::programs::windows_runner;
 use lico_core::model::{DetectedRunner, EmulatorProfile};
 use lico_core::services::{
     ArtworkRepository, EmulatorProfiles, FilterRepository, GameRepository, GogInstall,
@@ -15,7 +16,7 @@ use lico_core::services::{
 };
 use slint::ComponentHandle;
 
-use crate::emulators::{EmulatorServices, Emulators, InstallCheck};
+use crate::emulators::{EmulatorServices, Emulators, InstallCheck, OwnProgram};
 use crate::generated::{DesktopWindow, SettingsPage};
 use crate::labels::LabelSection;
 use crate::library::{ArtPreview, GogPanel, Library, LibraryChanged, Sheet, SheetArt, SheetProton};
@@ -40,6 +41,8 @@ pub struct DesktopServices {
     pub profiles: Arc<dyn EmulatorProfiles>,
     /// Ready-made emulator profiles offered when adding one.
     pub templates: Vec<EmulatorProfile>,
+    /// The program of an emulator fetched from the NAS.
+    pub own_program: OwnProgram,
     /// How an emulator is installed here (program or Flatpak).
     pub installed: InstallCheck,
     /// Artwork chosen by the user (game sheet).
@@ -153,6 +156,7 @@ fn connect(
             picker: Arc::clone(&services.picker),
             installed: Arc::clone(&services.installed),
             templates: services.templates.clone(),
+            own_program: Arc::clone(&services.own_program),
         },
         Rc::clone(&library),
     );
@@ -170,6 +174,7 @@ fn connect(
             states: Arc::clone(&services.nas_states),
             games: Arc::clone(&services.games),
             picker: Arc::clone(&services.picker),
+            runner: windows_runner(&services.runners),
         },
         Rc::clone(&library),
     );

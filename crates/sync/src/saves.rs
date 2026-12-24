@@ -4,6 +4,7 @@
 //! oldest NAS versions beyond `keep`. Also fetches NAS versions back (reinstalled PC) and
 //! resolves conflicts. State per game goes to `SyncRepository`.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -140,6 +141,41 @@ impl SaveSync {
             state.detail.clear();
         }
         Ok(())
+    }
+
+    /// Looks for newer versions on the NAS of the games already sent; gives the new conflicts.
+    pub fn look_for_newer(&self) -> RemoteResult<Vec<GameSync>> {
+        let mut there: HashMap<String, Vec<String>> = HashMap::new();
+        for file in self.remote.tree(&self.root)? {
+            let name = file.path.file_name().unwrap_or_default().to_string_lossy();
+            if let Some(folder) = file.path.parent()
+                && name.ends_with(ARCHIVE)
+            {
+                let folder = folder.to_string_lossy().into_owned();
+                there.entry(folder).or_default().push(name.into_owned());
+            }
+        }
+        let mut found = Vec::new();
+        for mut state in self.states.sync_states().map_err(local)? {
+            let folder = self.saves.versions_folder(&state.game);
+            let folder = folder.file_name().unwrap_or_default().to_string_lossy();
+            let Some(remote) = there
+                .get(folder.as_ref())
+                .filter(|_| state.state == SyncState::Synced)
+            else {
+                continue;
+            };
+            let versions = self.saves.versions(&state.game).map_err(local)?;
+            let names: Vec<String> = versions.into_iter().map(|v| v.file).collect();
+            let foreign = foreign_versions(remote, &names, &state.acknowledged, true);
+            if let Some(newest) = foreign.first() {
+                state.state = SyncState::Conflict;
+                state.detail = (*newest).to_owned();
+                self.store(&state);
+                found.push(state);
+            }
+        }
+        Ok(found)
     }
 
     /// Deletes the oldest NAS versions beyond `keep` (archive and description).

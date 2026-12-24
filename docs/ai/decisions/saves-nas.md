@@ -33,3 +33,13 @@ User choices: one PC (the NAS is a backup and a store, no multi-PC merge), saves
 - **No copy replaces a newer file by an older one**, whatever the backend (`--update`; `local::to_copy`). Dates less than 2 s apart are equal, then the size decides.
 - The connection test writes and removes a file in lico's folder: a login that works but may not write is the usual mistake with a limited account (`RemoteProblem::Denied`).
 - Same contract test for every backend (`sync/tests/common`), also run by hand on real servers (`real_nas.rs`).
+
+## D074 — The NAS as a place to install from; dates (2026-12-24, user request)
+- User choices: games on the NAS are archives (zip, 7z, tar), emulators are AppImages (a whole folder when there is none), and something newer on the NAS is only reported: nothing is replaced without asking.
+- **Comparison** (`core/model/file_stamp.rs`): files on both sides by size and date (copies keep dates). "Newer" and "more files" are told apart: having only some of the ROMs here is normal.
+- **Archives**: an unpacked game cannot be compared with its archive, so the game remembers its size and date (`nas_*` attributes, no schema change). Unpacked by the system's `tar`, `7z`, `bsdtar` or `unzip` (`7zip` recommended by the .deb; rejected: crates, slower on 7z and more code to ship), links leaving the folder refused. Download and content sit in `<games_dir>/.lico-download` (same disk, resumed). An update overlays the game's folder but keeps files changed since: many games save there.
+- **What starts the game** is guessed (`core/model/programs.rs`), used at once, and can be changed under the result.
+- **Emulators** go to `<data>/lico/emulators` and are given to the profiles whose emulator is missing (or already came from the NAS), and to new profiles from templates. Matched by name (`EmulatorProfile::is_app`).
+- **ROM folders** put there by hand match a console by its name or by its template's folder (`snes`). Without a profile, ROMs go where the template looks.
+- **Saves**: `SyncWaiting` (start of lico, *Send now*) also looks for newer versions of the games already sent, with one listing: a conflict used to show only after playing.
+- Not done: cancelling a running copy; games put as plain folders by hand (only those sent by lico are listed).

@@ -1,40 +1,64 @@
-//! `LibrarySync`: what is copied to/from the NAS's shared folder on demand — store-less games
-//! (`games/<id>/` + description in `games/.lico-info/`), ROM folders of the emulator profiles
-//! (`roms/<platform>/`), lico's emulator profiles (`emulators/profiles/`) and BIOS folders
-//! (`emulators/bios/<profile>/`). `items` lists them (here and on the NAS), `transfer` sends or
-//! fetches one (dry run for a preview). A store-less game fetched from the NAS is added back.
+//! `LibrarySync`: what is copied to/from lico's folder on the NAS on demand — store-less games
+//! (`games/<id>/` + description in `games/.lico-info/`), archives of games (`games/*.7z`…, see
+//! `archives`), ROM folders (`roms/<console>/`), emulators (`emulators/apps/`, see `apps`),
+//! emulator profiles and BIOS folders. `items` (own file) lists them, here and on the NAS;
+//! `transfer` sends or fetches one (dry run for a preview).
 
+mod apps;
+mod archives;
 mod game_info;
+mod items;
+mod programs;
+mod unpack;
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use lico_core::model::{Direction, Game, ItemKind, LibraryItem, NativeGame, SourceId, text};
+use lico_core::model::{
+    DetectedRunner, Direction, EmulatorProfile, Game, InstalledGame, ItemKind, LibraryItem,
+    NativeGame, text,
+};
 use lico_core::services::{
     EmulatorProfiles, GameRepository, RemoteError, RemoteProblem, RemoteResult, RemoteStorage,
     TransferOptions, TransferProgress, TransferReport,
 };
 
+use crate::runner::CommandRunner;
+pub use apps::app_program;
 pub use game_info::GameInfo;
 
 const GAMES: &str = "games";
 const INFOS: &str = "games/.lico-info";
 const ROMS: &str = "roms";
+const EMULATORS: &str = "emulators";
+const APPS: &str = "emulators/apps";
 const PROFILES: &str = "emulators/profiles";
 const BIOS: &str = "emulators/bios";
 
-/// The NAS shared folder.
+/// Tells whether the emulator of a profile is installed on this PC.
+pub type IsInstalled = Arc<dyn Fn(&EmulatorProfile) -> bool + Send + Sync>;
+/// What runs Windows games installed from an archive (`None` = nothing found).
+pub type WindowsRunner = Arc<dyn Fn() -> Option<DetectedRunner> + Send + Sync>;
+
+/// lico's folder on the NAS, saves apart.
 pub struct LibrarySync {
     pub remote: Arc<dyn RemoteStorage>,
-    /// Shared folder on the NAS.
+    /// lico's folder on the NAS.
     pub root: PathBuf,
     pub games: Arc<dyn GameRepository>,
     pub profiles: Arc<dyn EmulatorProfiles>,
     /// lico's emulator profiles folder.
     pub profiles_dir: PathBuf,
+    /// Ready-made profiles: they name consoles no profile plays yet, and their ROM folder.
+    pub templates: Vec<EmulatorProfile>,
+    /// Where the emulators of the NAS are put.
+    pub apps_dir: PathBuf,
+    pub installed: IsInstalled,
     /// Where NAS games new to this PC are put.
     pub games_dir: PathBuf,
+    pub windows_runner: WindowsRunner,
+    /// Runs the programs unpacking archives.
+    pub runner: Arc<dyn CommandRunner>,
     /// Scratch folder for game descriptions (cache).
     pub scratch: PathBuf,
     pub home: Option<PathBuf>,
@@ -50,9 +74,54 @@ fn folder_name(key: &str) -> String {
     if slug.is_empty() { "item".into() } else { slug }
 }
 
+/// Last part of a path, as text.
+fn name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// What a transfer did.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Transferred {
+    pub report: TransferReport,
+    /// The game added or updated by the copy of an archive.
+    pub installed: Option<InstalledGame>,
+}
+
+impl From<TransferReport> for Transferred {
+    fn from(report: TransferReport) -> Self {
+        Self {
+            report,
+            installed: None,
+        }
+    }
+}
+
 impl LibrarySync {
     fn expand(&self, path: &str) -> PathBuf {
         text::expand_home(path.trim(), self.home.as_deref())
+    }
+
+    /// Checks lico's folder can be written, and creates its folders so the user sees where to
+    /// put games, ROMs and emulators.
+    pub fn prepare(&self) -> RemoteResult<()> {
+        self.remote.check(&self.root)?;
+        let names = |dir: &Path| -> RemoteResult<Vec<String>> {
+            let entries = self.remote.list(dir)?;
+            Ok(entries.into_iter().map(|e| e.name).collect())
+        };
+        let mut found = names(&self.root)?;
+        if found.iter().any(|n| n == EMULATORS) {
+            let inside = names(&self.root.join(EMULATORS))?;
+            found.extend(inside.iter().map(|n| format!("{EMULATORS}/{n}")));
+        }
+        for dir in [GAMES, ROMS, APPS, BIOS] {
+            if !found.iter().any(|n| n == dir) {
+                self.remote.check(&self.root.join(dir))?;
+            }
+        }
+        Ok(())
     }
 
     /// Files folder of a store-less game: its working folder, else its executable's folder.
@@ -66,132 +135,6 @@ impl LibrarySync {
             .filter(|p| p.is_absolute())
     }
 
-    /// NAS folder names under `dir` (missing = none).
-    fn remote_names(&self, dir: &str) -> RemoteResult<BTreeSet<String>> {
-        Ok(self
-            .remote
-            .list(&self.root.join(dir))?
-            .into_iter()
-            .filter(|e| e.is_dir)
-            .map(|e| e.name)
-            .collect())
-    }
-
-    /// Descriptions of the NAS games, read from a fresh copy in the scratch folder.
-    fn remote_games(&self) -> RemoteResult<Vec<GameInfo>> {
-        let dir = self.scratch.join("game-info");
-        let _ = std::fs::remove_dir_all(&dir);
-        self.remote.pull(
-            &self.root.join(INFOS),
-            &dir,
-            TransferOptions::default(),
-            &mut |_| {},
-        )?;
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            return Ok(Vec::new());
-        };
-        Ok(entries
-            .flatten()
-            .filter_map(|e| std::fs::read_to_string(e.path()).ok())
-            .filter_map(|t| GameInfo::parse(&t))
-            .collect())
-    }
-
-    /// Everything that can be copied, here and on the NAS (sorted by kind, then name).
-    pub fn items(&self) -> RemoteResult<Vec<LibraryItem>> {
-        let games_on_nas = self.remote_names(GAMES)?;
-        let roms_on_nas = self.remote_names(ROMS)?;
-        let bios_on_nas = self.remote_names(BIOS)?;
-        let profiles_on_nas = !self.remote.list(&self.root.join(PROFILES))?.is_empty();
-        let mut items = Vec::new();
-        let local_games: Vec<Game> = self
-            .games
-            .games()
-            .map_err(|e| local_err(Path::new("library"), e))?
-            .into_iter()
-            .filter(|g| g.source == SourceId::NATIVE)
-            .collect();
-        for game in &local_games {
-            let name = folder_name(&game.external_id);
-            items.push(LibraryItem {
-                kind: ItemKind::Game,
-                key: game.id.to_string(),
-                name: game.title.clone(),
-                local: self.game_folder(game),
-                on_nas: games_on_nas.contains(&name),
-                remote: self.root.join(GAMES).join(name),
-            });
-        }
-        for info in self.remote_games()? {
-            if local_games.iter().any(|g| g.id == info.id) {
-                continue;
-            }
-            let external = info.id.as_str().split_once(':').map_or("", |(_, e)| e);
-            let name = folder_name(external);
-            if games_on_nas.contains(&name) {
-                items.push(LibraryItem {
-                    kind: ItemKind::Game,
-                    key: info.id.to_string(),
-                    name: info.title.clone(),
-                    local: None,
-                    on_nas: true,
-                    remote: self.root.join(GAMES).join(name),
-                });
-            }
-        }
-        let profiles = self
-            .profiles
-            .load()
-            .map_err(|e| local_err(&self.profiles_dir, e))?
-            .profiles;
-        let mut rom_dirs: Vec<PathBuf> = Vec::new();
-        for p in &profiles {
-            if let Some(dir) = p.roms_dir.as_deref().filter(|d| !d.trim().is_empty()) {
-                let dir = self.expand(dir);
-                if !rom_dirs.contains(&dir) {
-                    rom_dirs.push(dir.clone());
-                    let mut key = p.platform_key();
-                    if items
-                        .iter()
-                        .any(|i| i.kind == ItemKind::Roms && i.key == key)
-                    {
-                        key = format!("{key}-{}", p.id);
-                    }
-                    let name = folder_name(&key);
-                    items.push(LibraryItem {
-                        kind: ItemKind::Roms,
-                        name: p.platform_name().to_owned(),
-                        local: Some(dir),
-                        on_nas: roms_on_nas.contains(&name),
-                        remote: self.root.join(ROMS).join(name),
-                        key,
-                    });
-                }
-            }
-            if let Some(dir) = p.bios_dir.as_deref().filter(|d| !d.trim().is_empty()) {
-                let name = folder_name(&p.id);
-                items.push(LibraryItem {
-                    kind: ItemKind::Bios,
-                    key: p.id.clone(),
-                    name: p.name.clone(),
-                    local: Some(self.expand(dir)),
-                    on_nas: bios_on_nas.contains(&name),
-                    remote: self.root.join(BIOS).join(name),
-                });
-            }
-        }
-        items.push(LibraryItem {
-            kind: ItemKind::Profiles,
-            key: String::new(),
-            name: String::new(),
-            local: Some(self.profiles_dir.clone()),
-            remote: self.root.join(PROFILES),
-            on_nas: profiles_on_nas,
-        });
-        items.sort_by_key(|a| (a.kind, a.name.to_lowercase()));
-        Ok(items)
-    }
-
     /// Sends or fetches `item` (dry run = only what would be copied).
     pub fn transfer(
         &self,
@@ -199,38 +142,53 @@ impl LibrarySync {
         direction: Direction,
         options: TransferOptions,
         progress: &mut dyn FnMut(TransferProgress),
-    ) -> RemoteResult<TransferReport> {
-        match direction {
-            Direction::Send => {
-                let local = item.local.as_deref().ok_or_else(|| {
-                    RemoteError::new(
-                        RemoteProblem::Local,
-                        format!("{} is not on this PC", item.name),
-                    )
-                })?;
-                let report = self.remote.push(local, &item.remote, options, progress)?;
-                if item.kind == ItemKind::Game && !options.dry_run {
-                    self.send_description(item, local)?;
-                }
-                Ok(report)
+    ) -> RemoteResult<Transferred> {
+        match (direction, item.kind) {
+            (Direction::Send, _) => self.send(item, options, progress).map(Into::into),
+            (Direction::Fetch, ItemKind::Archive) => self.install(item, options, progress),
+            (Direction::Fetch, ItemKind::App) => {
+                self.fetch_app(item, options, progress).map(Into::into)
             }
-            Direction::Fetch => {
-                let target = match &item.local {
-                    Some(dir) => dir.clone(),
-                    None => self.games_dir.join(
-                        item.remote
-                            .file_name()
-                            .map(PathBuf::from)
-                            .unwrap_or_default(),
-                    ),
-                };
-                let report = self.remote.pull(&item.remote, &target, options, progress)?;
-                if item.kind == ItemKind::Game && item.local.is_none() && !options.dry_run {
-                    self.add_fetched_game(item, &target)?;
-                }
-                Ok(report)
-            }
+            (Direction::Fetch, _) => self.fetch(item, options, progress).map(Into::into),
         }
+    }
+
+    fn send(
+        &self,
+        item: &LibraryItem,
+        options: TransferOptions,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        let local = item
+            .local
+            .as_deref()
+            .filter(|_| item.can_send())
+            .ok_or_else(|| {
+                let detail = format!("{} cannot be sent from this PC", item.name);
+                RemoteError::new(RemoteProblem::Local, detail)
+            })?;
+        let report = self.remote.push(local, &item.remote, options, progress)?;
+        if item.kind == ItemKind::Game && !options.dry_run {
+            self.send_description(item, local)?;
+        }
+        Ok(report)
+    }
+
+    fn fetch(
+        &self,
+        item: &LibraryItem,
+        options: TransferOptions,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> RemoteResult<TransferReport> {
+        let target = match item.local.as_ref().or(item.target.as_ref()) {
+            Some(dir) => dir.clone(),
+            None => self.games_dir.join(name_of(&item.remote)),
+        };
+        let report = self.remote.pull(&item.remote, &target, options, progress)?;
+        if item.kind == ItemKind::Game && item.local.is_none() && !options.dry_run {
+            self.add_fetched_game(item, &target)?;
+        }
+        Ok(report)
     }
 
     fn send_description(&self, item: &LibraryItem, folder: &Path) -> RemoteResult<()> {
@@ -248,12 +206,7 @@ impl LibrarySync {
         let out = self.scratch.join("send-info");
         let _ = std::fs::remove_dir_all(&out);
         std::fs::create_dir_all(&out).map_err(|e| local_err(&out, e))?;
-        let name = item
-            .remote
-            .file_name()
-            .map(PathBuf::from)
-            .unwrap_or_default();
-        let file = out.join(name).with_extension("info");
+        let file = out.join(format!("{}.info", name_of(&item.remote)));
         std::fs::write(&file, GameInfo::of(&game, folder).render())
             .map_err(|e| local_err(&file, e))?;
         self.remote.push(

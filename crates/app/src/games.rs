@@ -17,7 +17,7 @@ use launchers::{
     EmulatorLauncher, EmulatorScanner, GameSupervisor, GogInstaller, HeroicLauncher, HeroicScanner,
     NativeLauncher, Scopes, SteamLauncher, SteamScanner, SystemRunner, proton, runners,
 };
-use lico_core::model::SourceId;
+use lico_core::model::{DetectedRunner, SourceId};
 use lico_core::services::{
     GameEvent, Launcher, LibraryScanner, Registry, SystemClock, refresh_library,
 };
@@ -203,13 +203,27 @@ pub fn install_check(startup: &Startup) -> ui_desktop::InstallCheck {
     })
 }
 
+/// Folder of the emulators fetched from the NAS.
+pub fn apps_dir(startup: &Startup) -> PathBuf {
+    startup.paths.data.join("emulators")
+}
+
+/// Finds the program of an emulator fetched from the NAS.
+pub fn own_program(startup: &Startup) -> ui_desktop::OwnProgram {
+    let dir = apps_dir(startup);
+    Arc::new(move |profile| sync::app_program(&dir, profile))
+}
+
+/// Finds the Wine/Proton builds of this PC, each time it is called.
+pub fn runners_finder(startup: &Startup) -> impl Fn() -> Vec<DetectedRunner> + Send + Sync + use<> {
+    let roots = steam_roots(startup);
+    let own = crate::proton::builds_dir(startup);
+    move || runners::detect(std::env::var_os("PATH").as_deref(), &roots, Some(&own))
+}
+
 /// Wine/Proton builds offered by the store-less game editor.
-pub fn detect_runners(startup: &Startup) -> Vec<lico_core::model::DetectedRunner> {
-    let found = runners::detect(
-        std::env::var_os("PATH").as_deref(),
-        &steam_roots(startup),
-        Some(&crate::proton::builds_dir(startup)),
-    );
+pub fn detect_runners(startup: &Startup) -> Vec<DetectedRunner> {
+    let found = runners_finder(startup)();
     tracing::info!(count = found.len(), "Wine/Proton builds detected");
     found
 }

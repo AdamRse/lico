@@ -7,17 +7,19 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use lico_core::model::Installed;
+use lico_core::model::programs::windows_runner as windows_runner_of;
 use lico_core::services::{NasControl, NasJob, RemoteStorage, SaveManager, SystemClock};
 use storage::config::Nas;
 use storage::secrets::NAS_PASSWORD;
 use storage::{Database, Secrets};
 use sync::{
-    FolderRemote, LibrarySync, NasSetup, NasWorker, RsyncRemote, SaveSync, SftpRemote, SshSettings,
-    SystemRunner,
+    FolderRemote, IsInstalled, LibrarySync, NasSetup, NasWorker, RsyncRemote, SaveSync, SftpRemote,
+    SshSettings, SystemRunner, WindowsRunner,
 };
 
-use crate::askpass;
 use crate::startup::Startup;
+use crate::{askpass, games};
 
 /// Internal setting: the NAS and folder the save states are about.
 const TARGET: &str = "nas_target";
@@ -96,6 +98,11 @@ pub fn start(startup: &Startup, saves: Arc<dyn SaveManager>) -> Option<Arc<NasWo
     let exe = std::env::current_exe()
         .inspect_err(|err| tracing::warn!(%err, "cannot locate the lico program"))
         .ok();
+    let apps_dir = games::apps_dir(startup);
+    let check = games::install_check(startup);
+    let installed: IsInstalled = Arc::new(move |p| check(p) != Installed::Missing);
+    let runners = games::runners_finder(startup);
+    let windows_runner: WindowsRunner = Arc::new(move || windows_runner_of(&runners()));
     let build = move || {
         let cfg = storage::config::load_or_init(&file).config.nas;
         if !cfg.enabled {
@@ -110,6 +117,11 @@ pub fn start(startup: &Startup, saves: Arc<dyn SaveManager>) -> Option<Arc<NasWo
             games: database.clone(),
             profiles: profiles.clone(),
             profiles_dir: profiles_dir.clone(),
+            templates: storage::config::templates(),
+            apps_dir: apps_dir.clone(),
+            installed: installed.clone(),
+            windows_runner: windows_runner.clone(),
+            runner: Arc::new(SystemRunner::default()),
             games_dir: expand(&cfg.games_dir),
             scratch: scratch.clone(),
             home: home.clone(),

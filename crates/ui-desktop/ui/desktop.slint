@@ -37,6 +37,7 @@ export component DesktopWindow inherits Window {
     changed section => {
         if self.section == 0 { LibraryPage.shown(); }
         if self.section == 1 { LabelPage.shown(); }
+        if self.section == 2 { EmulatorPage.shown(); }
         if self.section == 3 { SavePage.shown(); }
         if self.section == 4 { NasPage.shown(); }
         if self.section == 5 { ScreensPage.shown(); }

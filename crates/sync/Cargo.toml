@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 lico-core = { path = "../core" }
+rustix.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 

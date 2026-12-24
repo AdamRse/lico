@@ -86,6 +86,7 @@ fn refuse(job: NasJob, send: &dyn Fn(NasEvent)) {
             direction,
             dry_run,
             result: Err(err),
+            installed: None,
         }),
         NasJob::SyncGame(_) | NasJob::SyncWaiting | NasJob::KeepLocal(_) => {}
     }
@@ -103,7 +104,7 @@ fn game(saves: &SaveSync, id: &GameId) -> RemoteResult<Game> {
 fn do_job(setup: &NasSetup, job: NasJob, send: &dyn Fn(NasEvent)) {
     let saves = &setup.saves;
     match job {
-        NasJob::Check => send(NasEvent::Checked(saves.remote.check(&setup.library.root))),
+        NasJob::Check => send(NasEvent::Checked(setup.library.prepare())),
         NasJob::SyncGame(id) => {
             if let Ok(game) = game(saves, &id) {
                 send(NasEvent::State(saves.mark_pending(&id)));
@@ -145,26 +146,25 @@ fn do_job(setup: &NasSetup, job: NasJob, send: &dyn Fn(NasEvent)) {
                     send(NasEvent::Progress(p));
                 }
             });
+            let (result, installed) = match result {
+                Ok(done) => (Ok(done.report), done.installed),
+                Err(err) => (Err(err), None),
+            };
             send(NasEvent::Transferred {
                 item,
                 direction,
                 dry_run,
                 result,
+                installed,
             });
         }
     }
 }
 
-/// Sends every waiting game; stops at once when the NAS does not answer.
+/// Sends every waiting game, then looks for newer saves on the NAS; stops at once when it does
+/// not answer.
 fn sync_waiting(saves: &SaveSync, send: &dyn Fn(NasEvent)) {
     let waiting = saves.waiting();
-    if waiting.is_empty() {
-        send(NasEvent::Synced {
-            sent: 0,
-            waiting: 0,
-        });
-        return;
-    }
     if let Err(err) = saves.remote.check(&saves.root) {
         tracing::info!(%err, waiting = waiting.len(), "NAS not reachable: saves wait");
         send(NasEvent::Synced {
@@ -180,6 +180,12 @@ fn sync_waiting(saves: &SaveSync, send: &dyn Fn(NasEvent)) {
             sent += 1;
         }
         send(NasEvent::State(state));
+    }
+    match saves.look_for_newer() {
+        Ok(found) => found
+            .into_iter()
+            .for_each(|state| send(NasEvent::State(state))),
+        Err(err) => tracing::info!(%err, "cannot look for newer saves"),
     }
     send(NasEvent::Synced {
         sent,

@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use lico_core::model::{Direction, GameId, LibraryItem};
+use lico_core::model::{DetectedRunner, Direction, GameId, InstalledGame, LibraryItem};
 use lico_core::services::{
     GameRepository, NasControl, NasEvent, NasJob, RemoteError, SyncRepository,
 };
@@ -32,6 +32,8 @@ pub struct NasServices {
     pub states: Arc<dyn SyncRepository>,
     pub games: Arc<dyn GameRepository>,
     pub picker: Arc<dyn FilePicker>,
+    /// Runs the Windows games installed from the NAS.
+    pub runner: Option<DetectedRunner>,
 }
 
 type Queue = Arc<Mutex<VecDeque<NasEvent>>>;
@@ -47,6 +49,8 @@ pub struct NasSection {
     items: Vec<LibraryItem>,
     /// Item being copied and the direction.
     copy: Option<(LibraryItem, Direction)>,
+    /// Game just installed, until another copy.
+    new_game: Option<InstalledGame>,
 }
 
 fn text(s: &str) -> SharedString {
@@ -62,6 +66,7 @@ impl NasSection {
             conflicts: Vec::new(),
             items: Vec::new(),
             copy: None,
+            new_game: None,
         }
     }
 
@@ -88,6 +93,7 @@ impl NasSection {
         page.on_pump(action(this, ui, Self::pump));
         page.on_keep_local(indexed(this, ui, |s, ui, i| s.answer(ui, i, false)));
         page.on_take_remote(indexed(this, ui, |s, ui, i| s.answer(ui, i, true)));
+        page.on_choose_program(indexed(this, ui, Self::choose_program));
         let (state, w) = (Rc::clone(this), weak.clone());
         page.on_copy(move |i, direction| {
             if let (Some(ui), Ok(i)) = (w.upgrade(), usize::try_from(i)) {
@@ -366,7 +372,8 @@ impl NasSection {
                 direction,
                 dry_run,
                 result,
-            } => self.transferred(ui, &item, direction, dry_run, result),
+                installed,
+            } => self.transferred(ui, &item, direction, dry_run, result, installed),
         }
     }
 }

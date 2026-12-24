@@ -248,6 +248,25 @@ fn newer_nas_versions_from_elsewhere_ask_the_user() {
 }
 
 #[test]
+fn newer_saves_are_noticed_without_playing() {
+    let w = world();
+    let a = w.pc("a");
+    w.play(&a, "one");
+    a.sync.sync_game(&w.game);
+    assert!(a.sync.look_for_newer().unwrap().is_empty());
+    let b = w.pc("b");
+    b.sync.fetch(&w.game).unwrap();
+    w.play(&b, "elsewhere");
+    b.sync.sync_game(&w.game);
+    let found = a.sync.look_for_newer().unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].state, SyncState::Conflict);
+    assert!(a.sync.look_for_newer().unwrap().is_empty(), "told once");
+    a.sync.take_remote(&w.game).unwrap();
+    assert_eq!(fs::read_to_string(&w.save).unwrap(), "elsewhere");
+}
+
+#[test]
 fn keeping_this_pc_ignores_the_nas_versions_found() {
     let w = world();
     let a = w.pc("a");

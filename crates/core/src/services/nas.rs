@@ -3,7 +3,7 @@
 //! listener the UI set, from that thread (the UI moves them to its own thread).
 
 use super::{RemoteResult, TransferProgress, TransferReport};
-use crate::model::{Direction, GameId, GameSync, LibraryItem};
+use crate::model::{Direction, GameId, GameSync, InstalledGame, LibraryItem};
 
 /// A request to the NAS thread.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,6 +51,8 @@ pub enum NasEvent {
         direction: Direction,
         dry_run: bool,
         result: RemoteResult<TransferReport>,
+        /// The game added or updated by the copy of an archive.
+        installed: Option<InstalledGame>,
     },
     /// Result of `Fetch`/`FetchAll`/`TakeRemote`: versions added here.
     Fetched(RemoteResult<usize>),

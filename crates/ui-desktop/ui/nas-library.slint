@@ -1,11 +1,12 @@
 // NAS section, "Games, ROMs and emulators" panel: what can be copied to or from the NAS on demand
 // (preview of what would be copied, confirmation, progress).
 
-import { Theme, BodyText, MutedText, Panel, ActionButton, ButtonKind } from "@lico-ui";
+import { Theme, BodyText, MutedText, Panel, Choice, ActionButton, ButtonKind } from "@lico-ui";
+import { HintedRow } from "common.slint";
 import { NasPage, NasTexts, Status } from "nas-page.slint";
 
 component CopyLine inherits VerticalLayout {
-    in property <int> index;
+    in property <bool> archive;
     spacing: Theme.space-2;
     if NasPage.copy-stage == 1: Status { text: @tr("Looking at what would be copied…"); }
     if NasPage.copy-stage == 2: HorizontalLayout {
@@ -14,14 +15,18 @@ component CopyLine inherits VerticalLayout {
             horizontal-stretch: 1;
             text: NasPage.copy-direction == 0
                 ? @tr("{} files ({}) will be copied to the NAS.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb))
-                : @tr("{} files ({}) will be copied to this PC; files with the same name are replaced.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb));
+                : @tr("{} files ({}) will be copied to this PC; older files with the same name are replaced.", NasPage.copy-files, NasTexts.size(NasPage.copy-kb));
         }
         ActionButton { text: @tr("Copy"); horizontal-stretch: 0; clicked => { NasPage.confirm-copy(); } }
         ActionButton { text: @tr("Cancel"); kind: ButtonKind.secondary; horizontal-stretch: 0; clicked => { NasPage.cancel-copy(); } }
     }
     if NasPage.copy-stage == 3: VerticalLayout {
         spacing: Theme.space-1;
-        Status { text: @tr("Copying… {}%", round(NasPage.copy-progress * 100)); }
+        Status {
+            text: root.archive && NasPage.copy-progress >= 1
+                ? @tr("Unpacking… (a big game takes a few minutes)")
+                : @tr("Copying… {}%", round(NasPage.copy-progress * 100));
+        }
         Rectangle {
             height: Theme.space-2;
             border-radius: self.height / 2;
@@ -34,7 +39,19 @@ component CopyLine inherits VerticalLayout {
             }
         }
     }
-    if NasPage.copy-stage == 4: Status { good: true; text: @tr("Copied."); }
+    if NasPage.copy-stage == 4: Status {
+        good: true;
+        text: root.archive ? @tr("Installed: the game is in the library.") : @tr("Copied.");
+    }
+    if NasPage.copy-stage == 4 && NasPage.programs.length > 1: HintedRow {
+        label: @tr("Started by");
+        hint: @tr("If the game does not start, choose another file here, or later in Library.");
+        Choice {
+            options: NasPage.programs;
+            index <=> NasPage.program;
+            changed(i) => { NasPage.choose-program(i); }
+        }
+    }
     if NasPage.copy-stage == 6: Status { text: @tr("Nothing to copy: already the same."); }
     if NasPage.copy-stage == 5: Status { bad: true; text: NasTexts.problem(NasPage.copy-problem, NasPage.copy-detail); }
 }
@@ -43,7 +60,11 @@ export component LibraryPanel inherits Panel {
     title: @tr("Games, ROMs and emulators");
     MutedText {
         wrap: word-wrap;
-        text: @tr("Copied only when you ask. Nothing is ever deleted on the other side: a copy adds new files and replaces changed ones.");
+        text: @tr("Copied only when you ask. Nothing is ever deleted on the other side: a copy adds the new files and replaces the older ones, never the newer ones.");
+    }
+    MutedText {
+        wrap: word-wrap;
+        text: @tr("In lico's folder on the NAS, put your games (zip, 7z or tar files) in games, your ROMs in roms/console name, and your emulators (AppImage files, or a whole folder) in emulators/apps. Then refresh the list to install them here.");
     }
     if !NasPage.ready: BodyText {
         wrap: word-wrap;
@@ -76,28 +97,37 @@ export component LibraryPanel inherits Panel {
                         overflow: elide;
                     }
                     MutedText {
-                        text: (item.kind == 2 ? "" : NasTexts.kind(item.kind) + "  ·  ")
-                            + NasTexts.place(item.place)
+                        // Something to fetch, or sides to settle.
+                        color: item.place == 3 || item.place == 7 ? Theme.warning : Theme.text-muted;
+                        text: (item.kind == 2 ? "" : (item.kind == 4 && item.place != 2 ? @tr("Game") : NasTexts.kind(item.kind)) + "  ·  ")
+                            + NasTexts.place(item.place, item.changes)
                             + (item.local != "" ? "  ·  " + item.local : "");
                         overflow: elide;
                     }
                 }
-                ActionButton {
+                if item.can-send: ActionButton {
                     text: @tr("Send");
                     kind: ButtonKind.secondary;
                     horizontal-stretch: 0;
                     enabled: item.place != 2 && !NasPage.busy && (NasPage.copy-stage == 0 || NasPage.copy-stage >= 4);
                     clicked => { NasPage.copy(i, 0); }
                 }
-                ActionButton {
-                    text: @tr("Fetch");
+                // An installed game or emulator is only fetched again when the NAS has a newer one.
+                if item.kind < 4 || item.place != 0: ActionButton {
+                    text: item.place == 3 ? @tr("Update")
+                        : item.place == 2 && item.kind >= 4 ? @tr("Install")
+                        : @tr("Fetch");
                     kind: ButtonKind.secondary;
                     horizontal-stretch: 0;
                     enabled: item.place != 1 && !NasPage.busy && (NasPage.copy-stage == 0 || NasPage.copy-stage >= 4);
                     clicked => { NasPage.copy(i, 1); }
                 }
             }
-            if NasPage.copy-item == i && NasPage.copy-stage != 0: CopyLine { index: i; }
+            if item.no-emulator && item.place != 2: MutedText {
+                wrap: word-wrap;
+                text: @tr("To play them, add the emulator of this console in Emulators.");
+            }
+            if NasPage.copy-item == i && NasPage.copy-stage != 0: CopyLine { archive: item.kind == 4; }
         }
     }
 }

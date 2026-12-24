@@ -60,6 +60,10 @@ pub enum RemoteProblem {
     Local,
     /// The NAS (or its shared folder) is not set up in the settings.
     NotConfigured,
+    /// The archive cannot be unpacked: no program for it on this PC (detail: which).
+    NoUnpacker,
+    /// Unpacked, but nothing in it can be started (detail: where it is).
+    NoProgram,
     /// Anything else (detail in the message).
     Failed,
 }
