@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Prepares a release: asks the new version, runs the quality gate, bumps the workspace version,
+# turns "À venir" of CHANGELOG.md into the notes of this version (text of the GitHub release),
 # commits `chore(release): vX.Y.Z` on a new branch `release/vX.Y.Z` and pushes it.
 # The GitHub release itself is created by `.github/workflows/release.yml` when the PR is merged.
 # Usage: scripts/release.sh [X.Y.Z|X.Y]   (asks interactively when no version is given)
@@ -48,6 +49,10 @@ branch="release/v$new"
 git rev-parse --verify --quiet "refs/heads/$branch" >/dev/null && die "branch $branch already exists"
 git ls-remote --exit-code --tags origin "v$new" >/dev/null 2>&1 && die "tag v$new already exists on origin"
 
+notes="$(scripts/release-notes.sh next)" || die "write what is new for the user in CHANGELOG.md, then commit it"
+grep -qF "## $new " CHANGELOG.md && die "CHANGELOG.md already has a section $new"
+printf '\nText of the GitHub release:\n\n%s\n\n' "$notes"
+
 echo "Running the quality gate..."
 scripts/check.sh
 echo "Checking the release build..."
@@ -58,7 +63,10 @@ git switch -c "$branch"
 sed -i "/^\[workspace.package\]/,/^\[/ s/^version = \"$current\"/version = \"$new\"/" Cargo.toml
 [[ "$(current_version)" == "$new" ]] || die "version bump failed"
 cargo update --workspace --quiet # refreshes Cargo.lock for the new version only
-git add Cargo.toml Cargo.lock
+# The points waiting under "À venir" get the version and the date; an empty "À venir" stays above.
+sed -i "s/^## À venir\$/## À venir\n\n## $new — $(date +%F)/" CHANGELOG.md
+[[ "$(scripts/release-notes.sh "$new")" == "$notes" ]] || die "CHANGELOG.md was not updated as expected"
+git add Cargo.toml Cargo.lock CHANGELOG.md
 git commit -m "chore(release): v$new"
 git push -u origin "$branch"
 git switch -

@@ -3,6 +3,7 @@ name: Release
 # Runs when a PR from `release/vX.Y.Z` (created by scripts/release.sh) is merged into the default
 # branch (`master`):
 # quality gate, then tag vX.Y.Z + GitHub release with the .deb and .tar.gz built by scripts/package.sh.
+# Its text is the section of the version in CHANGELOG.md (docs/ai/changelog.md).
 on:
   pull_request:
     types: [closed]
@@ -41,6 +42,15 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # Before the long build, so that missing notes are reported at once.
+      - name: Read the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          scripts/release-notes.sh "$VERSION" > release-notes.md
+          printf '\n---\n[Installer ou mettre à jour lico](%s#installer)\n' "$REPO_URL" >> release-notes.md
+
       # Same native libs as ci.yml.
       - name: Install system dependencies
         run: |
@@ -74,4 +84,4 @@ jobs:
           gh release create "v$VERSION" dist/*.deb dist/*.tar.gz $pre \
             --target "$SHA" \
             --title "lico v$VERSION" \
-            --generate-notes
+            --notes-file release-notes.md

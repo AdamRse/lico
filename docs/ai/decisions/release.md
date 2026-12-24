@@ -14,3 +14,6 @@ One scalable SVG icon (gamepad in the Nocturne gradient, no PNG sizes: KDE and G
 
 ## D069 — Packages built on Ubuntu 22.04 (2026-12-23, I03)
 A program needs a C library at least as recent as the one it was built with: built on `ubuntu-latest` (glibc 2.39) lico would not start on Debian 12 or Mint 21. `scripts/package-portable.sh` builds in an `ubuntu:22.04` container: glibc 2.35. Started (`--version`) on Debian 12 and 13, Ubuntu 22.04 and 24.04, Mint 22, Fedora 44, Arch, openSUSE Tumbleweed. A container rather than the `ubuntu-22.04` runner: GitHub removes old runners, and it works locally too. Not covered: systems without glibc (Alpine, Void musl) and NixOS. Rejected: Flatpak (its sandbox prevents session switching), static musl build (Skia and the graphics drivers need glibc).
+
+## D081 — Release notes written by hand in `CHANGELOG.md` (2026-12-24, user request)
+GitHub's generated notes only listed the release pull request. Agents add short points for users under `## À venir` with each change; `release.sh` dates the section, `release.yml` publishes it (`--notes-file`). The empty section is refused before the build, not found out after it. Rejected: notes made from commit titles (English, technical, too many), one file per change (more to manage for one developer).
