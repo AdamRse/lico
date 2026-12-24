@@ -45,3 +45,10 @@ User choices: one PC (the NAS is a backup and a store, no multi-PC merge), saves
 - **ROM folders** put there by hand match a console by its name or by its template's folder (`snes`). Without a profile, ROMs go where the template looks.
 - **Saves**: `SyncWaiting` (start of lico, *Send now*) also looks for newer versions of the games already sent, with one listing: a conflict used to show only after playing.
 - Not done: cancelling a running copy; games put as plain folders by hand (only those sent by lico are listed).
+
+## D076 — Downloaded games saved on the NAS while they are installed (2026-12-24, user request)
+- **Two independent tasks**: the backup has its own thread (`lico-backup`, blocked when idle), its own connection, state, panel and *Stop* button; it goes on if the installation is cancelled or fails. Only a missing, cut or unreadable file stops it: half a game is not worth keeping. Not the NAS thread: 16 GB would make the saves wait. Not another lico process: the heavy work already is in other ones (Wine, ssh).
+- **Layout**: GOG's files as they are in `installers/<game>/` (already compressed; resumed and compared file by file), archives in `games/`, where they can already be installed from. *NAS* → *Install* on installers copies them to `<games_dir>/installers/<game>`, then opens the installation panel.
+- **Conflicts** (`core/model/backup.rs`, pure): names give version and build, sizes tell whether files are the same; dates are ignored (a new download has a new date). Same version → only what is missing (also resumes). Newer here → replaces, unless the NAS has add-ons this PC lacks. Newer there → kept, unless this PC has add-ons it lacks. These two cases, another size, versions that cannot be ordered or contradict the build → the user is asked. All files found are saved, also the add-ons not ticked for the installation.
+- The older version is removed only after the sizes of the new one were read back from the NAS. Files lico does not recognise are never touched.
+- Limits: *Stop* waits for the end of the current file; after closing lico, *Only copy to the NAS* goes on. The choice is remembered in `[nas] keep_installers`.

@@ -83,7 +83,7 @@ export component BackupPanel inherits Panel {
     }
     if BackupPage.stage == 1 || BackupPage.stage == 2: MutedText {
         wrap: word-wrap;
-        text: @tr("Keep lico open until the end. If it is closed, choose the game again and “Only copy to the NAS”: the copy goes on where it stopped.");
+        text: @tr("Keep lico open: closing it or switching to console mode stops the copy. To go on where it stopped, choose the game again, then “Only copy to the NAS”.");
     }
     if BackupPage.stage != 3: HorizontalLayout {
         alignment: start;

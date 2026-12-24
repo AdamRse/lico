@@ -53,3 +53,9 @@ The installers (Inno Setup, `setup_*.exe` + `.bin`) run silently through the Win
 - **Nothing left behind**: failure, cancellation or closing lico removes the folder and a new prefix. A non-empty folder is refused unless lico left it (marker `.lico-installing`) or holds a game lico installed: then it is an update, which keeps the user's settings and is never removed. A failed add-on does not lose the game.
 - Room asked: 2 bytes per byte of installer (measured: 1.6). Default folder: `[nas] games_dir`.
 - Checked with REANIMAL and its 3 add-ons (15.9 GB) on Proton Experimental: about 3 minutes, no window.
+
+## D075 — Any file of a download starts its installation; local archives (2026-12-24, user request)
+- The user chooses one file, not a folder, and may choose the wrong one: an add-on, a `.bin`, a manual next to the game all lead to the game's installer, and the panel says which file is used instead. A program that is no installer, with none next to it, is proposed as a game already installed (editor prefilled). A game cut short is told at once.
+- Archives go through the same service and thread (`InstallRequest::kind`). `launchers` runs the unpacking program itself, so it can be cancelled; how archives are opened and turned into games stays in `sync` (`ArchiveTools`), shared with the archives of the NAS. An archive holding GOG's installers is unpacked, then installed as such.
+- Unpacked in `.lico-unpack` next to the game's folder (same disk: moved, not copied), removed whatever happens. The game remembers its archive (`nas_*`), so the copy on the NAS is known to be the same.
+- `Gog*` types were renamed (`GameInstall`, `Package`…): they are no longer only about GOG.

@@ -40,7 +40,7 @@ gilrs (SDL mappings, Xbox pad first). Keyboard navigation always on (arrows, Ent
 - Steam: `steam -silent steam://rungameid/<id>`, store never shown.
 - Heroic: direct launch via legendary / gogdl / nile, Heroic not opened. Each game runs in a systemd user scope (D028). Games on `GE-Proton-latest` use builds lico downloads itself (D064).
 - Emulators: TOML profiles (one emulator + one platform) with templated command (`{rom}`, `{core}`…), run directly or through Flatpak; shipped templates are data, no emulator hardcoded (D029).
-- Native / store-less: command + environment, optional Wine/Proton. Windows games bought on GOG are installed by lico from their offline installers, without Heroic, and become store-less games (D071).
+- Native / store-less: command + environment, optional Wine/Proton. Windows games bought on GOG are installed by lico from their offline installers, without Heroic, and become store-less games (D071); so are games in archives (D075).
 
 ## Saves
 Two coexisting locators: Ludusavi manifest (automatic) and user-defined/corrected paths (manual wins). Emulators: paths in their profile. Saves are versioned. Manifest: weekly download to `~/.cache/lico/ludusavi`, streamed parse (`saphyr-parser`), rules per game stored in the DB and resolved at use time through `PlacesProvider` (D039). Versions: `tar.gz` per snapshot (`tar` + `flate2`) in `<data>/lico/save-versions`, before/after each game launched by lico, last 10 kept (D040).

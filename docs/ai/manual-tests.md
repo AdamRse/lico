@@ -15,7 +15,7 @@ Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp
 
 4. **Loading screen** (D060): start a Steam game from the console. Expected: « Steam prépare le jeu… », then « Le jeu démarre… », then the game; none of Steam's windows shows (D063; the agent checked it with Spelunky, off screen). If Steam asks something (cloud conflict, licence), its window comes over the loading screen; answer with the mouse. The user approves the look.
 
-5. **GOG installer** (D071; the agent installed REANIMAL and its add-ons through the real window, off screen, and started the game): the user reviews the look and wording of *Bibliothèque* → *Installer un jeu GOG*, both *Parcourir…* dialogs, then plays the installed game from the console with the real pad and checks that the add-ons are there.
+5. **Installing a downloaded game** (D071, D075, D076; the agent installed REANIMAL from its wrong files through the real window, off screen, with a fake NAS): the user reviews the look and wording of *Bibliothèque* → *Installer un jeu* and of the *Copie sur le NAS* panel, the real *Parcourir…* dialogs, then plays the installed game from the console with the real pad and checks that the add-ons are there.
 
 ## Heroic
 1. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.
@@ -72,6 +72,7 @@ Use a temporary config first (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOM
 
 ## NAS
 Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`) and test folders on the NAS (e.g. `lico-test/saves`, `lico-test/library`), removed afterwards.
-1. **Synology "Din"** (only when it is on), with a user `lico` that is not an administrator and only opens the shared folder `lico`: password typed in the form, folder `/lico`, SFTP → *Enregistrer et tester la connexion* → « La connexion fonctionne. » and the folders `games`, `roms`, `emulators` appear. Same with rsync and `/volume1/lico` (the agent checked it on a local server refusing everything but rsync, not on DSM). With Din off: the NAS cannot be reached within ~15 s, nothing freezes.
-2. **Look and wording**: desktop *NAS* section (form, save counts, conflict line with its two buttons, item list, copy preview and progress), console game page line « Sauvegardes sur le NAS », *Dossier BIOS* field in the emulator editor.
+1. **Synology "Din"** (only when it is on), with a user `lico` that is not an administrator and only opens the shared folder `lico`: password typed in the form, folder `/lico`, SFTP → *Enregistrer et tester la connexion* → « La connexion fonctionne. » and the folders `games`, `installers`, `roms`, `emulators` appear. Same with rsync and `/volume1/lico` (the agent checked it on a local server refusing everything but rsync, not on DSM). With Din off: the NAS cannot be reached within ~15 s, nothing freezes.
+2. **Backup of a downloaded game on the real NAS** (D076): install a game with *Garder une copie sur le NAS* ticked. Expected: both panels progress on their own, `installers/<game>/` on the NAS holds every file; choosing the game again then *Copier seulement sur le NAS* says it was already there.
+3. **Look and wording**: desktop *NAS* section (form, save counts, conflict line with its two buttons, item list, copy preview and progress), console game page line « Sauvegardes sur le NAS », *Dossier BIOS* field in the emulator editor.
 

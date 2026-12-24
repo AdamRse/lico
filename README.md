@@ -88,7 +88,7 @@ S'il manque quelque chose, lico marche quand même : il s'affiche en plein écra
 ## Premiers pas
 
 1. Ouvre **lico** : tes jeux Steam et Heroic déjà installés sont dans *Bibliothèque*.
-2. Ajoute ce qui manque : *Installer un jeu GOG*, *Ajouter un jeu sans boutique*, ou *Émulateurs* pour tes jeux rétro.
+2. Ajoute ce qui manque : *Installer un jeu* (GOG ou archive), *Ajouter un jeu sans boutique*, ou *Émulateurs* pour tes jeux rétro.
 3. Clique *Passer en mode console*. **Avec la session dédiée, les applications ouvertes se ferment** : enregistre ton travail avant.
 4. Pour revenir : bouton **Guide** (le logo Xbox, au centre de la manette), puis *Revenir au bureau*.
 
@@ -120,12 +120,14 @@ Steam, Epic, GOG, Amazon (avec Heroic), jeux rétro et jeux sans boutique, Linux
 
 <img src="docs/images/console-jeu.webp" width="750" alt="La page d'un jeu, avec son temps de jeu et le bouton Jouer">
 
-### Installer un jeu GOG
+### Installer un jeu téléchargé
 
-lico installe lui-même les jeux Windows achetés sur gog.com, sans Heroic :
+lico installe lui-même les jeux Windows achetés sur gog.com, sans Heroic, et les jeux en archive (`.zip`, `.7z`, `.tar`) :
 
-1. Sur gog.com, télécharge les **installateurs hors ligne** pour Windows du jeu et de ses DLC (tous les fichiers `setup_…`, `.exe` et `.bin`) dans un même dossier.
-2. Dans lico : *Bibliothèque* → *Installer un jeu GOG*, choisis ce dossier, puis *Installer*.
+1. Pour un jeu GOG : sur gog.com, télécharge les **installateurs hors ligne** pour Windows du jeu et de ses DLC (tous les fichiers `setup_…`, `.exe` et `.bin`) dans un même dossier.
+2. Dans lico : *Bibliothèque* → *Installer un jeu*, choisis **n'importe quel fichier** du jeu, puis *Installer*. Si ce n'est pas le bon, lico trouve celui qui lance l'installation dans le même dossier.
+
+Si tu as un NAS, lico y copie en même temps les fichiers téléchargés (décoche *Garder une copie sur le NAS* si tu n'en veux pas). Une version plus ancienne y est remplacée, jamais une plus récente ; quand lico ne peut pas trancher, il te demande.
 
 Il faut une version de **Proton** (dans Steam : *Bibliothèque* → *Outils*) ou Wine, et pendant l'installation environ deux fois la taille des fichiers téléchargés en place libre. Pour mettre un jeu à jour ou lui ajouter un DLC, recommence avec les nouveaux fichiers et le même dossier d'installation.
 
@@ -161,6 +163,7 @@ lico y range tout dans un seul dossier, que tu peux changer :
 |---|---|
 | `saves/` | les sauvegardes, envoyées après chaque partie |
 | `games/` | tes jeux en `.zip`, `.7z` ou `.tar`, à installer d'un clic |
+| `installers/` | les installateurs des jeux GOG que tu as installés, copiés par lico, à réinstaller d'un clic |
 | `roms/<console>/` | tes ROMs, par exemple dans `roms/snes/` |
 | `emulators/apps/` | tes émulateurs : un fichier AppImage, ou un dossier complet |
 | `emulators/bios/`, `emulators/profiles/` | les BIOS et les réglages de tes émulateurs |
