@@ -166,7 +166,8 @@ impl InstallPanel {
             }
         }
         // The same file, as an installer or as the game: not two games.
-        page.set_either(self.found.iter().any(|p| p.kind == DownloadKind::Program));
+        let has = |kind| self.found.iter().any(|p| p.kind == kind);
+        page.set_either(has(DownloadKind::Setup) && has(DownloadKind::Program));
         let names = self.found.iter().map(|g| g.title.as_str().into());
         page.set_game_options(model(names.collect::<Vec<SharedString>>()));
         page.set_game_index(count(selected));

@@ -9,13 +9,13 @@ adds to `backlog.md` what fails, then deletes the entry. Newest last.
 
 ## Launching games
 Use a temporary config (`export XDG_CONFIG_HOME=/tmp/lico-cfg XDG_DATA_HOME=/tmp/lico-data XDG_CACHE_HOME=/tmp/lico-cache`), so the user's library is untouched. Needs a native Linux game and a Windows `.exe` (user had none on 2026-12-21).
-1. **Real Linux game**: `cargo run -p app -- --mode desktop`, *Bibliothèque* → *Ajouter un jeu sans boutique*, pick a native game executable with *Parcourir…*, save. Then `cargo run -p app -- --windowed --mode console`: Ⓐ → *Jouer* starts it; quitting in-game brings lico back with the play time. Game output: `<cache>/lico/last-game.log`.
-2. **Windows game with Proton** (backend checked by the agent on 2026-12-21 with `Ixion.exe` + GE-Proton: followed and closed; still to do through the editor UI): same with a `.exe` and *Lancer avec* = a detected Proton build (e.g. GE-Proton10-34); the first start creates `<data>/lico/prefixes/<id>`. A wrong runner path (*Autre Proton* = `/tmp/rien`) gives the error toast, not a crash.
-3. **Look of the editor**: the user reviews the form (mouse and keyboard) and the wording of the runner choices.
+1. **Real Linux game**: `cargo run -p app -- --mode desktop`, *Bibliothèque* → *Ajouter un jeu*, pick a native game executable with *Parcourir…*, *Ajouter*. Then `cargo run -p app -- --windowed --mode console`: Ⓐ → *Jouer* starts it; quitting in-game brings lico back with the play time. Game output: `<cache>/lico/last-game.log`.
+2. **Windows game with Proton** (backend checked by the agent on 2026-12-21 with `Ixion.exe` + GE-Proton: followed and closed): same with the `.exe` of a game ready to play; the first start creates `<data>/lico/prefixes/<id>`. A wrong runner path (sheet of the game → launch settings → *Paramètres avancés*, *Autre Proton* = `/tmp/rien`) gives the error toast, not a crash.
+3. **Look of the editor** (launch settings of a store-less game): the user reviews the form (mouse and keyboard) and the wording of the runner choices.
 
 4. **Loading screen** (D060): start a Steam game from the console. Expected: « Steam prépare le jeu… », then « Le jeu démarre… », then the game; none of Steam's windows shows (D063; the agent checked it with Spelunky, off screen). If Steam asks something (cloud conflict, licence), its window comes over the loading screen; answer with the mouse. The user approves the look.
 
-5. **Installing a downloaded game** (D071, D075, D076; the agent installed REANIMAL from its wrong files through the real window, off screen, with a fake NAS): the user reviews the look and wording of *Bibliothèque* → *Installer un jeu* and of the *Copie sur le NAS* panel, the real *Parcourir…* dialogs, then plays the installed game from the console with the real pad and checks that the add-ons are there.
+5. **Installing a downloaded game** (D071, D075, D076, D078, D079; the agent added OpenTTD in its three forms and reinstalled REANIMAL through the real window, off screen): the user reviews the look and wording of *Bibliothèque* → *Ajouter un jeu* (advanced settings, reinstalling, warning for a game of Steam) and of the *Copie sur le NAS* panel, the real *Parcourir…* dialogs, then plays the installed game from the console with the real pad and checks that the add-ons are there.
 
 ## Heroic
 1. **Amazon game**: none installed on 2026-12-21. Install one in Heroic, launch it from the console: starts without Heroic, end detected.

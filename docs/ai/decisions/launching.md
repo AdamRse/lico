@@ -47,6 +47,7 @@ Changes D027: a Heroic game set to `GE-Proton-latest` runs with a build lico dow
 `[proton] during_games`, a box in the desktop settings, off by default (a download can slow an online game down). On: download and installation go on during a game, still at nice 19. Removing builds and cleaning prefix copies always wait for the end: the running game may use them. The running game keeps the build decided at its launch (D064). Turning it off stops a download under way.
 
 ## D071 — GOG games installed by lico from their offline installers (2026-12-24, user request)
+_Updating over the existing folder is replaced by D079._
 The installers (Inno Setup, `setup_*.exe` + `.bin`) run silently through the Wine/Proton build that will run the game, in the game's own prefix, so redistributables and registry keys are where the game looks for them. Result: a store-less game (`gog_id` attribute, used for the save rules); the `gog` source stays Heroic's, whose scan would mark it uninstalled. Rejected: `innoextract` (not installed by default, and skips the scripts and redistributables), Heroic's `gogdl` (needs a GOG login).
 - **Read before running**: title in the program's resources, game and add-ons grouped by file name (a number after the name = a sequel, not an add-on), size of each `.bin` written in its header (cut download). What starts the game comes from `goggame-<id>.info`; its paths are only followed inside the folder.
 - **A silent installer waits forever for a missing file**: its log is read every second for that question. An add-on without its game gives up in `InitializeSetup` (code 1): seen in the log too. The same look estimates the progress from the size of the folders (1.9 bytes written per byte of installer, measured), as Inno Setup gives none. Only while installing; threads `lico-gog` and `lico-gog-wait`.
@@ -55,7 +56,21 @@ The installers (Inno Setup, `setup_*.exe` + `.bin`) run silently through the Win
 - Checked with REANIMAL and its 3 add-ons (15.9 GB) on Proton Experimental: about 3 minutes, no window.
 
 ## D075 — Any file of a download starts its installation; local archives (2026-12-24, user request)
+_The proposal to open the editor for other programs is replaced by D078._
 - The user chooses one file, not a folder, and may choose the wrong one: an add-on, a `.bin`, a manual next to the game all lead to the game's installer, and the panel says which file is used instead. A program that is no installer, with none next to it, is proposed as a game already installed (editor prefilled). A game cut short is told at once.
 - Archives go through the same service and thread (`InstallRequest::kind`). `launchers` runs the unpacking program itself, so it can be cancelled; how archives are opened and turned into games stays in `sync` (`ArchiveTools`), shared with the archives of the NAS. An archive holding GOG's installers is unpacked, then installed as such.
 - Unpacked in `.lico-unpack` next to the game's folder (same disk: moved, not copied), removed whatever happens. The game remembers its archive (`nas_*`), so the copy on the NAS is known to be the same.
 - `Gog*` types were renamed (`GameInstall`, `Package`…): they are no longer only about GOG.
+
+## D078 — One "Add a game" button: lico recognises the file (2026-12-24, user request)
+"Add" and "Install" were confusing, and the manual editor accepted an installer as a game. One panel, one file; `launchers::install` tells what it is:
+- **GOG installers / archive**: as before. **Other Windows installer** (Inno, NSIS, MSI, InstallShield… read in the file, else its name) → opened in its own window with Proton (user choice: every installer has its own silent options, or none), offered the folder of lico; once closed, the game is searched there, then in the prefix. **Anything else that runs** (`.exe`, AppImage, ELF, script) → a game ready to play, added where it is (`in_place`), nothing moved. A doubt between installer and game is a choice of the advanced settings, set to lico's guess.
+- **Already in Steam or Heroic** (same title, editions ignored, `model/twin.rs`): warning naming the store, adding stays possible. Stores are read again when the panel opens.
+- Folder, Wine/Proton build and "only copy to the NAS" are under *Advanced settings*, as are the launch options of the editor, now only for existing games.
+- Checked with OpenTTD (portable Linux, NSIS installer, zip) in the real window. GOG's Linux installers (`.sh`, MojoSetup, silent) are only covered by tests: none at hand.
+
+## D079 — A known game is reinstalled, never added twice (2026-12-24, user choices)
+A game is known by its file, folder, archive or title (`twin::known`). It keeps its id, so its images, labels, play time and settings.
+- **From scratch** (user choice; mods are lost, updates and new add-ons go this way too): the old folder is renamed next to the new one (`.X.lico-old`), put back on failure or cancellation, removed only after success (`.X.lico-done`, so a crash in between is settled at the next start, `replace::recover`). A folder lico did not make is never touched.
+- **Saves kept by default**: the prefix stays, saves inside the game's folder are copied to the new one; when their place is unknown, every file written after the installation is kept. Unticked, they are erased for good after a second click (user choice), lico's versions included, never a folder shared with other games; the NAS keeps its copies.
+- Checked with OpenTTD (both cases) and REANIMAL's real installers.

@@ -165,7 +165,8 @@ component Warnings inherits VerticalLayout {
         color: Theme.warning;
         font-size: Theme.size-body;
         wrap: word-wrap;
-        text: @tr("“{}” is already in your library: lico will install it again, from scratch. The mods added to its folder are lost.", InstallPage.known-title);
+        text: InstallPage.left-dir != "" ? @tr("“{}” is already in your library: lico will install it again, from scratch.", InstallPage.known-title)
+            : @tr("“{}” is already in your library: lico will install it again, from scratch. The mods added to its folder are lost.", InstallPage.known-title);
     }
     if InstallPage.known == 1 && InstallPage.left-dir != "": MutedText {
         text: @tr("lico did not make the current folder of the game: it will stay in {}.", InstallPage.left-dir);
@@ -200,6 +201,8 @@ component Warnings inherits VerticalLayout {
 component ChoicesForm inherits VerticalLayout {
     spacing: Theme.space-4;
     property <bool> found: InstallPage.game-options.length > 0;
+    // Nothing to choose for a Linux game that is ready.
+    property <bool> has-advanced: InstallPage.kind != 3 || InstallPage.either || InstallPage.windows;
     property <bool> erases: InstallPage.known == 1 && !InstallPage.keep-saves;
 
     HintedRow {
@@ -266,8 +269,8 @@ component ChoicesForm inherits VerticalLayout {
             }
         }
         if InstallPage.known != 0 || InstallPage.store != "": Warnings { }
-        AdvancedButton { open <=> InstallPage.advanced; }
-        if InstallPage.advanced: Advanced { }
+        if root.has-advanced: AdvancedButton { open <=> InstallPage.advanced; }
+        if root.has-advanced && InstallPage.advanced: Advanced { }
     }
     if InstallPage.problem != 0: Text {
         color: InstallPage.problem == 3 ? Theme.text-muted : Theme.danger;

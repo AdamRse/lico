@@ -176,6 +176,7 @@ export component LibrarySection inherits VerticalLayout {
             horizontal-stretch: 0;
             clicked => {
                 InstallPage.open = true;
+                InstallPage.advanced = false;
                 InstallPage.opened();
             }
         }

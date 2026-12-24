@@ -197,8 +197,8 @@ msgstr "Modifier le jeu"
 msgid "Name"
 msgstr "Nom"
 
-#: crates/ui-desktop/ui/install.slint:232
-#: crates/ui-desktop/ui/install.slint:232
+#: crates/ui-desktop/ui/install.slint:235
+#: crates/ui-desktop/ui/install.slint:235
 msgid "Name shown in the library"
 msgstr "Nom affiché dans la bibliothèque"
 
@@ -1672,7 +1672,7 @@ msgstr "Téléchargement de {} ({} %)"
 msgid "Proton version"
 msgstr "Version de Proton"
 
-#: crates/ui-desktop/ui/install.slint:237 crates/ui-desktop/ui/proton.slint:77
+#: crates/ui-desktop/ui/install.slint:240 crates/ui-desktop/ui/proton.slint:77
 msgid "Version"
 msgstr "Version"
 
@@ -1909,12 +1909,12 @@ msgstr "Le dossier des fichiers du jeu téléchargés sur gog.com, DLC compris."
 msgid "/path/to/the/downloads"
 msgstr "/chemin/des/téléchargements"
 
-#: crates/ui-desktop/ui/install.slint:219
-#: crates/ui-desktop/ui/install.slint:219
+#: crates/ui-desktop/ui/install.slint:222
+#: crates/ui-desktop/ui/install.slint:222
 msgid "Game"
 msgstr "Jeu"
 
-#: crates/ui-desktop/ui/install.slint:247
+#: crates/ui-desktop/ui/install.slint:250
 msgid "Add-ons"
 msgstr "DLC"
 
@@ -1922,20 +1922,20 @@ msgstr "DLC"
 msgid "Install in"
 msgstr "Installer dans"
 
-#: crates/ui-desktop/ui/install.slint:286
-#: crates/ui-desktop/ui/install.slint:286
+#: crates/ui-desktop/ui/install.slint:289
+#: crates/ui-desktop/ui/install.slint:289
 msgid "Install"
 msgstr "Installer"
 
-#: crates/ui-desktop/ui/install.slint:308
+#: crates/ui-desktop/ui/install.slint:311
 msgid "Installing {} ({} of {})… {}%"
 msgstr "Installation de {} ({} sur {})… {} %"
 
-#: crates/ui-desktop/ui/install.slint:309
+#: crates/ui-desktop/ui/install.slint:312
 msgid "Installing {}… {}%"
 msgstr "Installation de {}… {} %"
 
-#: crates/ui-desktop/ui/install.slint:328
+#: crates/ui-desktop/ui/install.slint:331
 msgid ""
 "Keep lico open: closing it or switching to console mode cancels the "
 "installation."
@@ -1949,7 +1949,7 @@ msgstr ""
 "{} est installé et dans ta bibliothèque. Tu peux supprimer les fichiers "
 "téléchargés."
 
-#: crates/ui-desktop/ui/install.slint:367
+#: crates/ui-desktop/ui/install.slint:370
 msgid "Add-ons not installed: {}"
 msgstr "DLC non installés : {}"
 
@@ -2104,13 +2104,13 @@ msgstr "Décompression… (quelques minutes pour un gros jeu)"
 msgid "Installed: the game is in the library."
 msgstr "Installé : le jeu est dans la bibliothèque."
 
-#: crates/ui-desktop/ui/install.slint:370
-#: crates/ui-desktop/ui/install.slint:370
+#: crates/ui-desktop/ui/install.slint:373
+#: crates/ui-desktop/ui/install.slint:373
 msgid "Started by"
 msgstr "Lancé par"
 
-#: crates/ui-desktop/ui/install.slint:371
-#: crates/ui-desktop/ui/install.slint:371
+#: crates/ui-desktop/ui/install.slint:374
+#: crates/ui-desktop/ui/install.slint:374
 msgid ""
 "If the game does not start, choose another file here, or later in Library."
 msgstr ""
@@ -2342,11 +2342,11 @@ msgstr ""
 "N'importe quel fichier du jeu : installateur GOG (.exe, .bin) ou archive "
 "(zip, 7z, tar). lico trouve les autres dans le même dossier."
 
-#: crates/ui-desktop/ui/install.slint:210
+#: crates/ui-desktop/ui/install.slint:213
 msgid "/path/to/setup_game.exe"
 msgstr "/chemin/vers/setup_jeu.exe"
 
-#: crates/ui-desktop/ui/install.slint:216
+#: crates/ui-desktop/ui/install.slint:219
 msgid ""
 "“{}” cannot start the installation. lico found the right file next to "
 "it: “{}”."
@@ -2354,7 +2354,7 @@ msgstr ""
 "« {} » ne peut pas lancer l'installation. lico a trouvé le bon fichier à "
 "côté : « {} »."
 
-#: crates/ui-desktop/ui/install.slint:258
+#: crates/ui-desktop/ui/install.slint:261
 msgid ""
 "The downloaded files are copied during the installation. An older version "
 "there is replaced, never a newer one."
@@ -2362,7 +2362,7 @@ msgstr ""
 "Les fichiers téléchargés sont copiés pendant l'installation. Une version "
 "plus ancienne y est remplacée, jamais une plus récente."
 
-#: crates/ui-desktop/ui/install.slint:260
+#: crates/ui-desktop/ui/install.slint:263
 msgid "Keep a copy on the NAS"
 msgstr "Garder une copie sur le NAS"
 
@@ -2373,11 +2373,11 @@ msgstr "Copier seulement sur le NAS"
 msgid "Add this game as it is"
 msgstr "Ajouter ce jeu tel quel"
 
-#: crates/ui-desktop/ui/install.slint:306
+#: crates/ui-desktop/ui/install.slint:309
 msgid "Unpacking {}… {}%"
 msgstr "Décompression de {}… {} %"
 
-#: crates/ui-desktop/ui/install.slint:357
+#: crates/ui-desktop/ui/install.slint:360
 msgid "{} is installed and in your library."
 msgstr "{} est installé et dans ta bibliothèque."
 
@@ -2488,7 +2488,7 @@ msgstr ""
 "Attention : « {} » est déjà installé avec {}. Tu peux l'ajouter quand "
 "même : il sera alors deux fois dans ta bibliothèque."
 
-#: crates/ui-desktop/ui/install.slint:168
+#: crates/ui-desktop/ui/install.slint:169
 msgid ""
 "“{}” is already in your library: lico will install it again, from "
 "scratch. The mods added to its folder are lost."
@@ -2496,29 +2496,29 @@ msgstr ""
 "« {} » est déjà dans ta bibliothèque : lico va le réinstaller à neuf. "
 "Les mods ajoutés dans son dossier seront perdus."
 
-#: crates/ui-desktop/ui/install.slint:171
+#: crates/ui-desktop/ui/install.slint:172
 msgid "lico did not make the current folder of the game: it will stay in {}."
 msgstr ""
 "Le dossier actuel du jeu n'a pas été créé par lico : il restera dans {}."
 
-#: crates/ui-desktop/ui/install.slint:175
+#: crates/ui-desktop/ui/install.slint:176
 msgid "Keep the saves"
 msgstr "Conserver les sauvegardes"
 
-#: crates/ui-desktop/ui/install.slint:186
+#: crates/ui-desktop/ui/install.slint:187
 msgid ""
 "The saves of this game on this PC will be erased for good, without a copy."
 msgstr ""
 "Les sauvegardes de ce jeu sur ce PC seront effacées définitivement, sans "
 "copie."
 
-#: crates/ui-desktop/ui/install.slint:189
+#: crates/ui-desktop/ui/install.slint:190
 msgid "“{}” is already in your library, with this very file: nothing to do."
 msgstr ""
 "« {} » est déjà dans ta bibliothèque, avec ce même fichier : il n'y a "
 "rien à faire."
 
-#: crates/ui-desktop/ui/install.slint:196
+#: crates/ui-desktop/ui/install.slint:197
 msgid ""
 "“{}” is already in your library: lico will start it with this file from "
 "now on."
@@ -2526,11 +2526,11 @@ msgstr ""
 "« {} » est déjà dans ta bibliothèque : lico le lancera désormais avec "
 "ce fichier."
 
-#: crates/ui-desktop/ui/install.slint:206
+#: crates/ui-desktop/ui/install.slint:209
 msgid "File of the game"
 msgstr "Fichier du jeu"
 
-#: crates/ui-desktop/ui/install.slint:207
+#: crates/ui-desktop/ui/install.slint:210
 msgid ""
 "Its installer, an archive (zip, 7z, tar), or the game itself if it is ready "
 "to play. lico sees what to do with it."
@@ -2538,11 +2538,11 @@ msgstr ""
 "Son installeur, une archive (zip, 7z, tar), ou le jeu lui-même s'il est "
 "prêt à jouer. lico voit tout seul quoi en faire."
 
-#: crates/ui-desktop/ui/install.slint:241
+#: crates/ui-desktop/ui/install.slint:244
 msgid "This game is ready to play: lico adds it without moving its files."
 msgstr "Ce jeu est prêt à jouer : lico l'ajoute sans déplacer ses fichiers."
 
-#: crates/ui-desktop/ui/install.slint:244
+#: crates/ui-desktop/ui/install.slint:247
 msgid ""
 "The game's installer will open in its own window: answer it, and close it at "
 "the end without starting the game. lico does the rest."
@@ -2550,27 +2550,27 @@ msgstr ""
 "L'installeur du jeu va s'ouvrir dans sa fenêtre : réponds à ses "
 "questions, puis ferme-le à la fin sans lancer le jeu. lico fait le reste."
 
-#: crates/ui-desktop/ui/install.slint:282
+#: crates/ui-desktop/ui/install.slint:285
 msgid "Really erase the saves?"
 msgstr "Vraiment effacer les sauvegardes ?"
 
-#: crates/ui-desktop/ui/install.slint:282
+#: crates/ui-desktop/ui/install.slint:285
 msgid "Reinstall and erase the saves"
 msgstr "Réinstaller et effacer les sauvegardes"
 
-#: crates/ui-desktop/ui/install.slint:283
+#: crates/ui-desktop/ui/install.slint:286
 msgid "Reinstall"
 msgstr "Réinstaller"
 
-#: crates/ui-desktop/ui/install.slint:284
+#: crates/ui-desktop/ui/install.slint:287
 msgid "Use this file"
 msgstr "Utiliser ce fichier"
 
-#: crates/ui-desktop/ui/install.slint:305
+#: crates/ui-desktop/ui/install.slint:308
 msgid "The installer of {} is open in its own window."
 msgstr "L'installeur de {} est ouvert dans sa fenêtre."
 
-#: crates/ui-desktop/ui/install.slint:313
+#: crates/ui-desktop/ui/install.slint:316
 msgid ""
 "Answer its questions and keep the folder it offers. At the end, close it "
 "without starting the game: lico then adds it."
@@ -2578,15 +2578,21 @@ msgstr ""
 "Réponds à ses questions et garde le dossier qu'il propose. À la fin, "
 "ferme-le sans lancer le jeu : lico l'ajoute ensuite."
 
-#: crates/ui-desktop/ui/install.slint:356
+#: crates/ui-desktop/ui/install.slint:359
 msgid "{} is in your library."
 msgstr "{} est dans ta bibliothèque."
 
-#: crates/ui-desktop/ui/install.slint:382
+#: crates/ui-desktop/ui/install.slint:385
 msgid "See the game"
 msgstr "Voir le jeu"
 
-#: crates/ui-desktop/ui/install.slint:393
-#: crates/ui-desktop/ui/install.slint:393
+#: crates/ui-desktop/ui/install.slint:396
+#: crates/ui-desktop/ui/install.slint:396
 msgid "Add a game"
 msgstr "Ajouter un jeu"
+
+#: crates/ui-desktop/ui/install.slint:168
+msgid ""
+"“{}” is already in your library: lico will install it again, from "
+"scratch."
+msgstr "« {} » est déjà dans ta bibliothèque : lico va le réinstaller à neuf."

@@ -40,7 +40,9 @@ const TOOLKITS: [&str; 8] = [
     "microsoftwindows",
 ];
 /// Ends of program names telling the system they are made for.
-const ENDS: [&str; 15] = [
+const ENDS: [&str; 17] = [
+    "installer for",
+    "setup for",
     "win64 shipping",
     "wingdk shipping",
     "linux shipping",
@@ -199,6 +201,10 @@ mod tests {
         assert_eq!(t("/dl/Celeste-1.4-x86_64.AppImage", None), "Celeste");
         assert_eq!(t("/dl/SuperTux_v0.6.3.AppImage", None), "Super Tux");
         assert_eq!(t("/dl/quest-setup.exe", Some("Quest Installer")), "Quest");
+        assert_eq!(
+            t("/dl/ottd.exe", Some("OpenTTD Installer for Windows")),
+            "OpenTTD"
+        );
         assert_eq!(t("/dl/2048.exe", None), "2048");
         assert_eq!(t("/dl/supertux.x86_64", None), "supertux");
         assert_eq!(t("/g/Portal 2/portal2.exe", None), "Portal 2");
