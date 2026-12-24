@@ -11,7 +11,7 @@ use std::sync::Arc;
 use lico_core::model::{DetectedRunner, InstalledGame, RunnerKind};
 use lico_core::services::{
     BackupRequest, DownloadKind, GameBackup, GameInstall, GameRepository, InstallProblem,
-    InstallRequest, InstallState, Package,
+    InstallRequest, InstallState, Package, Verdict,
 };
 use slint::{ComponentHandle, Model, SharedString};
 
@@ -41,6 +41,8 @@ pub struct InstallPanel {
     program: Option<PathBuf>,
     /// Programs of the game just installed from an archive.
     new_game: Option<InstalledGame>,
+    /// First file of the game being installed and saved at the same time.
+    on_trial: Option<PathBuf>,
 }
 
 impl InstallPanel {
@@ -59,6 +61,7 @@ impl InstallPanel {
             found: Vec::new(),
             program: None,
             new_game: None,
+            on_trial: None,
         }
     }
 
@@ -91,7 +94,7 @@ impl InstallPanel {
             }
         });
         page.on_install(action(this, ui, Self::install));
-        page.on_save_only(action(this, ui, |s, ui| s.back_up(ui)));
+        page.on_save_only(action(this, ui, |s, ui| s.back_up(ui, false)));
         page.on_keep_changed(action(this, ui, |s, ui| {
             let keep = ui.global::<InstallPage>().get_keep_copy();
             if let Err(err) = s.services.settings.set_keep_installers(keep) {
@@ -262,13 +265,13 @@ impl InstallPanel {
         page.set_programs(model(Vec::new()));
         page.set_stage(1);
         if page.get_keep_copy() {
-            self.back_up(ui);
+            self.back_up(ui, true);
         }
         self.refresh(ui);
     }
 
-    /// Saves the chosen game on the NAS, whatever becomes of its installation.
-    fn back_up(&mut self, ui: &DesktopWindow) {
+    /// Saves the chosen game on the NAS; `installing`: `judge` follows.
+    fn back_up(&mut self, ui: &DesktopWindow, installing: bool) {
         let index = ui.global::<InstallPage>().get_game_index();
         let game = usize::try_from(index).ok().and_then(|i| self.found.get(i));
         if let (Some(backup), Some(game)) = (&self.services.backup, game) {
@@ -276,7 +279,18 @@ impl InstallPanel {
                 title: game.title.clone(),
                 kind: game.kind,
                 files: game.files.clone(),
+                on_trial: installing,
             });
+            if installing {
+                self.on_trial = game.files.first().cloned();
+            }
+        }
+    }
+
+    /// The installation ended: tells the backup what it showed of the files.
+    fn judge(&mut self, verdict: Verdict) {
+        if let (Some(backup), Some(file)) = (&self.services.backup, self.on_trial.take()) {
+            backup.judge(&file, verdict);
         }
     }
 
@@ -328,6 +342,11 @@ impl InstallPanel {
                 failed,
                 programs,
             } => {
+                self.judge(if failed.is_empty() {
+                    Verdict::Good
+                } else {
+                    Verdict::Unknown
+                });
                 // Told once: the answer to an earlier notification may already show it.
                 if page.get_stage() == 1 {
                     page.set_step_title(title.as_str().into());
@@ -351,15 +370,16 @@ impl InstallPanel {
                         | InstallProblem::BadArchive(_)
                 );
                 // Half a game is not worth saving.
-                if let Some(backup) = self.services.backup.as_ref().filter(|_| bad_files)
-                    && page.get_stage() == 1
-                {
-                    backup.cancel();
-                }
+                self.judge(if bad_files {
+                    Verdict::Bad
+                } else {
+                    Verdict::Unknown
+                });
                 page.set_stage(0);
                 show_problem(&page, &problem);
             }
             InstallState::Cancelled => {
+                self.judge(Verdict::Unknown);
                 page.set_stage(0);
                 page.set_problem(3);
             }

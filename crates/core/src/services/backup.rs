@@ -1,8 +1,9 @@
 //! `GameBackup`: keeps a copy of downloaded games (GOG's installers, archives) on the NAS, on its
-//! own, whatever becomes of the installation: what to save (`BackupRequest`), how it goes
-//! (`BackupState`), and the user's answer when both copies conflict. Implemented in `sync`.
+//! own thread, next to the installation: what to save (`BackupRequest`), how it goes
+//! (`BackupState`), the user's answer when both copies conflict, and what the installation showed
+//! of the files (`Verdict`): nothing is removed from the NAS before it. Implemented in `sync`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::RemoteError;
 use crate::model::BackupConflict;
@@ -24,6 +25,19 @@ pub struct BackupRequest {
     pub kind: DownloadKind,
     /// Its files, all in the same folder.
     pub files: Vec<PathBuf>,
+    /// Being installed: `judge` will tell whether the files are good.
+    pub on_trial: bool,
+}
+
+/// What the installation showed of the files being saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    /// Installed: they may replace an older version.
+    Good,
+    /// Damaged or incomplete: not worth keeping.
+    Bad,
+    /// Cancelled, or failed for another reason: kept, next to the older version.
+    Unknown,
 }
 
 /// How a backup ended well.
@@ -54,6 +68,10 @@ pub enum BackupState {
         /// Asked to stop: it does after the file being sent.
         stopping: bool,
     },
+    /// All sent; waits for `judge`.
+    Waiting {
+        title: String,
+    },
     /// Waits for `answer`.
     Asking {
         title: String,
@@ -65,6 +83,10 @@ pub enum BackupState {
     },
     /// Files already sent stay, and are not sent again next time.
     Cancelled {
+        title: String,
+    },
+    /// The files turned out to be bad: those sent were removed.
+    Rejected {
         title: String,
     },
     Failed {
@@ -79,6 +101,8 @@ pub trait GameBackup: Send + Sync {
     fn start(&self, request: BackupRequest);
     /// Answer to `Asking`: replace the NAS's copy, or keep it.
     fn answer(&self, replace: bool);
+    /// How the installation of a game `on_trial` ended; `file` = its first file.
+    fn judge(&self, file: &Path, verdict: Verdict);
     /// Gives up the backup under way.
     fn cancel(&self);
     fn state(&self) -> BackupState;

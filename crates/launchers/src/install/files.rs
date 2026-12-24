@@ -86,7 +86,12 @@ pub fn find(
 
 /// The game of an archive.
 fn archive(file: &Path, title: String, games_dir: &Path) -> Found {
-    let version = ReleaseName::of_title(&title).map_or_else(|| "?".into(), |n| n.version_text());
+    let release = ReleaseName::of_title(&title);
+    let version = release
+        .as_ref()
+        .map_or_else(|| "?".into(), ReleaseName::version_text);
+    // The next version goes to the same folder, so it updates the game.
+    let title = without_version(&title, release.and_then(|r| r.version).as_deref());
     let package = Package {
         kind: DownloadKind::Archive,
         version,
@@ -101,6 +106,16 @@ fn archive(file: &Path, title: String, games_dir: &Path) -> Found {
         selected: 0,
         redirected: false,
     }
+}
+
+/// `Hollow Lantern v1.5` → `Hollow Lantern`.
+fn without_version(title: &str, version: Option<&str>) -> String {
+    let words = title.split_whitespace().take_while(|word| {
+        let word = word.to_lowercase();
+        Some(word.strip_prefix('v').unwrap_or(&word)) != version
+    });
+    let words: Vec<&str> = words.collect();
+    words.join(" ").trim_end_matches([' ', '-']).to_owned()
 }
 
 /// The games whose installers are in `folder`, by title, each with its add-ons.

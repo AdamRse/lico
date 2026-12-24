@@ -217,5 +217,11 @@ fn an_archive_is_a_game_by_itself() {
         (DownloadKind::Archive, false)
     );
     assert_eq!((game.version.as_str(), &game.files), ("1.5", &vec![file]));
-    assert_eq!(game.dir, PathBuf::from("/g/Hollow v1.5"));
+    assert_eq!(game.title, "Hollow");
+    assert_eq!(game.dir, PathBuf::from("/g/Hollow"));
+    assert_eq!(
+        without_version("Half-Life 2 - v1.1 beta", Some("1.1")),
+        "Half-Life 2"
+    );
+    assert_eq!(without_version("Alba", None), "Alba");
 }

@@ -74,6 +74,8 @@ fn show(page: &BackupPage, state: &BackupState) {
             };
             (stage, title.as_str())
         }
+        BackupState::Waiting { title } => (10, title.as_str()),
+        BackupState::Rejected { title } => (11, title.as_str()),
         BackupState::Cancelled { title } => (8, title.as_str()),
         BackupState::Failed { title, error } => {
             page.set_problem(problem_code(error.problem));

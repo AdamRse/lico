@@ -127,7 +127,7 @@ lico installe lui-même les jeux Windows achetés sur gog.com, sans Heroic, et l
 1. Pour un jeu GOG : sur gog.com, télécharge les **installateurs hors ligne** pour Windows du jeu et de ses DLC (tous les fichiers `setup_…`, `.exe` et `.bin`) dans un même dossier.
 2. Dans lico : *Bibliothèque* → *Installer un jeu*, choisis **n'importe quel fichier** du jeu, puis *Installer*. Si ce n'est pas le bon, lico trouve celui qui lance l'installation dans le même dossier.
 
-Si tu as un NAS, lico y copie en même temps les fichiers téléchargés (décoche *Garder une copie sur le NAS* si tu n'en veux pas). Une version plus ancienne y est remplacée, jamais une plus récente ; quand lico ne peut pas trancher, il te demande.
+Si tu as un NAS, lico y copie en même temps les fichiers téléchargés (décoche *Garder une copie sur le NAS* si tu n'en veux pas). Une version plus ancienne y est remplacée une fois le jeu bien installé, jamais une plus récente ; quand lico ne peut pas trancher, il te demande.
 
 Il faut une version de **Proton** (dans Steam : *Bibliothèque* → *Outils*) ou Wine, et pendant l'installation environ deux fois la taille des fichiers téléchargés en place libre. Pour mettre un jeu à jour ou lui ajouter un DLC, recommence avec les nouveaux fichiers et le même dossier d'installation.
 

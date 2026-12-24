@@ -7,7 +7,8 @@ import { NasTexts, Status } from "nas-page.slint";
 
 export global BackupPage {
     // 0 none, 1 comparing, 2 sending, 3 asking, 4 sent, 5 already there, 6 newer on the NAS
-    // (`nas-version`), 7 the NAS's was kept, 8 cancelled, 9 failed (`problem`, `detail`).
+    // (`nas-version`), 7 the NAS's was kept, 8 cancelled, 9 failed (`problem`, `detail`),
+    // 10 sent, waiting for the end of the installation, 11 bad files, not kept.
     in-out property <int> stage;
     in property <string> title;
     in property <int> percent;
@@ -43,7 +44,7 @@ component Question inherits VerticalLayout {
     }
     MutedText {
         wrap: word-wrap;
-        text: @tr("Replacing removes the NAS's copy of this game, add-ons included, once this PC's is sent. The installation goes on meanwhile.");
+        text: @tr("Replacing removes the NAS's copy of this game, add-ons included, once this PC's is sent (and the installation has succeeded, if there is one).");
     }
     HorizontalLayout {
         spacing: Theme.space-3;
@@ -58,7 +59,7 @@ export component BackupPanel inherits Panel {
     if BackupPage.stage == 3: Question { }
     if BackupPage.stage != 3: Status {
         good: BackupPage.stage >= 4 && BackupPage.stage <= 6;
-        bad: BackupPage.stage == 9;
+        bad: BackupPage.stage == 9 || BackupPage.stage == 11;
         text: BackupPage.stage == 1 ? @tr("{}: looking at what the NAS already has…", BackupPage.title)
             : BackupPage.stage == 2 ? (BackupPage.stopping
                 ? @tr("{}: stopping after the file being sent… {}%", BackupPage.title, BackupPage.percent)
@@ -68,6 +69,8 @@ export component BackupPanel inherits Panel {
             : BackupPage.stage == 6 ? @tr("The NAS already holds a newer version of {} ({}): it was kept.", BackupPage.title, BackupPage.nas-version)
             : BackupPage.stage == 7 ? @tr("The NAS's copy of {} was kept.", BackupPage.title)
             : BackupPage.stage == 8 ? @tr("{}: copy to the NAS stopped. Next time, the files already sent will not be sent again.", BackupPage.title)
+            : BackupPage.stage == 10 ? @tr("{} is copied to the NAS. lico waits for the end of the installation to be sure its files are good.", BackupPage.title)
+            : BackupPage.stage == 11 ? @tr("{}: its files are damaged, incomplete or protected, so they were not kept on the NAS. What was there has not changed.", BackupPage.title)
             : BackupPage.title + " — " + NasTexts.problem(BackupPage.problem, BackupPage.detail);
     }
     if BackupPage.stage == 2: Rectangle {
@@ -85,7 +88,7 @@ export component BackupPanel inherits Panel {
         wrap: word-wrap;
         text: @tr("Keep lico open: closing it or switching to console mode stops the copy. To go on where it stopped, choose the game again, then “Only copy to the NAS”.");
     }
-    if BackupPage.stage != 3: HorizontalLayout {
+    if BackupPage.stage != 3 && BackupPage.stage != 10: HorizontalLayout {
         alignment: start;
         ActionButton {
             text: BackupPage.stage <= 2 ? @tr("Stop") : @tr("Close");

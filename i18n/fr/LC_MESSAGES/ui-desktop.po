@@ -593,10 +593,10 @@ msgstr "Ajouter"
 msgid "Existing label"
 msgstr "Étiquette existante"
 
-#: crates/ui-desktop/ui/backup.slint:91
-#: crates/ui-desktop/ui/backup.slint:91
-#: crates/ui-desktop/ui/backup.slint:91
-#: crates/ui-desktop/ui/backup.slint:91
+#: crates/ui-desktop/ui/backup.slint:94
+#: crates/ui-desktop/ui/backup.slint:94
+#: crates/ui-desktop/ui/backup.slint:94
+#: crates/ui-desktop/ui/backup.slint:94
 msgid "Close"
 msgstr "Fermer"
 
@@ -2210,7 +2210,7 @@ msgstr ""
 "Services de fichiers → FTP → SFTP) et autorisé pour cet utilisateur "
 "(Applications)."
 
-#: crates/ui-desktop/ui/backup.slint:35
+#: crates/ui-desktop/ui/backup.slint:36
 msgid ""
 "The NAS already holds {} in the same version, but the file {} is not the "
 "same."
@@ -2218,13 +2218,13 @@ msgstr ""
 "Le NAS contient déjà {} dans la même version, mais le fichier {} n'est "
 "pas le même."
 
-#: crates/ui-desktop/ui/backup.slint:36
+#: crates/ui-desktop/ui/backup.slint:37
 msgid "The NAS already holds {}, and lico cannot tell which one is newer."
 msgstr ""
 "Le NAS contient déjà {}, et lico ne peut pas savoir lequel est le plus "
 "récent."
 
-#: crates/ui-desktop/ui/backup.slint:37
+#: crates/ui-desktop/ui/backup.slint:38
 msgid ""
 "The version of {} on the NAS is older, but it has add-ons you do not have "
 "here: {}."
@@ -2232,7 +2232,7 @@ msgstr ""
 "La version de {} sur le NAS est plus ancienne, mais elle a des DLC que tu "
 "n'as pas ici : {}."
 
-#: crates/ui-desktop/ui/backup.slint:38
+#: crates/ui-desktop/ui/backup.slint:39
 msgid ""
 "The version of {} on the NAS is newer, but it lacks add-ons you have here: "
 "{}."
@@ -2240,61 +2240,53 @@ msgstr ""
 "La version de {} sur le NAS est plus récente, mais il lui manque des DLC "
 "que tu as ici : {}."
 
-#: crates/ui-desktop/ui/backup.slint:42
+#: crates/ui-desktop/ui/backup.slint:43
 msgid "This PC: {}  ·  NAS: {}"
 msgstr "Ce PC : {}  ·  NAS : {}"
 
-#: crates/ui-desktop/ui/backup.slint:46
-msgid ""
-"Replacing removes the NAS's copy of this game, add-ons included, once this "
-"PC's is sent. The installation goes on meanwhile."
-msgstr ""
-"Remplacer supprime la copie de ce jeu sur le NAS, DLC compris, une fois "
-"celle de ce PC envoyée. L'installation continue pendant ce temps."
-
-#: crates/ui-desktop/ui/backup.slint:51
+#: crates/ui-desktop/ui/backup.slint:52
 msgid "Keep the NAS's"
 msgstr "Garder celle du NAS"
 
-#: crates/ui-desktop/ui/backup.slint:52
+#: crates/ui-desktop/ui/backup.slint:53
 msgid "Replace it"
 msgstr "La remplacer"
 
-#: crates/ui-desktop/ui/backup.slint:57
+#: crates/ui-desktop/ui/backup.slint:58
 msgid "Copy on the NAS"
 msgstr "Copie sur le NAS"
 
-#: crates/ui-desktop/ui/backup.slint:62
+#: crates/ui-desktop/ui/backup.slint:63
 msgid "{}: looking at what the NAS already has…"
 msgstr "{} : lico regarde ce que le NAS contient déjà…"
 
-#: crates/ui-desktop/ui/backup.slint:64
+#: crates/ui-desktop/ui/backup.slint:65
 msgid "{}: stopping after the file being sent… {}%"
 msgstr "{} : arrêt après le fichier en cours d'envoi… {} %"
 
-#: crates/ui-desktop/ui/backup.slint:65
+#: crates/ui-desktop/ui/backup.slint:66
 msgid "{}: copying to the NAS… {}%"
 msgstr "{} : copie sur le NAS… {} %"
 
-#: crates/ui-desktop/ui/backup.slint:66
+#: crates/ui-desktop/ui/backup.slint:67
 msgid "{} is saved on the NAS."
 msgstr "{} est sauvegardé sur le NAS."
 
-#: crates/ui-desktop/ui/backup.slint:67
+#: crates/ui-desktop/ui/backup.slint:68
 msgid "{} was already on the NAS, with the same files."
 msgstr "{} était déjà sur le NAS, avec les mêmes fichiers."
 
-#: crates/ui-desktop/ui/backup.slint:68
+#: crates/ui-desktop/ui/backup.slint:69
 msgid "The NAS already holds a newer version of {} ({}): it was kept."
 msgstr ""
 "Le NAS contient déjà une version plus récente de {} ({}) : elle a été "
 "gardée."
 
-#: crates/ui-desktop/ui/backup.slint:69
+#: crates/ui-desktop/ui/backup.slint:70
 msgid "The NAS's copy of {} was kept."
 msgstr "La copie de {} sur le NAS a été gardée."
 
-#: crates/ui-desktop/ui/backup.slint:70
+#: crates/ui-desktop/ui/backup.slint:71
 msgid ""
 "{}: copy to the NAS stopped. Next time, the files already sent will not be "
 "sent again."
@@ -2302,7 +2294,7 @@ msgstr ""
 "{} : copie sur le NAS arrêtée. La prochaine fois, les fichiers déjà "
 "envoyés ne le seront pas à nouveau."
 
-#: crates/ui-desktop/ui/backup.slint:86
+#: crates/ui-desktop/ui/backup.slint:89
 msgid ""
 "Keep lico open: closing it or switching to console mode stops the copy. To "
 "go on where it stopped, choose the game again, then “Only copy to the NAS”."
@@ -2311,7 +2303,7 @@ msgstr ""
 "Pour la reprendre où elle s'est arrêtée, choisis à nouveau le jeu, puis "
 "« Copier seulement sur le NAS »."
 
-#: crates/ui-desktop/ui/backup.slint:91
+#: crates/ui-desktop/ui/backup.slint:94
 msgid "Stop"
 msgstr "Arrêter"
 
@@ -2415,3 +2407,27 @@ msgstr ""
 #: crates/ui-desktop/ui/nas-page.slint:131
 msgid "Installers of a game"
 msgstr "Installateurs d'un jeu"
+
+#: crates/ui-desktop/ui/backup.slint:47
+msgid ""
+"Replacing removes the NAS's copy of this game, add-ons included, once this "
+"PC's is sent (and the installation has succeeded, if there is one)."
+msgstr ""
+"Remplacer supprime la copie de ce jeu sur le NAS, DLC compris, une fois "
+"celle de ce PC envoyée (et l'installation réussie, s'il y en a une)."
+
+#: crates/ui-desktop/ui/backup.slint:72
+msgid ""
+"{} is copied to the NAS. lico waits for the end of the installation to be "
+"sure its files are good."
+msgstr ""
+"{} est copié sur le NAS. lico attend la fin de l'installation pour être sûr "
+"que ses fichiers sont bons."
+
+#: crates/ui-desktop/ui/backup.slint:73
+msgid ""
+"{}: its files are damaged, incomplete or protected, so they were not kept on "
+"the NAS. What was there has not changed."
+msgstr ""
+"{} : ses fichiers sont abîmés, incomplets ou protégés, ils n'ont donc "
+"pas été gardés sur le NAS. Ce qui s'y trouvait n'a pas changé."

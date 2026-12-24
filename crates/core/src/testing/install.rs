@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use super::lock;
 use crate::services::{
     Addon, BackupRequest, BackupState, DownloadKind, Found, GameBackup, GameInstall,
-    InstallProblem, InstallRequest, InstallState, Package,
+    InstallProblem, InstallRequest, InstallState, Package, Verdict,
 };
 
 /// Finds `Quest` (one add-on) in the folder `/downloads`, nothing elsewhere. Any other file of
@@ -75,6 +75,7 @@ pub struct FakeBackup {
     pub requests: Mutex<Vec<BackupRequest>>,
     pub state: Mutex<BackupState>,
     pub answers: Mutex<Vec<bool>>,
+    pub verdicts: Mutex<Vec<(PathBuf, Verdict)>>,
     pub cancelled: Mutex<bool>,
 }
 
@@ -88,6 +89,10 @@ impl GameBackup for FakeBackup {
 
     fn answer(&self, replace: bool) {
         lock(&self.answers).push(replace);
+    }
+
+    fn judge(&self, file: &Path, verdict: Verdict) {
+        lock(&self.verdicts).push((file.to_owned(), verdict));
     }
 
     fn cancel(&self) {

@@ -45,7 +45,12 @@ impl Bench {
     }
 
     fn start(&self, kind: DownloadKind, files: &[(&str, &str)]) {
+        self.begin(kind, files, false);
+    }
+
+    fn begin(&self, kind: DownloadKind, files: &[(&str, &str)], on_trial: bool) {
         self.worker.start(BackupRequest {
+            on_trial,
             title: "Quest".into(),
             kind,
             files: files
@@ -161,6 +166,65 @@ fn an_archive_goes_with_the_games_of_the_nas() {
     assert_eq!(b.nas("games"), wanted);
 }
 
+/// `Quest-v1.1.zip` saved while installed, the NAS having `there`; also gives the state
+/// reached before the installation ended.
+fn on_trial(there: &str, verdict: Verdict) -> (Vec<String>, BackupState, BackupState) {
+    let b = bench();
+    b.write(&format!("nas/lico/games/{there}"), "old");
+    b.begin(DownloadKind::Archive, &[("Quest-v1.1.zip", "newer")], true);
+    let end = Instant::now() + Duration::from_secs(20);
+    let mut before = b.worker.state();
+    while !matches!(before, BackupState::Waiting { .. }) && Instant::now() < end {
+        if matches!(before, BackupState::Asking { .. }) {
+            b.worker.answer(true);
+        }
+        std::thread::sleep(Duration::from_millis(2));
+        before = b.worker.state();
+    }
+    assert!(b.nas("games").contains(&(there.into(), "old".into())));
+    b.worker
+        .judge(&b.tmp.path().join("pc/Quest-v1.1.zip"), verdict);
+    let after = b.settled();
+    let names = b
+        .nas("games")
+        .into_iter()
+        .map(|(name, text)| name + "=" + &text);
+    (names.collect(), before, after)
+}
+
+#[test]
+fn nothing_is_replaced_before_the_installation_proves_the_files() {
+    let title = || "Quest".to_owned();
+    let (waiting, sent) = (
+        BackupState::Waiting { title: title() },
+        done(BackupResult::Sent),
+    );
+    let (old, new) = ("Quest-v1.0.zip=old", "Quest-v1.1.zip=newer");
+    let rejected = BackupState::Rejected { title: title() };
+    for (verdict, left, end) in [
+        (Verdict::Good, vec![new], &sent),
+        (Verdict::Bad, vec![old], &rejected),
+        (Verdict::Unknown, vec![old, new], &sent),
+    ] {
+        let (files, before, after) = on_trial("Quest-v1.0.zip", verdict);
+        assert_eq!((files, &before, &after), (own_names(&left), &waiting, end));
+    }
+    // Same name, and the user said to replace it.
+    let stopped = BackupState::Cancelled { title: title() };
+    for (verdict, left, end) in [
+        (Verdict::Good, new, &sent),
+        (Verdict::Bad, "Quest-v1.1.zip=old", &rejected),
+        (Verdict::Unknown, "Quest-v1.1.zip=old", &stopped),
+    ] {
+        let (files, _, after) = on_trial("Quest-v1.1.zip", verdict);
+        assert_eq!((files, &after), (own_names(&[left]), end));
+    }
+}
+
+fn own_names(names: &[&str]) -> Vec<String> {
+    names.iter().map(|n| (*n).to_owned()).collect()
+}
+
 #[test]
 fn stops_and_goes_on_with_the_next_one() {
     let b = bench();
@@ -187,6 +251,7 @@ fn says_why_it_failed() {
         let _ = lock(&heard).send(());
     }));
     worker.start(BackupRequest {
+        on_trial: false,
         title: "Quest".into(),
         kind: DownloadKind::Archive,
         files: vec![Path::new("/a.zip").into()],

@@ -26,7 +26,7 @@ mod session;
 mod setup;
 mod sound;
 
-pub use backup::{BackupRequest, BackupResult, BackupState, DownloadKind, GameBackup};
+pub use backup::{BackupRequest, BackupResult, BackupState, DownloadKind, GameBackup, Verdict};
 pub use clock::{Clock, SystemClock};
 pub use gamepad::{GamepadSource, edit_game};
 pub use games::{GameControl, GameEvent, GameHooks, HookChain};

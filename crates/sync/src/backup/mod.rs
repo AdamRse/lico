@@ -5,17 +5,18 @@
 
 mod job;
 
-use std::path::PathBuf;
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use lico_core::model::BackupConflict;
 use lico_core::services::{
-    BackupRequest, BackupState, GameBackup, RemoteError, RemoteProblem, RemoteStorage,
+    BackupRequest, BackupState, GameBackup, RemoteError, RemoteProblem, RemoteStorage, Verdict,
 };
 
-use job::{End, Job};
+use job::{End, Job, Wait};
 
 /// Where backups go.
 pub struct BackupTarget {
@@ -31,6 +32,8 @@ pub type BackupBuild = Box<dyn Fn() -> Option<BackupTarget> + Send>;
 enum Message {
     Start(BackupRequest),
     Answer(bool),
+    /// `Shared::trials` changed.
+    Judged,
     Cancel,
 }
 
@@ -46,6 +49,8 @@ struct Shared {
     listeners: Mutex<Vec<Box<dyn Fn() + Send + Sync>>>,
     /// The backup under way must stop.
     cancelled: AtomicBool,
+    /// Games being installed, by first file, and how it ended.
+    trials: Mutex<HashMap<PathBuf, Option<Verdict>>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -56,7 +61,10 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 fn active(state: &BackupState) -> bool {
     matches!(
         state,
-        BackupState::Looking { .. } | BackupState::Sending { .. } | BackupState::Asking { .. }
+        BackupState::Looking { .. }
+            | BackupState::Sending { .. }
+            | BackupState::Waiting { .. }
+            | BackupState::Asking { .. }
     )
 }
 
@@ -70,6 +78,10 @@ impl Shared {
             *current = state;
         }
         self.tell();
+    }
+
+    fn verdict(&self, file: Option<&PathBuf>) -> Option<Verdict> {
+        *lock(&self.trials).get(file?)?
     }
 
     fn tell(&self) {
@@ -98,36 +110,71 @@ impl BackupWorker {
     }
 }
 
+/// What the thread waits for in the middle of a backup.
+struct Waiting<'a> {
+    title: &'a str,
+    /// Key of `Shared::trials`.
+    file: Option<&'a PathBuf>,
+    messages: &'a Receiver<Message>,
+    shared: &'a Shared,
+    /// Asked meanwhile.
+    queue: &'a mut VecDeque<BackupRequest>,
+}
+
+impl Wait for Waiting<'_> {
+    fn answer(&mut self, conflict: BackupConflict) -> Option<bool> {
+        self.shared.set(BackupState::Asking {
+            title: self.title.to_owned(),
+            conflict,
+        });
+        loop {
+            if self.shared.verdict(self.file) == Some(Verdict::Bad) {
+                return None;
+            }
+            match self.messages.recv() {
+                Ok(Message::Answer(replace)) => return Some(replace),
+                Ok(Message::Start(request)) => self.queue.push_back(request),
+                Ok(Message::Judged) => {}
+                Ok(Message::Cancel) | Err(_) => return None,
+            }
+        }
+    }
+
+    fn verdict(&mut self) -> Verdict {
+        loop {
+            if let Some(verdict) = self.shared.verdict(self.file) {
+                return verdict;
+            }
+            self.shared.set(BackupState::Waiting {
+                title: self.title.to_owned(),
+            });
+            match self.messages.recv() {
+                Ok(Message::Start(request)) => self.queue.push_back(request),
+                Ok(_) => {}
+                Err(_) => return Verdict::Unknown,
+            }
+        }
+    }
+}
+
 fn run(build: &BackupBuild, messages: &Receiver<Message>, shared: &Shared) {
-    // Asked while another one was waiting for an answer.
-    let mut waiting = std::collections::VecDeque::new();
+    // Asked while another one was waiting.
+    let mut queue = VecDeque::new();
     loop {
-        let request = match waiting.pop_front() {
+        let request = match queue.pop_front() {
             Some(request) => request,
             None => match messages.recv() {
                 Ok(Message::Start(request)) => request,
                 // Come too late.
-                Ok(Message::Answer(_) | Message::Cancel) => continue,
+                Ok(Message::Answer(_) | Message::Judged | Message::Cancel) => continue,
                 Err(_) => break,
             },
         };
         let title = request.title.clone();
+        let file = request.files.first();
         shared.set(BackupState::Looking {
             title: title.clone(),
         });
-        let mut ask = |conflict: BackupConflict| {
-            shared.set(BackupState::Asking {
-                title: title.clone(),
-                conflict,
-            });
-            loop {
-                match messages.recv() {
-                    Ok(Message::Answer(replace)) => return Some(replace),
-                    Ok(Message::Start(request)) => waiting.push_back(request),
-                    Ok(Message::Cancel) | Err(_) => return None,
-                }
-            }
-        };
         let end = match build() {
             Some(target) => Job {
                 target: &target,
@@ -140,20 +187,34 @@ fn run(build: &BackupBuild, messages: &Receiver<Message>, shared: &Shared) {
                     });
                 },
                 cancelled: &|| shared.cancelled.load(Ordering::SeqCst),
+                verdict: &|| shared.verdict(file),
             }
-            .run(&mut ask),
+            .run(&mut Waiting {
+                title: &title,
+                file,
+                messages,
+                shared,
+                queue: &mut queue,
+            }),
             None => {
                 let error = RemoteError::new(RemoteProblem::NotConfigured, "NAS disabled");
                 Err(End::Failed(error))
             }
         };
         shared.cancelled.store(false, Ordering::SeqCst);
+        if let Some(file) = file.filter(|_| request.on_trial) {
+            lock(&shared.trials).remove(file);
+        }
         shared.set(match end {
             Ok(result) => {
                 tracing::info!(title, ?result, "game backup done");
                 BackupState::Done { title, result }
             }
             Err(End::Cancelled) => BackupState::Cancelled { title },
+            Err(End::Rejected) => {
+                tracing::warn!(title, "bad files, not kept on the NAS");
+                BackupState::Rejected { title }
+            }
             Err(End::Failed(error)) => {
                 tracing::warn!(title, %error, "game not saved on the NAS");
                 BackupState::Failed { title, error }
@@ -165,6 +226,9 @@ fn run(build: &BackupBuild, messages: &Receiver<Message>, shared: &Shared) {
 
 impl GameBackup for BackupWorker {
     fn start(&self, request: BackupRequest) {
+        if let Some(file) = request.files.first().filter(|_| request.on_trial) {
+            lock(&self.shared.trials).insert(file.clone(), None);
+        }
         // Shown before the thread takes it, unless it is busy with another one.
         if !active(&lock(&self.shared.state)) {
             self.shared.set(BackupState::Looking {
@@ -176,6 +240,13 @@ impl GameBackup for BackupWorker {
 
     fn answer(&self, replace: bool) {
         self.send(Message::Answer(replace));
+    }
+
+    fn judge(&self, file: &Path, verdict: Verdict) {
+        if let Some(trial) = lock(&self.shared.trials).get_mut(file) {
+            *trial = Some(verdict);
+        }
+        self.send(Message::Judged);
     }
 
     fn cancel(&self) {

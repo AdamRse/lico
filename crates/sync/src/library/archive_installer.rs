@@ -50,9 +50,10 @@ impl ArchiveTools for ArchiveInstaller {
             .games
             .games()
             .map_err(|e| local_err(Path::new("library"), e))?;
-        let known = games
-            .iter()
-            .find(|g| g.attribute(attr::NAS_ARCHIVE) == Some(name));
+        // An archive with another name may be a newer version of the game in this folder.
+        let place = folder.to_string_lossy();
+        let is = |key, value: &str| games.iter().find(|g| g.attribute(key) == Some(value));
+        let known = is(attr::NAS_ARCHIVE, name).or_else(|| is(attr::NAS_FOLDER, &place));
         let meta = std::fs::metadata(archive).map_err(|e| local_err(archive, e))?;
         let date = meta.modified().map_err(|e| local_err(archive, e))?;
         unpack::merge(new.content, folder).map_err(|e| local_err(folder, e))?;

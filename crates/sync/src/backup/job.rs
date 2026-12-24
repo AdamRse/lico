@@ -1,6 +1,6 @@
 //! One backup (`Job`): compares the game's files with the NAS's (`core::model::backup` decides),
-//! asks the user if needed, sends what is missing file by file, checks it, and only then removes
-//! the older version. GOG's installers go to `installers/<game>/`, archives to `games/`.
+//! asks the user if needed, sends what is missing file by file, checks it, and removes the older
+//! version only once the installation proved the files good. GOG's installers go to `installers/<game>/`, archives to `games/`.
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,7 @@ use lico_core::model::{
     replace_installers,
 };
 use lico_core::services::{
-    BackupRequest, BackupResult, DownloadKind, RemoteError, RemoteProblem, RemoteResult,
+    BackupRequest, BackupResult, DownloadKind, RemoteError, RemoteProblem, RemoteResult, Verdict,
 };
 
 use super::BackupTarget;
@@ -20,6 +20,8 @@ use crate::local::local_err;
 /// Why a backup did not reach its end.
 pub enum End {
     Cancelled,
+    /// The files are bad.
+    Rejected,
     Failed(RemoteError),
 }
 
@@ -36,6 +38,16 @@ pub struct Job<'a> {
     /// Told the percentage sent.
     pub progress: &'a dyn Fn(u8),
     pub cancelled: &'a dyn Fn() -> bool,
+    /// What the installation showed so far; `None` = not known yet, or not being installed.
+    pub verdict: &'a dyn Fn() -> Option<Verdict>,
+}
+
+/// How `Job::run` waits for others.
+pub trait Wait {
+    /// The user's answer: replace the NAS's copy or not, `None` = give up.
+    fn answer(&mut self, conflict: BackupConflict) -> Option<bool>;
+    /// How the installation ended.
+    fn verdict(&mut self) -> Verdict;
 }
 
 /// The files of this PC, and where they go.
@@ -50,12 +62,25 @@ fn wrong(detail: impl Into<String>) -> RemoteError {
 }
 
 impl Job<'_> {
-    /// `ask` gives the user's answer: replace the NAS's copy or not, `None` = give up.
-    pub fn run(
-        &self,
-        ask: &mut dyn FnMut(BackupConflict) -> Option<bool>,
-    ) -> Result<BackupResult, End> {
+    pub fn run(&self, wait: &mut dyn Wait) -> Result<BackupResult, End> {
         let files = self.files()?;
+        let mut sent = Vec::new();
+        match self.copy(&files, wait, &mut sent) {
+            Err(End::Cancelled) if (self.verdict)() == Some(Verdict::Bad) => {
+                self.remove(&files.remote, &sent)?;
+                Err(End::Rejected)
+            }
+            end => end,
+        }
+    }
+
+    /// `sent`: files put on the NAS so far.
+    fn copy(
+        &self,
+        files: &Files,
+        wait: &mut dyn Wait,
+        sent: &mut Vec<String>,
+    ) -> Result<BackupResult, End> {
         let there = self.there(&files.remote)?;
         let (send, remove) = match self.plan(&files.here, &there, false) {
             BackupPlan::UpToDate => return Ok(BackupResult::AlreadyThere),
@@ -63,7 +88,7 @@ impl Job<'_> {
             BackupPlan::Copy { send, remove } => (send, remove),
             BackupPlan::Ask(conflict) => {
                 tracing::info!(title = self.request.title, ?conflict, "backup: asking");
-                match ask(conflict) {
+                match wait.answer(conflict) {
                     None => return Err(End::Cancelled),
                     Some(false) => return Ok(BackupResult::Kept),
                     Some(true) => {}
@@ -74,8 +99,16 @@ impl Job<'_> {
                 }
             }
         };
-        self.send(&files, &there, &send)?;
-        // The older version goes once the new one is really there.
+        let mut trial = self.request.on_trial;
+        // Both cannot be kept under the same name: only proven files take the place.
+        if trial && there.iter().any(|f| send.contains(&f.name)) {
+            if wait.verdict() != Verdict::Good {
+                return Err(End::Cancelled);
+            }
+            trial = false;
+        }
+        self.send(files, &there, &send, sent)?;
+        // The older version goes once the new one is really there, and good.
         let now = self.there(&files.remote)?;
         if let Some(lost) = files
             .here
@@ -85,7 +118,12 @@ impl Job<'_> {
             let detail = format!("{} is not whole on the NAS", lost.name);
             return Err(RemoteError::new(RemoteProblem::Failed, detail).into());
         }
-        self.remove(&files.remote, &remove)?;
+        let verdict = if trial { wait.verdict() } else { Verdict::Good };
+        match verdict {
+            Verdict::Good => self.remove(&files.remote, &remove)?,
+            Verdict::Unknown => tracing::info!(?remove, "backup: older version kept"),
+            Verdict::Bad => return Err(End::Cancelled),
+        }
         Ok(BackupResult::Sent)
     }
 
@@ -154,7 +192,13 @@ impl Job<'_> {
         }
     }
 
-    fn send(&self, files: &Files, there: &[BackupFile], names: &[String]) -> Result<(), End> {
+    fn send(
+        &self,
+        files: &Files,
+        there: &[BackupFile],
+        names: &[String],
+        sent: &mut Vec<String>,
+    ) -> Result<(), End> {
         let todo: Vec<&BackupFile> = files
             .here
             .iter()
@@ -164,7 +208,7 @@ impl Job<'_> {
         let mut before = 0;
         (self.progress)(0);
         for file in todo {
-            if (self.cancelled)() {
+            if (self.cancelled)() || (self.verdict)() == Some(Verdict::Bad) {
                 return Err(End::Cancelled);
             }
             // No copy replaces a file by itself (it could be a newer one): here it was decided.
@@ -177,6 +221,7 @@ impl Job<'_> {
                 let done = before + file.size / 100 * u64::from(p.percent);
                 (self.progress)(u8::try_from(done * 100 / total).unwrap_or(100));
             })?;
+            sent.push(file.name.clone());
             before += file.size;
         }
         Ok(())
