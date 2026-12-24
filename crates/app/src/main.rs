@@ -223,6 +223,7 @@ fn run_desktop(
     // Kept alive while the window is open; dropping it ends its thread.
     let proton = proton::start(&startup, save_service.clone(), None);
     let installer = games::game_installer(&startup);
+    let (library_changed, info_found) = art::start_desktop(&startup);
     let services = ui_desktop::DesktopServices {
         games: startup.database.clone(),
         filters: startup.database.clone(),
@@ -241,7 +242,8 @@ fn run_desktop(
         installed: games::install_check(&startup),
         artwork: startup.database.clone(),
         art_preview: art::preview(&startup),
-        library_changed: gamepad::start(&startup),
+        library_changed,
+        info_found,
         saves: save_service.clone(),
         nas: nas.map(|w| w as Arc<dyn lico_core::services::NasControl>),
         nas_states: startup.database.clone(),

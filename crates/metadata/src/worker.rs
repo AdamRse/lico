@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use lico_core::model::{Game, GameArt, GameId};
+use lico_core::model::{Game, GameArt, GameId, SourceId};
 use tracing::{info, warn};
 
 use crate::gamepad::GamepadLookup;
@@ -81,6 +81,21 @@ fn run(
                 Ok(None) => {}
                 Err(err) => warn!(game = %id, %err, "cannot read game"),
             },
+        }
+    }
+}
+
+/// Looks up the store-less games of `games` that need it, one by one, and keeps their images on
+/// the disk; `found` is told of each game with something new. Blocks (desktop thread).
+pub fn look_up_storeless(resolver: &Resolver, games: &[Game], found: impl Fn(&GameId)) {
+    for game in games.iter().filter(|g| g.source == SourceId::NATIVE) {
+        let (_, not_downloaded) = resolver.known(game, false);
+        if !not_downloaded && !resolver.needs_lookup(game) {
+            continue;
+        }
+        let art = resolver.lookup(game);
+        if art.cover.is_some() || art.hero.is_some() || art.game_changed {
+            found(&game.id);
         }
     }
 }

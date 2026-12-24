@@ -1,5 +1,5 @@
 //! `GogStore` (implements `GamepadSource`): gamepad support of GOG games from GOG's public
-//! product API (no key). GOG only says "controller support" or nothing, without a middle level.
+//! product API (no key); `GogInfo` uses it for artwork. GOG only says "controller support" or nothing, without a middle level.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,12 +12,12 @@ use serde_json::Value;
 use crate::http::{Http, encode};
 use crate::rate::RateLimiter;
 
-const PRODUCTS: &str = "https://api.gog.com/v2/games";
+pub(crate) const PRODUCTS: &str = "https://api.gog.com/v2/games";
 
 /// gog.com product API client.
 pub struct GogStore {
-    http: Arc<dyn Http>,
-    limiter: RateLimiter,
+    pub(crate) http: Arc<dyn Http>,
+    pub(crate) limiter: RateLimiter,
 }
 
 impl GogStore {
@@ -26,6 +26,28 @@ impl GogStore {
             http,
             limiter: RateLimiter::new(Duration::from_millis(500)),
         }
+    }
+
+    /// The page of a product; `None` if it is no longer sold. `query`: `?key=value` or empty.
+    pub(crate) fn product(&self, id: &str, query: &str) -> CoreResult<Option<Value>> {
+        self.limiter.wait();
+        let url = format!("{PRODUCTS}/{}{query}", encode(id));
+        let resp = self
+            .http
+            .get(&url, &[])
+            .map_err(|e| CoreError::backend("GOG unreachable", e))?;
+        if resp.status == 404 {
+            return Ok(None);
+        }
+        if !resp.ok() {
+            return Err(CoreError::backend(
+                "GOG request failed",
+                std::io::Error::other(format!("HTTP {}", resp.status)),
+            ));
+        }
+        serde_json::from_slice(&resp.body)
+            .map(Some)
+            .map_err(|e| CoreError::backend("GOG sent unreadable data", e))
     }
 }
 
@@ -38,23 +60,9 @@ impl GamepadSource for GogStore {
         if game.source != SourceId::GOG {
             return Ok(None);
         }
-        self.limiter.wait();
-        let url = format!("{PRODUCTS}/{}", encode(&game.external_id));
-        let resp = self
-            .http
-            .get(&url, &[])
-            .map_err(|e| CoreError::backend("GOG unreachable", e))?;
-        if resp.status == 404 {
-            return Ok(None); // No longer sold.
-        }
-        if !resp.ok() {
-            return Err(CoreError::backend(
-                "GOG request failed",
-                std::io::Error::other(format!("HTTP {}", resp.status)),
-            ));
-        }
-        let doc: Value = serde_json::from_slice(&resp.body)
-            .map_err(|e| CoreError::backend("GOG sent unreadable data", e))?;
+        let Some(doc) = self.product(&game.external_id, "")? else {
+            return Ok(None);
+        };
         let Some(features) = doc.pointer("/_embedded/features").and_then(Value::as_array) else {
             return Ok(None);
         };

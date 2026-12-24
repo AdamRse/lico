@@ -124,8 +124,11 @@ retry_days = 30
 # Ask the public Steam and GOG stores which games play with a gamepad (sends game ids, or titles
 # of games from elsewhere; no key needed). Console mode hides games that need a keyboard.
 gamepad_lookup = true
+# Ask the same stores for the images, description and genres of store-less games (sends their
+# titles, or GOG's id; no key needed).
+store_info = true
 # API keys for artwork and game info (optional, keep them private). Without them lico uses the
-# artwork Steam and Heroic already downloaded.
+# artwork Steam and Heroic already downloaded, and the stores above.
 # SteamGridDB (covers and wide images): key at https://www.steamgriddb.com/profile/preferences/api
 # IGDB (genres, descriptions, artwork): a Twitch app id + secret, see https://api-docs.igdb.com
 # steamgriddb_api_key = ""

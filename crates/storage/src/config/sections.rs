@@ -178,6 +178,8 @@ pub struct MetadataKeys {
     pub retry_days: u64,
     /// Ask the Steam and GOG stores which games play with a gamepad (needs no key).
     pub gamepad_lookup: bool,
+    /// Ask the Steam and GOG stores for images and information of store-less games (no key).
+    pub store_info: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steamgriddb_api_key: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -191,6 +193,7 @@ impl Default for MetadataKeys {
         Self {
             retry_days: 30,
             gamepad_lookup: true,
+            store_info: true,
             steamgriddb_api_key: None,
             igdb_client_id: None,
             igdb_client_secret: None,

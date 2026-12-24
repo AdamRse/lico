@@ -1,17 +1,18 @@
 //! Artwork wiring: builds the metadata chain (user override → Steam/Heroic caches → SteamGridDB
-//! → IGDB, online sources only with their API keys), starts the metadata worker for the
-//! console and gives the desktop sheet its offline previews.
+//! → IGDB with their API keys → GOG and Steam stores for store-less games), starts the metadata
+//! worker for the console and the lookups of the desktop, and gives the desktop its previews.
 //! Must not hold business logic: it only assembles `metadata`.
 
-use std::sync::Arc;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use lico_core::model::GameArt;
 use lico_core::services::{GameRepository, MetadataSource, SystemClock};
 use metadata::{
-    CurlHttp, DisplaySizes, HeroicCache, Http, Igdb, ImageCache, MetadataWorker, OnlineSource,
-    Provides, Resolver, SteamCache, SteamGridDb,
+    CurlHttp, DisplaySizes, GogInfo, GogStore, HeroicCache, Http, Igdb, ImageCache, MetadataWorker,
+    OnlineSource, Provides, Resolver, SteamCache, SteamGridDb, SteamInfo, SteamStore,
+    look_up_storeless,
 };
 use storage::config::MetadataKeys;
 
@@ -52,7 +53,7 @@ fn resolver(startup: &Startup, with_online: bool) -> Resolver {
         }));
         local.push(Arc::new(HeroicCache::new(games::heroic_dirs(startup))));
         if with_online {
-            online = online_sources(&startup.config.metadata, &http);
+            online = online_sources(startup, &http);
             tracing::info!(
                 online = ?online.iter().map(|o| o.source.name().to_owned()).collect::<Vec<_>>(),
                 "artwork sources ready"
@@ -74,8 +75,62 @@ fn resolver(startup: &Startup, with_online: bool) -> Resolver {
     }
 }
 
-/// SteamGridDB and IGDB, each only when its keys are set.
-fn online_sources(keys: &MetadataKeys, http: &Arc<dyn Http>) -> Vec<OnlineSource> {
+/// Starts the lookups of the desktop: images and information of the store-less games, then gamepad
+/// support of all games. The thread sleeps until the first result is called (once at start, after
+/// a refresh or a new game) and ends when it is dropped; the second one gets who listens to finds.
+pub fn start_desktop(startup: &Startup) -> (ui_desktop::LibraryChanged, ui_desktop::InfoFound) {
+    if startup.demo {
+        return (Arc::new(|| {}), Arc::new(|_| {}));
+    }
+    let listeners: Arc<Mutex<Vec<Listener>>> = Arc::default();
+    let (sender, requests) = mpsc::channel::<()>();
+    let _ = sender.send(());
+    let (heard, database) = (listeners.clone(), startup.database.clone());
+    let resolver = resolver(startup, true);
+    let gamepads = crate::gamepad::lookup(startup);
+    let started = std::thread::Builder::new()
+        .name("lico-lookup".into())
+        .spawn(move || {
+            while requests.recv().is_ok() {
+                // One run covers every request already waiting.
+                while requests.try_recv().is_ok() {}
+                let mut games = match database.games() {
+                    Ok(games) => games,
+                    Err(err) => {
+                        tracing::warn!(%err, "cannot read the library");
+                        continue;
+                    }
+                };
+                games.retain(|g| g.installed);
+                let tell = || {
+                    let heard = heard.lock().unwrap_or_else(PoisonError::into_inner);
+                    heard.iter().for_each(|listener| listener());
+                };
+                look_up_storeless(&resolver, &games, |_| tell());
+                if let Some(gamepads) = &gamepads {
+                    gamepads.run(&games, |_| tell());
+                }
+            }
+        });
+    if let Err(err) = started {
+        tracing::warn!(%err, "cannot start the lookup thread");
+    }
+    let changed = Arc::new(move || {
+        let _ = sender.send(());
+    });
+    let listen = move |listener| {
+        let mut listeners = listeners.lock().unwrap_or_else(PoisonError::into_inner);
+        listeners.push(listener);
+    };
+    (changed, Arc::new(listen))
+}
+
+/// Told that something was found.
+type Listener = Box<dyn Fn() + Send + Sync>;
+
+/// SteamGridDB and IGDB, each only when its keys are set, then the public pages of the stores.
+fn online_sources(startup: &Startup, http: &Arc<dyn Http>) -> Vec<OnlineSource> {
+    let keys = &startup.config.metadata;
     let mut online = Vec::new();
     if let Some(key) = MetadataKeys::key(&keys.steamgriddb_api_key) {
         online.push(OnlineSource {
@@ -84,6 +139,7 @@ fn online_sources(keys: &MetadataKeys, http: &Arc<dyn Http>) -> Vec<OnlineSource
                 artwork: true,
                 info: false,
             },
+            storeless_only: false,
         });
     }
     if let (Some(id), Some(secret)) = (
@@ -96,7 +152,30 @@ fn online_sources(keys: &MetadataKeys, http: &Arc<dyn Http>) -> Vec<OnlineSource
                 artwork: true,
                 info: true,
             },
+            storeless_only: false,
         });
+    }
+    if keys.store_info {
+        let language = &startup.config.general.language;
+        // GOG first: its installers tell which game it is, a title may be shared by two.
+        let stores: [Arc<dyn MetadataSource>; 2] = [
+            Arc::new(GogInfo {
+                store: Arc::new(GogStore::new(http.clone())),
+                language: language.clone(),
+            }),
+            Arc::new(SteamInfo {
+                store: Arc::new(SteamStore::new(http.clone())),
+                language: language.clone(),
+            }),
+        ];
+        online.extend(stores.map(|source| OnlineSource {
+            source,
+            provides: Provides {
+                artwork: true,
+                info: true,
+            },
+            storeless_only: true,
+        }));
     }
     online
 }

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use lico_core::model::media::{self, fetched_recently};
-use lico_core::model::{ArtworkKind, Game, GameArt, Metadata, apply_metadata};
+use lico_core::model::{ArtworkKind, Game, GameArt, Metadata, SourceId, apply_metadata};
 use lico_core::services::{
     ArtworkRepository, Clock, GameRepository, MetadataSource, fetch_metadata, fetch_metadata_report,
 };
@@ -30,6 +30,8 @@ pub struct Provides {
 pub struct OnlineSource {
     pub source: Arc<dyn MetadataSource>,
     pub provides: Provides,
+    /// Asked for store-less games only: the others have what their store left on the disk.
+    pub storeless_only: bool,
 }
 
 /// Runs the chain for one game.
@@ -104,6 +106,7 @@ impl Resolver {
         let need_info = media::genres(game).is_empty();
         self.online
             .iter()
+            .filter(|o| !o.storeless_only || game.source == SourceId::NATIVE)
             .filter(|o| (need_art && o.provides.artwork) || (need_info && o.provides.info))
             .map(|o| o.source.as_ref())
             .collect()

@@ -17,11 +17,11 @@ use lico_core::services::{
 use slint::ComponentHandle;
 
 use crate::emulators::{EmulatorServices, Emulators, InstallCheck, OwnProgram};
-use crate::generated::{DesktopWindow, SettingsPage};
+use crate::generated::{DesktopWindow, GameSheet, InstallPage, LibraryPage, SettingsPage};
 use crate::labels::LabelSection;
 use crate::library::{
-    ArtPreview, BackupPanel, InstallPanel, InstallServices, Library, LibraryChanged, Sheet,
-    SheetArt, SheetProton,
+    ArtPreview, BackupPanel, InfoFound, InstallPanel, InstallServices, Library, LibraryChanged,
+    Sheet, SheetArt, SheetProton,
 };
 use crate::nas::{NasSection, NasServices};
 use crate::picker::FilePicker;
@@ -52,8 +52,10 @@ pub struct DesktopServices {
     pub artwork: Arc<dyn ArtworkRepository>,
     /// Artwork lico would show for a game (game sheet previews).
     pub art_preview: ArtPreview,
-    /// Called when games were added or rescanned (looks up their gamepad support).
+    /// Called when games were added or rescanned (looks up their images and gamepad support).
     pub library_changed: LibraryChanged,
+    /// Tells when these lookups found something.
+    pub info_found: InfoFound,
     /// Save locations and versions (Saves section).
     pub saves: Arc<dyn SaveManager>,
     /// NAS thread (NAS section, saves sync); `None` in demo.
@@ -158,6 +160,11 @@ fn connect(
         SheetProton::connect(ui, Arc::clone(&services.games), services.proton.clone()),
     );
     Sheet::connect(&Rc::new(RefCell::new(sheet)), ui);
+    let weak = ui.as_weak();
+    (services.info_found)(Box::new(move || {
+        // Fails only when the window is closing.
+        let _ = weak.upgrade_in_event_loop(|ui| show_found(&ui));
+    }));
     let labels = LabelSection::new(Arc::clone(&services.games), Arc::clone(&services.filters));
     LabelSection::connect(&Rc::new(RefCell::new(labels)), ui);
     let emulators = Emulators::new(
@@ -201,6 +208,16 @@ fn connect(
         Arc::clone(&console),
     );
     console
+}
+
+/// Images, labels or gamepad support of games were found: shows them where they are visible.
+fn show_found(ui: &DesktopWindow) {
+    ui.global::<LibraryPage>().invoke_shown();
+    let sheet = ui.global::<GameSheet>();
+    if sheet.get_open() {
+        sheet.invoke_art_changed();
+    }
+    ui.global::<InstallPage>().invoke_art_found();
 }
 
 /// Shows the window when another `lico` asks for it, ends it (flag `console`) when console mode

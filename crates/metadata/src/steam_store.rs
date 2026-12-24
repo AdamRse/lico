@@ -1,6 +1,6 @@
 //! `SteamStore` (implements `GamepadSource`): gamepad support from Steam's public store pages
 //! (no key). Steam games are asked by appid; others are searched by title and only an exact
-//! match counts (a wrong game would hide the right one).
+//! match counts (a wrong game would hide the right one). `SteamInfo` uses it for artwork.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,16 +13,16 @@ use serde_json::Value;
 use crate::http::{Http, encode};
 use crate::rate::RateLimiter;
 
-const DETAILS: &str = "https://store.steampowered.com/api/appdetails";
-const SEARCH: &str = "https://store.steampowered.com/api/storesearch/";
+pub(crate) const DETAILS: &str = "https://store.steampowered.com/api/appdetails";
+pub(crate) const SEARCH: &str = "https://store.steampowered.com/api/storesearch/";
 /// Store categories "Partial Controller Support" and "Full controller support".
 const PARTIAL: u64 = 18;
 const FULL: u64 = 28;
 
 /// store.steampowered.com client.
 pub struct SteamStore {
-    http: Arc<dyn Http>,
-    limiter: RateLimiter,
+    pub(crate) http: Arc<dyn Http>,
+    pub(crate) limiter: RateLimiter,
 }
 
 impl SteamStore {
@@ -34,7 +34,7 @@ impl SteamStore {
         }
     }
 
-    fn get(&self, url: &str) -> CoreResult<Value> {
+    pub(crate) fn get(&self, url: &str) -> CoreResult<Value> {
         self.limiter.wait();
         let resp = self
             .http
@@ -51,7 +51,7 @@ impl SteamStore {
     }
 
     /// Appid of the store game with exactly this title.
-    fn search(&self, title: &str) -> CoreResult<Option<String>> {
+    pub(crate) fn search(&self, title: &str) -> CoreResult<Option<String>> {
         let wanted = title_key(title);
         if wanted.is_empty() {
             return Ok(None);

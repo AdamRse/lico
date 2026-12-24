@@ -16,7 +16,7 @@ mod settings;
 mod shell;
 
 pub use emulators::{InstallCheck, OwnProgram};
-pub use library::{ArtPreview, LibraryChanged};
+pub use library::{ArtPreview, InfoFound, LibraryChanged};
 pub use picker::FilePicker;
 pub use settings::{
     ApiKeys, BackgroundSettings, DedicatedState, EmergencyExit, NasSettings, SettingsStore,

@@ -65,6 +65,8 @@ export global InstallPage {
     callback add-program();
     callback choose-program(int);
     callback cancel();
+    // Images of games were found (called by Rust).
+    callback art-found();
     // The installation went on (called by Rust).
     callback refresh();
 }

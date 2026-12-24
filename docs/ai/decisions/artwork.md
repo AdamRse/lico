@@ -5,3 +5,8 @@ Chain: user override (DB) → Steam cache → Heroic cache (`art_square` = cover
 
 ## D034 — Artwork memory in the console (2026-12-21, step 16)
 Each decoded cover costs ~0.5 MB (300×450 RGBA), so the grid decodes covers only for the focused row ± 2 rows and drops them beyond one more row (Slint's own image cache is capped at 5 MB); the recent row is always decoded. Measured (release, software renderer, 14 games): 67 MB vs 50 MB for the demo without artwork; worst case ~42 decoded covers (~23 MB) whatever the library size. The game page background uses a plain `bg` layer so the hero fade has no seam with the window gradient. Revisit in step 25.
+
+## D077 — Images and information of store-less games without any key (2026-12-24, user request)
+- The public pages of GOG (`GogInfo`: cover, wide image, genres, by the product id its installers leave) and Steam (`SteamInfo`: the same and a short description, by exact title) are asked after SteamGridDB and IGDB, in the language of lico. No guess: another title = nothing found, and the user can choose an image. GOG goes first: a title may be shared by two games.
+- Store-less games only (`OnlineSource::storeless_only`): the others have what their store left on the disk, and genre labels on the whole library were not asked for. `[metadata] store_info = false` turns it off.
+- The desktop looks them up too, at start and as soon as a game is added (thread `lico-lookup`, asleep otherwise; it replaces `lico-gamepad` and also does its work): before, artwork came only at the next start of console mode.

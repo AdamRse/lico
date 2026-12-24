@@ -159,6 +159,7 @@ fn desktop() -> Desktop {
                 lookups.fetch_add(1, Ordering::SeqCst);
             }
         }),
+        info_found: Arc::new(|_| {}),
         saves: Arc::new(NoSaves),
         nas: Some(nas.clone()),
         nas_states: repos.clone(),

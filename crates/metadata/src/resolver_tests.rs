@@ -136,6 +136,7 @@ fn user_override_wins_and_online_only_fills_gaps() {
         vec![OnlineSource {
             source: sgdb.clone(),
             provides: ALL,
+            storeless_only: false,
         }],
     );
 
@@ -178,6 +179,7 @@ fn artwork_only_sources_are_skipped_when_artwork_is_known() {
         vec![OnlineSource {
             source: sgdb.clone(),
             provides: ART,
+            storeless_only: false,
         }],
     );
     assert!(!resolver.needs_lookup(&s.game));
@@ -197,6 +199,7 @@ fn failed_lookups_are_retried_and_empty_ones_are_not() {
         vec![OnlineSource {
             source: sgdb.clone(),
             provides: ALL,
+            storeless_only: false,
         }],
     );
     resolver.lookup(&s.game);
@@ -209,6 +212,42 @@ fn failed_lookups_are_retried_and_empty_ones_are_not() {
     resolver.lookup(&game);
     let game = s.repos.game(&s.game.id).unwrap().unwrap();
     assert!(!resolver.needs_lookup(&game), "nothing found: remembered");
+}
+
+#[test]
+fn public_stores_are_asked_for_storeless_games_only() {
+    let tmp = tempfile::tempdir().unwrap();
+    let s = setup(tmp.path());
+    let mine = Game::new(SourceId::NATIVE, "mine", "Mine");
+    s.repos.upsert_game(&mine).unwrap();
+    s.http.answer("https://store/c.png", 200, png(8, 12));
+    let store = Counting::new(
+        "store",
+        &mine,
+        art(ArtworkKind::Cover, "https://store/c.png"),
+    );
+    let resolver = s.resolver(
+        tmp.path(),
+        Vec::new(),
+        vec![OnlineSource {
+            source: store.clone(),
+            provides: ALL,
+            storeless_only: true,
+        }],
+    );
+    assert!(!resolver.needs_lookup(&s.game));
+    let found = Mutex::new(Vec::new());
+    let run = || {
+        let games = s.repos.games().unwrap();
+        crate::worker::look_up_storeless(&resolver, &games, |id| {
+            found.lock().unwrap().push(id.clone());
+        });
+    };
+    run();
+    run();
+    assert_eq!(found.lock().unwrap().len(), 1, "told once");
+    assert_eq!(store.calls.load(Ordering::SeqCst), 1);
+    assert!(resolver.known(&mine, false).0.cover.is_some());
 }
 
 #[test]

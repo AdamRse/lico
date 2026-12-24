@@ -33,6 +33,9 @@ pub use sheet_proton::{SheetProton, build as proton_build, download as proton_do
 /// Told that games were added or rescanned: built by the app, must return at once.
 pub type LibraryChanged = Arc<dyn Fn() + Send + Sync>;
 
+/// Registers who is told (from any thread) that images or information of games were found.
+pub type InfoFound = Arc<dyn Fn(Box<dyn Fn() + Send + Sync>) + Send + Sync>;
+
 /// Editor state kept on the UI thread.
 pub struct Library {
     games: Arc<dyn GameRepository>,
