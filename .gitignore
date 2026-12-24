@@ -6,3 +6,4 @@
 .env
 /dist
 outputs/**
+reanimal_temp/
